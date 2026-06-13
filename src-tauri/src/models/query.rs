@@ -1,0 +1,13 @@
+use serde::Deserialize;
+
+#[derive(Debug, Clone, Deserialize, Default)]
+#[serde(default)]
+pub struct PaperQuery {
+    pub keyword: Option<String>,
+    pub tag_ids: Vec<i64>,
+    pub read_status: Option<i32>,
+    pub sort_by: String, // created_at, updated_at, year, title, rating
+    pub sort_order: String, // asc, desc
+    pub limit: i64,
+    pub offset: i64,
+}

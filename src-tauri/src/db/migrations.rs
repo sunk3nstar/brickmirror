@@ -1,0 +1,65 @@
+use rusqlite::{Connection, Result};
+
+const MIGRATIONS: &[(&str, &str)] = &[
+    (
+        "0001_initial",
+        r#"
+CREATE TABLE IF NOT EXISTS papers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    authors TEXT,
+    year INTEGER,
+    journal TEXT,
+    volume TEXT,
+    issue TEXT,
+    pages TEXT,
+    doi TEXT,
+    isbn TEXT,
+    url TEXT,
+    abstract TEXT,
+    publisher TEXT,
+    language TEXT DEFAULT 'en',
+    read_status INTEGER DEFAULT 0,
+    rating INTEGER,
+    notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS tags (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE,
+    color TEXT DEFAULT '#3b82f6',
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS paper_tags (
+    paper_id INTEGER NOT NULL,
+    tag_id INTEGER NOT NULL,
+    PRIMARY KEY (paper_id, tag_id),
+    FOREIGN KEY (paper_id) REFERENCES papers(id) ON DELETE CASCADE,
+    FOREIGN KEY (tag_id) REFERENCES tags(id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_papers_title ON papers(title);
+CREATE INDEX idx_papers_authors ON papers(authors);
+CREATE INDEX idx_papers_year ON papers(year);
+CREATE INDEX idx_papers_read_status ON papers(read_status);
+CREATE INDEX idx_papers_updated_at ON papers(updated_at);
+"#,
+    ),
+];
+
+pub fn run(conn: &Connection) -> Result<()> {
+    let current_version: i32 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+
+    for (idx, (_name, sql)) in MIGRATIONS.iter().enumerate() {
+        let version = (idx + 1) as i32;
+        if version > current_version {
+            conn.execute_batch(sql)?;
+            conn.execute(&format!("PRAGMA user_version = {}", version), [])?;
+        }
+    }
+
+    Ok(())
+}

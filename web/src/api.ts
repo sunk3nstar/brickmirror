@@ -1,0 +1,160 @@
+import { invoke } from "@tauri-apps/api/core";
+
+export interface Tag {
+  id: number;
+  name: string;
+  color: string;
+  created_at: string;
+}
+
+export interface Paper {
+  id: number;
+  title: string;
+  authors: string | null;
+  year: number | null;
+  journal: string | null;
+  volume: string | null;
+  issue: string | null;
+  pages: string | null;
+  doi: string | null;
+  isbn: string | null;
+  url: string | null;
+  abstract_text: string | null;
+  publisher: string | null;
+  language: string;
+  read_status: number;
+  rating: number | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+  tags: Tag[];
+}
+
+export interface PaperQuery {
+  keyword?: string;
+  tag_ids?: number[];
+  read_status?: number | null;
+  sort_by?: string;
+  sort_order?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface PaperFormData {
+  title: string;
+  authors: string;
+  year: string;
+  journal: string;
+  volume: string;
+  issue: string;
+  pages: string;
+  doi: string;
+  isbn: string;
+  url: string;
+  abstract_text: string;
+  publisher: string;
+  language: string;
+  read_status: string;
+  rating: string;
+  notes: string;
+  tag_ids: number[];
+}
+
+export const api = {
+  async getPapers(query: PaperQuery): Promise<Paper[]> {
+    return invoke("get_papers", { query });
+  },
+
+  async getPaper(id: number): Promise<Paper> {
+    return invoke("get_paper", { id });
+  },
+
+  async createPaper(paper: Partial<PaperFormData>): Promise<Paper> {
+    return invoke("create_paper", { payload: normalizePaper(paper) });
+  },
+
+  async updatePaper(id: number, paper: Partial<PaperFormData>): Promise<Paper> {
+    return invoke("update_paper", { id, payload: normalizePaper(paper) });
+  },
+
+  async deletePaper(id: number): Promise<void> {
+    return invoke("delete_paper", { id });
+  },
+
+  async listTags(): Promise<Tag[]> {
+    return invoke("list_tags");
+  },
+
+  async createTag(name: string, color: string): Promise<Tag> {
+    return invoke("create_tag", { payload: { name, color } });
+  },
+
+  async updateTag(id: number, name: string, color: string): Promise<Tag> {
+    return invoke("update_tag", { id, payload: { name, color } });
+  },
+
+  async deleteTag(id: number): Promise<void> {
+    return invoke("delete_tag", { id });
+  },
+
+  async searchPapers(keyword: string): Promise<Paper[]> {
+    return invoke("search_papers", { keyword });
+  },
+
+  async exportPapers(ids: number[], format: "BibTeX" | "RIS"): Promise<string> {
+    return invoke("export_papers", { ids, format });
+  },
+};
+
+interface NormalizedPaperPayload {
+  title?: string;
+  authors?: string;
+  year?: number;
+  journal?: string;
+  volume?: string;
+  issue?: string;
+  pages?: string;
+  doi?: string;
+  isbn?: string;
+  url?: string;
+  abstract_text?: string;
+  publisher?: string;
+  language?: string;
+  read_status?: number;
+  rating?: number;
+  notes?: string;
+  tag_ids?: number[];
+}
+
+function normalizePaper(form: Partial<PaperFormData>): NormalizedPaperPayload {
+  const year = form.year ? parseInt(form.year, 10) : undefined;
+  const rating = form.rating ? parseInt(form.rating, 10) : undefined;
+  const readStatus = form.read_status ? parseInt(form.read_status, 10) : 0;
+
+  const payload: NormalizedPaperPayload = {
+    title: form.title,
+    authors: form.authors,
+    journal: form.journal,
+    volume: form.volume,
+    issue: form.issue,
+    pages: form.pages,
+    doi: form.doi,
+    isbn: form.isbn,
+    url: form.url,
+    abstract_text: form.abstract_text,
+    publisher: form.publisher,
+    language: form.language,
+    notes: form.notes,
+    tag_ids: form.tag_ids,
+  };
+
+  if (year !== undefined && !Number.isNaN(year)) {
+    payload.year = year;
+  }
+  if (rating !== undefined && !Number.isNaN(rating)) {
+    payload.rating = rating;
+  }
+  payload.read_status = readStatus;
+
+  return payload;
+}

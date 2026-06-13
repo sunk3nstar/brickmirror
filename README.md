@@ -1,0 +1,70 @@
+# LitMan
+
+一个基于 Tauri + Rust + SQLite + Web 前端（HTML + Tailwind CSS + Alpine.js + TypeScript）的桌面端文献管理工具。
+
+## 功能
+
+- 文献元数据管理：标题、作者、年份、期刊、卷期、页码、DOI、ISBN、URL、摘要、出版社、语言等
+- 阅读状态与评分
+- 标签分类
+- 多字段搜索与筛选
+- 按年份、评分、更新时间排序
+- BibTeX / RIS 导出
+- 浅色 / 深色主题
+- 快捷键支持（Ctrl+K 搜索、Ctrl+N 新建）
+
+## 技术栈
+
+- **应用框架**：Tauri v2
+- **后端**：Rust
+- **数据库**：SQLite（rusqlite + r2d2）
+- **前端**：HTML + TypeScript
+- **样式**：Tailwind CSS v4
+- **交互**：Alpine.js v3
+- **构建**：Cargo + Vite
+
+## 开发
+
+```bash
+# 安装前端依赖
+cd web && npm install
+
+# 开发模式（Cargo 驱动，自动拉起前端 dev server）
+cargo tauri dev
+
+# 构建生产版本
+cargo tauri build
+```
+
+## 项目结构
+
+```
+.
+├── Cargo.toml                 # Cargo workspace 根
+├── src-tauri/                 # Rust 后端
+│   ├── src/
+│   │   ├── main.rs
+│   │   ├── lib.rs
+│   │   ├── commands/          # Tauri 命令
+│   │   ├── db/                # 数据库与迁移
+│   │   ├── models/            # 数据模型
+│   │   └── export/            # BibTeX / RIS 导出
+│   ├── Cargo.toml
+│   └── tauri.conf.json
+├── web/                       # 前端
+│   ├── index.html
+│   ├── main.ts
+│   ├── style.css
+│   └── src/
+│       ├── api.ts             # Tauri invoke 封装
+│       └── types/
+└── README.md
+```
+
+## 数据存储
+
+数据库文件默认位于系统应用数据目录：
+
+- Linux: `~/.local/share/com.litman.litman/litman.db`
+- macOS: `~/Library/Application Support/com.litman.litman/litman.db`
+- Windows: `%LOCALAPPDATA%\com.litman.litman\litman.db`
