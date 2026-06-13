@@ -1,0 +1,175 @@
+# LitMan — Agent Notes
+
+本文档为在 LitMan 项目上工作的 AI Agent 提供快速参考。本项目的 `README.md` 面向人类贡献者，本文档面向自动化工具与 Agent。
+
+## 项目定位
+
+LitMan 是一个桌面端文献管理工具，基于 Tauri 2 构建：
+
+- **Rust** 后端 + **SQLite** 持久化
+- **HTML + Tailwind CSS + Alpine.js + TypeScript** 前端
+- 使用 **Cargo** 驱动构建，Vite 仅负责前端资源
+
+## 技术栈与版本
+
+| 层级 | 技术 | 版本/说明 |
+|------|------|-----------|
+| 应用框架 | Tauri | v2 |
+| 后端 | Rust | Edition 2021 |
+| 数据库 | SQLite | `rusqlite` + `r2d2` 连接池 |
+| 数据库迁移 | 内置 SQL 脚本 | 见 `src-tauri/src/db/migrations.rs` |
+| 前端结构 | HTML + TypeScript | 无重型框架 |
+| 前端样式 | Tailwind CSS | v4，通过 `@tailwindcss/vite` 集成 |
+| 前端交互 | Alpine.js | v3 |
+| 构建工具 | Cargo + Vite | `cargo tauri dev` / `cargo tauri build` |
+| BibTeX 处理 | `biblatex` crate | 导入与导出均使用 |
+
+## 项目结构
+
+```
+project_dog/
+├── Cargo.toml                 # Cargo workspace 根，包含 release profile 配置
+├── README.md
+├── AGENTS.md                  # 本文件
+├── examples/                  # 示例数据，仅用于开发与测试
+│   └── bibtex/
+│       └── reference.bib
+├── src-tauri/                 # Rust 后端（Tauri crate）
+│   ├── Cargo.toml
+│   ├── build.rs
+│   ├── tauri.conf.json        # Tauri 配置，注意 beforeBuildCommand 使用 ../web
+│   ├── icons/
+│   └── src/
+│       ├── main.rs
+│       ├── lib.rs             # Tauri 启动、插件、命令注册
+│       ├── commands/          # Tauri invoke 命令
+│       │   ├── export.rs      # 导出命令（BibTeX/RIS）
+│       │   ├── import.rs      # 导入命令（BibTeX）
+│       │   ├── paper.rs       # 文献 CRUD
+│       │   ├── search.rs      # 搜索命令
+│       │   └── tag.rs         # 标签 CRUD
+│       ├── db/                # 数据库连接、迁移、表操作
+│       │   ├── mod.rs         # 连接池初始化
+│       │   ├── migrations.rs  # 版本化迁移
+│       │   ├── paper.rs       # papers 表查询
+│       │   ├── paper_tag.rs   # 关联表
+│       │   └── tag.rs         # tags 表查询
+│       ├── export/            # 导出格式渲染
+│       │   ├── bibtex.rs      # 使用 biblatex crate
+│       │   ├── mod.rs
+│       │   └── ris.rs         # 手写 RIS 模板
+│       ├── import/            # 导入格式解析
+│       │   ├── bibtex.rs      # 使用 biblatex crate
+│       │   └── mod.rs
+│       └── models/            # Serde 数据模型
+│           ├── mod.rs
+│           ├── paper.rs
+│           ├── query.rs
+│           └── tag.rs
+└── web/                       # 前端源码
+    ├── index.html             # 主页面与布局
+    ├── main.ts                # Alpine 组件与 Tauri API 调用
+    ├── style.css              # Tailwind 入口
+    ├── package.json
+    ├── vite.config.ts
+    ├── tsconfig.json
+    └── src/
+        ├── api.ts             # Tauri invoke 封装
+        └── types/
+            └── alpine.d.ts    # Alpine.js 类型补充
+```
+
+## 开发命令
+
+```bash
+# 开发模式（Cargo 驱动，自动拉起前端 dev server）
+cargo tauri dev
+
+# 仅检查 Rust
+cargo check
+
+# 运行 Rust 单元测试
+cargo test --lib
+
+# 生产构建（生成 deb/rpm 包）
+cargo tauri build
+
+# 单独构建前端（通常不需要手动执行）
+cd web && npm run build
+```
+
+## 代码约定
+
+### Rust 后端
+
+- 命令函数使用 `#[tauri::command]`，错误统一返回 `Result<T, String>`。
+- 数据库操作统一放在 `src-tauri/src/db/` 下，接收 `&Connection`。
+- 数据模型放在 `src-tauri/src/models/`，对外暴露的字段使用 `serde`。
+- 迁移脚本使用 `PRAGMA user_version` 做版本控制，启动时自动执行。
+- 数据库文件位于 `app_local_data_dir()/litman.db`，启用 WAL 和 foreign_keys。
+- 时间戳使用 RFC 3339 字符串存储。
+
+### 前端
+
+- 组件逻辑集中在 `web/main.ts` 的 `Alpine.data(...)` 中。
+- 由于 Alpine.js 的 `this` 类型不易推导，`main.ts` 关闭了 `noImplicitThis`，并通过 `asAlpine<T>()` 辅助函数进行类型转换。
+- API 调用统一封装在 `web/src/api.ts`。
+- 样式使用 Tailwind CSS 工具类；暗色模式通过 `html.dark` 切换。
+- 空数组初始化需显式标注类型，例如 `papers: [] as Paper[]`。
+
+### 数据库变更
+
+- 新增表/字段时，在 `src-tauri/src/db/migrations.rs` 添加新的迁移版本。
+- 不要在现有迁移中修改已发布版本的 SQL，应新增迁移。
+- 关联表使用 `ON DELETE CASCADE`。
+
+## 测试
+
+- Rust 单元测试放在对应模块的 `#[cfg(test)] mod tests` 中。
+- 已有测试覆盖：
+  - BibTeX 导入解析
+  - 使用示例文件导入并写入 SQLite
+  - BibTeX 导出（article/book）
+  - 导出 → 导入往返验证
+- 由于运行环境常为 headless，GUI 交互测试不可行；核心逻辑应通过 Rust 单元测试验证。
+
+## 常见任务
+
+### 添加新的 Tauri 命令
+
+1. 在 `src-tauri/src/commands/` 下新建或修改模块。
+2. 在 `src-tauri/src/commands/mod.rs` 中导出。
+3. 在 `src-tauri/src/lib.rs` 的 `invoke_handler` 中注册。
+4. 在 `web/src/api.ts` 添加前端调用封装。
+
+### 添加新的数据库表
+
+1. 在 `migrations.rs` 添加迁移 SQL。
+2. 在 `src-tauri/src/db/` 下添加操作模块。
+3. 在 `src-tauri/src/models/` 下添加数据模型。
+4. 如有必要，在 `src-tauri/src/commands/` 暴露命令。
+
+### 添加新的导出格式
+
+1. 在 `src-tauri/src/export/` 下实现渲染函数。
+2. 在 `commands/export.rs` 中添加分支。
+3. 前端 `web/main.ts` 的 `exportPanel` 组件添加格式选项。
+
+### 添加新的导入格式
+
+1. 在 `src-tauri/src/import/` 下实现解析函数。
+2. 在 `commands/import.rs` 中添加命令。
+3. 前端添加导入 UI 与 API 封装。
+
+## 注意事项
+
+- `cargo tauri build` 当前仅生成 `deb` 和 `rpm`，未配置 AppImage（需要 `linuxdeploy`）。
+- 构建时可能出现 `__TAURI_BUNDLE_TYPE variable not found` 警告，不影响打包，与 Tauri CLI/库版本有关。
+- 示例文件 `examples/bibtex/reference.bib` 通过 `include_str!` 嵌入二进制，用于前端“加载示例”功能；修改后需重新构建。
+- 中文文献通过简单的 CJK 字符比例检测判断 `language` 字段（`zh` / `en`）。
+
+## 环境要求
+
+- Rust / Cargo
+- Node.js + npm
+- Tauri 系统依赖（Linux 上需要 WebKitGTK 等开发库）
