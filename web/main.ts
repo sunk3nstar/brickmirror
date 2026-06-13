@@ -6,6 +6,7 @@ interface AppState {
   modalOpen: boolean;
   tagManagerOpen: boolean;
   exportOpen: boolean;
+  importOpen: boolean;
   editingId: number | null;
   searchKeyword: string;
   sortBy: string;
@@ -40,6 +41,7 @@ Alpine.data("app", function (): AlpineData<AppState> {
     modalOpen: false,
     tagManagerOpen: false,
     exportOpen: false,
+    importOpen: false,
     editingId: null,
     searchKeyword: "",
     sortBy: "updated_at",
@@ -122,6 +124,14 @@ Alpine.data("app", function (): AlpineData<AppState> {
 
     closeExport() {
       this.exportOpen = false;
+    },
+
+    openImport() {
+      this.importOpen = true;
+    },
+
+    closeImport() {
+      this.importOpen = false;
     },
 
     focusSearch() {
@@ -562,6 +572,54 @@ Alpine.data("exportPanel", function (): AlpineData<ExportPanelState> {
         this.$root.toast("已复制到剪贴板");
       } catch (e) {
         this.$root.toast("复制失败：" + e, "error");
+      }
+    },
+  });
+});
+
+// Import panel
+interface ImportPanelState {
+  content: string;
+  importing: boolean;
+  result: { total: number; imported: number; failed: number } | null;
+  init(): void;
+  doImport(): Promise<void>;
+  importFromExample(): Promise<void>;
+}
+
+Alpine.data("importPanel", function (): AlpineData<ImportPanelState> {
+  return asAlpine({
+    content: "",
+    importing: false,
+    result: null,
+
+    init() {
+      // nothing to init
+    },
+
+    async doImport() {
+      if (!this.content.trim()) return;
+      this.importing = true;
+      this.result = null;
+      try {
+        const res = await api.importBibTeX(this.content);
+        this.result = { total: res.total, imported: res.imported, failed: res.failed };
+        this.$root.toast(`成功导入 ${res.imported} 篇文献`);
+        this.$root.loadPapers();
+        this.content = "";
+      } catch (e) {
+        this.$root.toast("导入失败：" + e, "error");
+      } finally {
+        this.importing = false;
+      }
+    },
+
+    async importFromExample() {
+      try {
+        this.content = await api.loadExampleBibTeX();
+        this.$root.toast("已加载示例文件");
+      } catch (e) {
+        this.$root.toast("加载示例失败：" + e, "error");
       }
     },
   });

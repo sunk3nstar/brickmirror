@@ -40,6 +40,13 @@ export interface PaperQuery {
   offset?: number;
 }
 
+export interface ImportResult {
+  total: number;
+  imported: number;
+  failed: number;
+  papers: Paper[];
+}
+
 export interface PaperFormData {
   title: string;
   authors: string;
@@ -103,6 +110,14 @@ export const api = {
 
   async exportPapers(ids: number[], format: "BibTeX" | "RIS"): Promise<string> {
     return invoke("export_papers", { ids, format });
+  },
+
+  async importBibTeX(content: string): Promise<ImportResult> {
+    return invoke("import_bibtex", { content });
+  },
+
+  async loadExampleBibTeX(): Promise<string> {
+    return invoke("load_example_bibtex", {});
   },
 };
 

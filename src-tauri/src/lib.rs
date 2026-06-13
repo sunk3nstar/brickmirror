@@ -1,6 +1,7 @@
 mod commands;
 mod db;
 mod export;
+mod import;
 mod models;
 
 pub fn run() {
@@ -24,6 +25,8 @@ pub fn run() {
             commands::tag::delete_tag,
             commands::search::search_papers,
             commands::export::export_papers,
+            commands::import::import_bibtex,
+            commands::import::load_example_bibtex,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

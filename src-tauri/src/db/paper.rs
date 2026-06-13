@@ -118,6 +118,9 @@ pub fn list(conn: &Connection, query: &PaperQuery) -> Result<Vec<Paper>> {
         format!("WHERE {}", where_clauses.join(" AND "))
     };
 
+    let limit = if query.limit > 0 { query.limit } else { 1000 };
+    let offset = query.offset.max(0);
+
     let order_col = match query.sort_by.as_str() {
         "year" => "year",
         "title" => "title",
@@ -136,10 +139,11 @@ pub fn list(conn: &Connection, query: &PaperQuery) -> Result<Vec<Paper>> {
         where_sql, order_col, order_dir
     );
 
-    params.push(Box::new(query.limit));
-    params.push(Box::new(query.offset));
+    params.push(Box::new(limit));
+    params.push(Box::new(offset));
 
-    let param_refs: Vec<&dyn rusqlite::ToSql> = params.iter().map(|p| p.as_ref()).collect();
+    let param_refs: Vec<&dyn rusqlite::ToSql> =
+        params.iter().map(|p| &**p as &dyn rusqlite::ToSql).collect();
 
     let mut stmt = conn.prepare(&sql)?;
     let papers = stmt
