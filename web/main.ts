@@ -423,7 +423,7 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
 interface FilterStatusState {
   counts: { total: number; unread: number; reading: number; read: number };
   init(): void;
-  loadCounts(): void;
+  loadCounts(): Promise<void>;
   setFilter(status: number | null): void;
 }
 
@@ -433,20 +433,26 @@ Alpine.data("filterStatus", function (): AlpineData<FilterStatusState> {
 
     init() {
       this.loadCounts();
+      // Reload counts whenever the filtered paper list changes (import/save/delete/refresh)
       this.$watch(
         () => listStore().papers,
         () => this.loadCounts()
       );
     },
 
-    loadCounts() {
-      const papers = listStore().papers;
-      this.counts = {
-        total: papers.length,
-        unread: papers.filter((p) => p.read_status === 0).length,
-        reading: papers.filter((p) => p.read_status === 1).length,
-        read: papers.filter((p) => p.read_status === 2).length,
-      };
+    async loadCounts() {
+      try {
+        // Counts must reflect the total across the whole library, independent of any filter.
+        const papers = await api.getPapers({ limit: 10000, offset: 0 });
+        this.counts = {
+          total: papers.length,
+          unread: papers.filter((p) => p.read_status === 0).length,
+          reading: papers.filter((p) => p.read_status === 1).length,
+          read: papers.filter((p) => p.read_status === 2).length,
+        };
+      } catch (e) {
+        toast("加载统计失败：" + e, "error");
+      }
     },
 
     setFilter(status: number | null) {
