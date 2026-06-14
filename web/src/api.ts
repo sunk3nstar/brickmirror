@@ -48,6 +48,22 @@ export interface ImportResult {
   papers: Paper[];
 }
 
+export interface PaperRelation {
+  id: number;
+  source_paper_id: number;
+  target_paper_id: number;
+  relation_type: string;
+  display_name: string | null;
+  created_at: string;
+  source_title: string;
+  target_title: string;
+}
+
+export interface RelationView {
+  outgoing: PaperRelation[];
+  incoming: PaperRelation[];
+}
+
 export interface PaperFormData {
   title: string;
   authors: string;
@@ -119,6 +135,30 @@ export const api = {
 
   async loadExampleBibTeX(): Promise<string> {
     return invoke("load_example_bibtex", {});
+  },
+
+  async getRelations(paperId: number): Promise<RelationView> {
+    return invoke("list_relations", { paperId });
+  },
+
+  async createRelation(
+    sourcePaperId: number,
+    targetPaperId: number,
+    relationType: string,
+    displayName?: string
+  ): Promise<PaperRelation> {
+    return invoke("create_relation", {
+      payload: {
+        source_paper_id: sourcePaperId,
+        target_paper_id: targetPaperId,
+        relation_type: relationType,
+        display_name: displayName || null,
+      },
+    });
+  },
+
+  async deleteRelation(id: number): Promise<void> {
+    return invoke("delete_relation", { id });
   },
 };
 

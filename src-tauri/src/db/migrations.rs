@@ -48,6 +48,25 @@ CREATE INDEX idx_papers_read_status ON papers(read_status);
 CREATE INDEX idx_papers_updated_at ON papers(updated_at);
 "#,
     ),
+    (
+        "0002_paper_relations",
+        r#"
+CREATE TABLE IF NOT EXISTS paper_relations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source_paper_id INTEGER NOT NULL,
+    target_paper_id INTEGER NOT NULL,
+    relation_type TEXT NOT NULL,
+    display_name TEXT,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (source_paper_id) REFERENCES papers(id) ON DELETE CASCADE,
+    FOREIGN KEY (target_paper_id) REFERENCES papers(id) ON DELETE CASCADE,
+    UNIQUE(source_paper_id, target_paper_id, relation_type)
+);
+
+CREATE INDEX idx_paper_relations_source ON paper_relations(source_paper_id);
+CREATE INDEX idx_paper_relations_target ON paper_relations(target_paper_id);
+"#,
+    ),
 ];
 
 pub fn run(conn: &Connection) -> Result<()> {

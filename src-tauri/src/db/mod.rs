@@ -9,6 +9,7 @@ use tauri::{AppHandle, Manager};
 pub mod migrations;
 pub mod paper;
 pub mod paper_tag;
+pub mod relation;
 pub mod tag;
 
 pub type DbPool = Pool<SqliteConnectionManager>;
