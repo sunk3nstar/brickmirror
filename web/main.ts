@@ -157,6 +157,13 @@ Alpine.data("app", function (): AlpineData<AppState> {
     async loadTags() {
       try {
         this.allTags = await api.listTags();
+        // Remove selected tag filters that no longer exist (e.g. after deletion).
+        const validIds = new Set(this.allTags.map((t: Tag) => t.id));
+        const store = listStore();
+        const cleaned = store.selectedTags.filter((id) => validIds.has(id));
+        if (cleaned.length !== store.selectedTags.length) {
+          store.selectedTags = cleaned;
+        }
       } catch (e) {
         this.toast("加载标签失败：" + e, "error");
       }
