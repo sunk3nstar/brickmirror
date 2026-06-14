@@ -308,12 +308,19 @@
                   <button
                     type="button"
                     @click="toggleTag(tag.id)"
-                    :class="selectedTags.includes(tag.id) ? 'ring-2 ring-offset-1 dark:ring-offset-gray-950' : 'opacity-70 hover:opacity-100'"
-                    class="px-3 py-1 rounded-full text-xs font-medium text-white transition-all"
+                    :class="isTagSelected(tag.id)
+                      ? 'ring-2 ring-offset-1 dark:ring-offset-gray-950'
+                      : 'opacity-60 hover:opacity-100 grayscale hover:grayscale-0'"
+                    class="px-3 py-1 rounded-full text-xs font-medium text-white transition-all inline-flex items-center gap-1"
                     :style="`background-color: ${tag.color}`"
-                    x-text="tag.name"
-                  ></button>
+                  >
+                    <span x-show="isTagSelected(tag.id)">
+                      <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                    </span>
+                    <span x-text="tag.name"></span>
+                  </button>
                 </template>
+                <div x-show="allTags.length === 0" class="text-xs text-gray-400">暂无标签，可前往标签管理创建。</div>
               </div>
             </div>
 
@@ -362,13 +369,37 @@
           <div class="space-y-2">
             <template x-for="tag in tags" :key="tag.id">
               <div class="flex items-center justify-between p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-900">
-                <div class="flex items-center gap-2">
-                  <span class="h-3 w-3 rounded-full" :style="`background-color: ${tag.color}`"></span>
-                  <span x-text="tag.name" class="text-sm"></span>
-                </div>
-                <button @click="deleteTag(tag.id)" class="text-gray-400 hover:text-red-600 p-1">
-                  <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                </button>
+                <!-- View mode -->
+                <template x-if="editingId !== tag.id">
+                  <div class="flex items-center justify-between w-full gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="h-3 w-3 rounded-full flex-shrink-0" :style="`background-color: ${tag.color}`"></span>
+                      <span x-text="tag.name" class="text-sm truncate"></span>
+                    </div>
+                    <div class="flex items-center gap-1 flex-shrink-0">
+                      <button @click="startEdit(tag)" class="text-gray-400 hover:text-blue-600 p-1" title="编辑">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                      </button>
+                      <button @click="deleteTag(tag.id)" class="text-gray-400 hover:text-red-600 p-1" title="删除">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                      </button>
+                    </div>
+                  </div>
+                </template>
+
+                <!-- Edit mode -->
+                <template x-if="editingId === tag.id">
+                  <form @submit.prevent="updateTag" class="flex items-center gap-2 w-full">
+                    <input x-model="editName" type="text" class="flex-1 min-w-0 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    <input x-model="editColor" type="color" class="h-8 w-8 rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 flex-shrink-0" />
+                    <button type="submit" class="text-green-600 hover:text-green-700 p-1 flex-shrink-0" title="保存">
+                      <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                    </button>
+                    <button type="button" @click="cancelEdit" class="text-gray-400 hover:text-gray-600 p-1 flex-shrink-0" title="取消">
+                      <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                  </form>
+                </template>
               </div>
             </template>
           </div>

@@ -284,6 +284,7 @@ interface PaperFormState {
   init(): void;
   loadTags(): Promise<void>;
   selectedTags: number[];
+  isTagSelected(id: number): boolean;
   reset(): void;
   fill(paper: Paper, editingId: number | null): void;
   toggleTag(id: number): void;
@@ -339,6 +340,10 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
       return this.form.tag_ids;
     },
 
+    isTagSelected(id: number): boolean {
+      return this.form.tag_ids.includes(id);
+    },
+
     reset() {
       this.editingId = null;
       this.form = {
@@ -386,12 +391,15 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
     },
 
     toggleTag(id: number) {
-      const idx = this.form.tag_ids.indexOf(id);
+      const ids = this.form.tag_ids;
+      const idx = ids.indexOf(id);
       if (idx >= 0) {
-        this.form.tag_ids.splice(idx, 1);
+        ids.splice(idx, 1);
       } else {
-        this.form.tag_ids.push(id);
+        ids.push(id);
       }
+      // Reassign to ensure Alpine reactivity picks up the mutation
+      this.form.tag_ids = [...ids];
     },
 
     async save() {
@@ -476,6 +484,7 @@ Alpine.data("filterTags", function (): AlpineData<FilterTagsState> {
 
     init() {
       this.load();
+      window.addEventListener("litman:load-tags", () => this.load());
     },
 
     async load() {
@@ -503,9 +512,15 @@ interface TagManagerState {
   tags: Tag[];
   newTagName: string;
   newTagColor: string;
+  editingId: number | null;
+  editName: string;
+  editColor: string;
   load(): Promise<void>;
   refresh(): Promise<void>;
   createTag(): Promise<void>;
+  startEdit(tag: Tag): void;
+  cancelEdit(): void;
+  updateTag(): Promise<void>;
   deleteTag(id: number): Promise<void>;
 }
 
@@ -514,6 +529,9 @@ Alpine.data("tagManager", function (): AlpineData<TagManagerState> {
     tags: [] as Tag[],
     newTagName: "",
     newTagColor: "#3b82f6",
+    editingId: null as number | null,
+    editName: "",
+    editColor: "#3b82f6",
 
     async load() {
       await this.refresh();
@@ -529,9 +547,37 @@ Alpine.data("tagManager", function (): AlpineData<TagManagerState> {
         await api.createTag(this.newTagName.trim(), this.newTagColor);
         this.newTagName = "";
         await this.refresh();
-        window.dispatchEvent(new CustomEvent("litman:load-tags"));
+        this.notifyTagChange();
+        toast("标签已创建");
       } catch (e) {
         toast("创建标签失败：" + e, "error");
+      }
+    },
+
+    startEdit(tag: Tag) {
+      this.editingId = tag.id;
+      this.editName = tag.name;
+      this.editColor = tag.color;
+    },
+
+    cancelEdit() {
+      this.editingId = null;
+      this.editName = "";
+      this.editColor = "#3b82f6";
+    },
+
+    async updateTag() {
+      if (!this.editingId || !this.editName.trim()) return;
+      try {
+        await api.updateTag(this.editingId, this.editName.trim(), this.editColor);
+        this.editingId = null;
+        this.editName = "";
+        this.editColor = "#3b82f6";
+        await this.refresh();
+        this.notifyTagChange();
+        toast("标签已更新");
+      } catch (e) {
+        toast("更新标签失败：" + e, "error");
       }
     },
 
@@ -539,11 +585,20 @@ Alpine.data("tagManager", function (): AlpineData<TagManagerState> {
       if (!confirm("确定删除此标签吗？")) return;
       try {
         await api.deleteTag(id);
+        if (this.editingId === id) {
+          this.cancelEdit();
+        }
         await this.refresh();
-        window.dispatchEvent(new CustomEvent("litman:load-tags"));
+        this.notifyTagChange();
+        toast("标签已删除");
       } catch (e) {
         toast("删除标签失败：" + e, "error");
       }
+    },
+
+    notifyTagChange() {
+      window.dispatchEvent(new CustomEvent("litman:load-tags"));
+      window.dispatchEvent(new CustomEvent("litman:refresh-list"));
     },
   });
 });
