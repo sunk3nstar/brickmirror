@@ -361,7 +361,7 @@
                           <span class="text-blue-600 dark:text-blue-400" x-text="relationLabel(rel, 'outgoing')"></span>
                           <span x-text="rel.target_title" class="truncate block text-gray-700 dark:text-gray-300"></span>
                         </div>
-                        <button @click="deleteRelation(rel.id)" class="text-gray-400 hover:text-red-600 p-1 flex-shrink-0" title="删除">
+                        <button type="button" @click="deleteRelation(rel.id)" class="text-gray-400 hover:text-red-600 p-1 flex-shrink-0" title="删除">
                           <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                         </button>
                       </div>
@@ -380,7 +380,7 @@
                           <span class="text-gray-600 dark:text-gray-400" x-text="rel.source_title"></span>
                           <span class="text-blue-600 dark:text-blue-400" x-text="relationLabel(rel, 'incoming')"></span>
                         </div>
-                        <button @click="deleteRelation(rel.id)" class="text-gray-400 hover:text-red-600 p-1 flex-shrink-0" title="删除">
+                        <button type="button" @click="deleteRelation(rel.id)" class="text-gray-400 hover:text-red-600 p-1 flex-shrink-0" title="删除">
                           <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                         </button>
                       </div>
@@ -415,7 +415,7 @@
                     placeholder="例如：启发"
                     class="text-sm rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
-                  <button @click="createRelation" :disabled="!targetId" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition-colors">
+                  <button type="button" @click="createRelation" :disabled="!targetId" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition-colors">
                     添加
                   </button>
                 </div>
