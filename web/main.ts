@@ -318,6 +318,7 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
 
     init() {
       this.loadTags();
+      window.addEventListener("litman:load-tags", () => this.loadTags());
       window.addEventListener("litman:reset-form", () => this.reset());
       window.addEventListener("litman:fill-form", (e: Event) => {
         const detail = (e as CustomEvent).detail as {
