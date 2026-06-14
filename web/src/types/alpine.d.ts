@@ -2,6 +2,8 @@ declare module "alpinejs" {
   interface Alpine {
     start(): void;
     data<T>(name: string, callback: () => T): void;
+    store<T = any>(name: string, value: T): void;
+    store<T = any>(name: string): T;
   }
 
   const Alpine: Alpine;
@@ -16,6 +18,7 @@ interface AlpineMagic {
   $watch: (key: string, callback: (value: any, oldValue: any) => void) => void;
   $nextTick: (callback: () => void) => void;
   $dispatch: (name: string, detail?: any) => void;
+  $store: Record<string, any>;
 }
 
 type AlpineData<T> = T & AlpineMagic;

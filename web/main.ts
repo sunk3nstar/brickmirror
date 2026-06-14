@@ -1,5 +1,73 @@
 import Alpine from "alpinejs";
-import { api, Paper, Tag, PaperFormData } from "./src/api";
+import { api, Paper, Tag, PaperFormData, PaperQuery } from "./src/api";
+
+// Centralized list state store
+interface ListStore {
+  papers: Paper[];
+  loading: boolean;
+  keyword: string;
+  sortBy: string;
+  sortOrder: string;
+  selectedTags: number[];
+  readStatus: number | null;
+  query(): PaperQuery;
+  load(): Promise<void>;
+  refresh(): Promise<void>;
+}
+
+function asAlpine<T>(data: T): AlpineData<T> {
+  return data as unknown as AlpineData<T>;
+}
+
+function listStore(): ListStore {
+  return Alpine.store<ListStore>("list");
+}
+
+function toast(message: string, type: "info" | "error" = "info") {
+  window.dispatchEvent(
+    new CustomEvent("toast", { detail: { message, type } })
+  );
+}
+
+Alpine.store(
+  "list",
+  asAlpine({
+    papers: [] as Paper[],
+    loading: false,
+    keyword: "",
+    sortBy: "updated_at",
+    sortOrder: "desc",
+    selectedTags: [] as number[],
+    readStatus: null as number | null,
+
+    query(): PaperQuery {
+      return {
+        keyword: this.keyword || undefined,
+        tag_ids: this.selectedTags.length ? this.selectedTags : undefined,
+        read_status: this.readStatus ?? undefined,
+        sort_by: this.sortBy,
+        sort_order: this.sortOrder,
+        limit: 200,
+        offset: 0,
+      };
+    },
+
+    async load() {
+      this.loading = true;
+      try {
+        this.papers = await api.getPapers(this.query());
+      } catch (e) {
+        toast("加载文献失败：" + e, "error");
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    refresh() {
+      return this.load();
+    },
+  }) as ListStore
+);
 
 // App state
 interface AppState {
@@ -8,16 +76,10 @@ interface AppState {
   exportOpen: boolean;
   importOpen: boolean;
   editingId: number | null;
-  searchKeyword: string;
-  sortBy: string;
-  sortOrder: string;
-  selectedTags: number[];
-  readStatusFilter: number | null;
   allTags: Tag[];
   isDark: boolean;
   initApp(): void;
   loadTags(): Promise<void>;
-  loadPapers(): void;
   openCreate(): void;
   editPaper(id: number): void;
   closeModal(): void;
@@ -25,15 +87,13 @@ interface AppState {
   closeTagManager(): void;
   openExport(): void;
   closeExport(): void;
+  openImport(): void;
+  closeImport(): void;
   focusSearch(): void;
   loadTheme(): void;
   toggleTheme(): void;
   applyTheme(): void;
   toast(message: string, type?: "info" | "error"): void;
-}
-
-function asAlpine<T>(data: T): AlpineData<T> {
-  return data as unknown as AlpineData<T>;
 }
 
 Alpine.data("app", function (): AlpineData<AppState> {
@@ -43,11 +103,6 @@ Alpine.data("app", function (): AlpineData<AppState> {
     exportOpen: false,
     importOpen: false,
     editingId: null,
-    searchKeyword: "",
-    sortBy: "updated_at",
-    sortOrder: "desc",
-    selectedTags: [] as number[],
-    readStatusFilter: null,
     allTags: [] as Tag[],
     isDark: false,
 
@@ -55,11 +110,41 @@ Alpine.data("app", function (): AlpineData<AppState> {
       this.loadTheme();
       this.loadTags();
 
-      this.$watch("searchKeyword", () => this.loadPapers());
-      this.$watch("sortBy", () => this.loadPapers());
-      this.$watch("sortOrder", () => this.loadPapers());
-      this.$watch("selectedTags", () => this.loadPapers());
-      this.$watch("readStatusFilter", () => this.loadPapers());
+      // Watch list filters and reload papers whenever they change
+      this.$watch(() => listStore().keyword, () => listStore().load());
+      this.$watch(() => listStore().sortBy, () => listStore().load());
+      this.$watch(
+        () => listStore().sortOrder,
+        () => listStore().load()
+      );
+      this.$watch(
+        () => listStore().selectedTags,
+        () => listStore().load()
+      );
+      this.$watch(
+        () => listStore().readStatus,
+        () => listStore().load()
+      );
+
+      // Initial load
+      listStore().load();
+
+      // Listen for child component actions
+      window.addEventListener("litman:edit-paper", (e: Event) => {
+        this.editPaper((e as CustomEvent).detail as number);
+      });
+      window.addEventListener("litman:open-create", () => this.openCreate());
+      window.addEventListener("litman:open-tag-manager", () =>
+        this.openTagManager()
+      );
+      window.addEventListener("litman:paper-saved", () => {
+        this.closeModal();
+        listStore().refresh();
+      });
+      window.addEventListener("litman:refresh-list", () =>
+        listStore().refresh()
+      );
+      window.addEventListener("litman:load-tags", () => this.loadTags());
     },
 
     async loadTags() {
@@ -70,21 +155,11 @@ Alpine.data("app", function (): AlpineData<AppState> {
       }
     },
 
-    loadPapers() {
-      this.$dispatch("load-papers", {
-        keyword: this.searchKeyword,
-        sortBy: this.sortBy,
-        sortOrder: this.sortOrder,
-        tagIds: this.selectedTags,
-        readStatus: this.readStatusFilter,
-      });
-    },
-
     openCreate() {
       this.editingId = null;
       this.modalOpen = true;
       this.$nextTick(() => {
-        this.$dispatch("reset-form");
+        window.dispatchEvent(new CustomEvent("litman:reset-form"));
       });
     },
 
@@ -94,7 +169,11 @@ Alpine.data("app", function (): AlpineData<AppState> {
       this.$nextTick(async () => {
         try {
           const paper = await api.getPaper(id);
-          this.$dispatch("fill-form", paper);
+          window.dispatchEvent(
+            new CustomEvent("litman:fill-form", {
+              detail: { paper, editingId: id },
+            })
+          );
         } catch (e) {
           this.toast("加载文献失败：" + e, "error");
           this.closeModal();
@@ -118,7 +197,7 @@ Alpine.data("app", function (): AlpineData<AppState> {
     openExport() {
       this.exportOpen = true;
       this.$nextTick(() => {
-        this.$dispatch("refresh-export");
+        window.dispatchEvent(new CustomEvent("litman:refresh-export"));
       });
     },
 
@@ -140,7 +219,9 @@ Alpine.data("app", function (): AlpineData<AppState> {
 
     loadTheme() {
       const saved = localStorage.getItem("litman-theme");
-      this.isDark = saved === "dark" || (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      this.isDark =
+        saved === "dark" ||
+        (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches);
       this.applyTheme();
     },
 
@@ -166,17 +247,6 @@ Alpine.data("app", function (): AlpineData<AppState> {
 
 // Paper list
 interface PaperListState {
-  papers: Paper[];
-  loading: boolean;
-  init(): void;
-  load(): Promise<void>;
-  doLoad(params: {
-    keyword: string;
-    sortBy: string;
-    sortOrder: string;
-    tagIds: number[];
-    readStatus: number | null;
-  }): Promise<void>;
   editPaper(id: number): void;
   deletePaper(id: number): Promise<void>;
   readStatusText(status: number): string;
@@ -184,61 +254,18 @@ interface PaperListState {
 
 Alpine.data("paperList", function (): AlpineData<PaperListState> {
   return asAlpine({
-    papers: [] as Paper[],
-    loading: false,
-
-    init() {
-      this.load();
-      this.$el.addEventListener("load-papers", (e: Event) => {
-        const detail = (e as CustomEvent).detail;
-        this.doLoad(detail);
-      });
-      this.$el.addEventListener("open-create", () => {
-        this.$root.openCreate();
-      });
-    },
-
-    async load() {
-      await this.doLoad({
-        keyword: this.$root.searchKeyword,
-        sortBy: this.$root.sortBy,
-        sortOrder: this.$root.sortOrder,
-        tagIds: this.$root.selectedTags,
-        readStatus: this.$root.readStatusFilter,
-      });
-    },
-
-    async doLoad(params) {
-      this.loading = true;
-      try {
-        this.papers = await api.getPapers({
-          keyword: params.keyword || undefined,
-          tag_ids: params.tagIds.length ? params.tagIds : undefined,
-          read_status: params.readStatus ?? undefined,
-          sort_by: params.sortBy,
-          sort_order: params.sortOrder,
-          limit: 200,
-          offset: 0,
-        });
-      } catch (e) {
-        this.$root.toast("加载文献失败：" + e, "error");
-      } finally {
-        this.loading = false;
-      }
-    },
-
     editPaper(id: number) {
-      this.$root.editPaper(id);
+      window.dispatchEvent(new CustomEvent("litman:edit-paper", { detail: id }));
     },
 
     async deletePaper(id: number) {
       if (!confirm("确定要删除这篇文献吗？此操作不可恢复。")) return;
       try {
         await api.deletePaper(id);
-        this.$root.toast("已删除");
-        await this.load();
+        toast("已删除");
+        await listStore().refresh();
       } catch (e) {
-        this.$root.toast("删除失败：" + e, "error");
+        toast("删除失败：" + e, "error");
       }
     },
 
@@ -251,13 +278,14 @@ Alpine.data("paperList", function (): AlpineData<PaperListState> {
 // Paper form
 interface PaperFormState {
   form: PaperFormData;
+  editingId: number | null;
   allTags: Tag[];
   saving: boolean;
   init(): void;
   loadTags(): Promise<void>;
   selectedTags: number[];
   reset(): void;
-  fill(paper: Paper): void;
+  fill(paper: Paper, editingId: number | null): void;
   toggleTag(id: number): void;
   save(): Promise<void>;
 }
@@ -283,14 +311,19 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
       notes: "",
       tag_ids: [] as number[],
     },
+    editingId: null as number | null,
     allTags: [] as Tag[],
     saving: false,
 
     init() {
       this.loadTags();
-      this.$el.addEventListener("reset-form", () => this.reset());
-      this.$el.addEventListener("fill-form", (e: Event) => {
-        this.fill((e as CustomEvent).detail as Paper);
+      window.addEventListener("litman:reset-form", () => this.reset());
+      window.addEventListener("litman:fill-form", (e: Event) => {
+        const detail = (e as CustomEvent).detail as {
+          paper: Paper;
+          editingId: number | null;
+        };
+        this.fill(detail.paper, detail.editingId);
       });
     },
 
@@ -307,6 +340,7 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
     },
 
     reset() {
+      this.editingId = null;
       this.form = {
         title: "",
         authors: "",
@@ -328,7 +362,8 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
       };
     },
 
-    fill(paper: Paper) {
+    fill(paper: Paper, editingId: number | null) {
+      this.editingId = editingId;
       this.form = {
         title: paper.title || "",
         authors: paper.authors || "",
@@ -361,23 +396,22 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
 
     async save() {
       if (!this.form.title.trim()) {
-        this.$root.toast("请输入标题", "error");
+        toast("请输入标题", "error");
         return;
       }
 
       this.saving = true;
       try {
-        if (this.$root.editingId) {
-          await api.updatePaper(this.$root.editingId, this.form);
-          this.$root.toast("已更新");
+        if (this.editingId) {
+          await api.updatePaper(this.editingId, this.form);
+          toast("已更新");
         } else {
           await api.createPaper(this.form);
-          this.$root.toast("已创建");
+          toast("已创建");
         }
-        this.$root.closeModal();
-        this.$root.loadPapers();
+        window.dispatchEvent(new CustomEvent("litman:paper-saved"));
       } catch (e) {
-        this.$root.toast("保存失败：" + e, "error");
+        toast("保存失败：" + e, "error");
       } finally {
         this.saving = false;
       }
@@ -387,28 +421,26 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
 
 // Filter status
 interface FilterStatusState {
-  active: number | null;
   counts: { total: number; unread: number; reading: number; read: number };
   init(): void;
-  loadCounts(): Promise<void>;
+  loadCounts(): void;
   setFilter(status: number | null): void;
 }
 
 Alpine.data("filterStatus", function (): AlpineData<FilterStatusState> {
   return asAlpine({
-    active: null,
     counts: { total: 0, unread: 0, reading: 0, read: 0 },
 
     init() {
-      this.active = this.$root.readStatusFilter;
       this.loadCounts();
-      this.$watch("active", (v: number | null) => {
-        this.$root.readStatusFilter = v;
-      });
+      this.$watch(
+        () => listStore().papers,
+        () => this.loadCounts()
+      );
     },
 
-    async loadCounts() {
-      const papers = await api.getPapers({ limit: 10000, offset: 0 });
+    loadCounts() {
+      const papers = listStore().papers;
       this.counts = {
         total: papers.length,
         unread: papers.filter((p) => p.read_status === 0).length,
@@ -418,7 +450,7 @@ Alpine.data("filterStatus", function (): AlpineData<FilterStatusState> {
     },
 
     setFilter(status: number | null) {
-      this.active = status;
+      listStore().readStatus = status;
     },
   });
 });
@@ -426,7 +458,6 @@ Alpine.data("filterStatus", function (): AlpineData<FilterStatusState> {
 // Filter tags
 interface FilterTagsState {
   tags: Tag[];
-  selected: number[];
   init(): void;
   load(): Promise<void>;
   toggleTag(id: number): void;
@@ -436,14 +467,9 @@ interface FilterTagsState {
 Alpine.data("filterTags", function (): AlpineData<FilterTagsState> {
   return asAlpine({
     tags: [] as Tag[],
-    selected: [] as number[],
 
     init() {
       this.load();
-      this.selected = this.$root.selectedTags;
-      this.$watch("selected", (v: number[]) => {
-        this.$root.selectedTags = v;
-      });
     },
 
     async load() {
@@ -451,16 +477,17 @@ Alpine.data("filterTags", function (): AlpineData<FilterTagsState> {
     },
 
     toggleTag(id: number) {
-      const idx = this.selected.indexOf(id);
+      const selected = listStore().selectedTags;
+      const idx = selected.indexOf(id);
       if (idx >= 0) {
-        this.selected.splice(idx, 1);
+        selected.splice(idx, 1);
       } else {
-        this.selected.push(id);
+        selected.push(id);
       }
     },
 
     openTagManager() {
-      this.$root.openTagManager();
+      window.dispatchEvent(new CustomEvent("litman:open-tag-manager"));
     },
   });
 });
@@ -496,9 +523,9 @@ Alpine.data("tagManager", function (): AlpineData<TagManagerState> {
         await api.createTag(this.newTagName.trim(), this.newTagColor);
         this.newTagName = "";
         await this.refresh();
-        await this.$root.loadTags();
+        window.dispatchEvent(new CustomEvent("litman:load-tags"));
       } catch (e) {
-        this.$root.toast("创建标签失败：" + e, "error");
+        toast("创建标签失败：" + e, "error");
       }
     },
 
@@ -507,9 +534,9 @@ Alpine.data("tagManager", function (): AlpineData<TagManagerState> {
       try {
         await api.deleteTag(id);
         await this.refresh();
-        await this.$root.loadTags();
+        window.dispatchEvent(new CustomEvent("litman:load-tags"));
       } catch (e) {
-        this.$root.toast("删除标签失败：" + e, "error");
+        toast("删除标签失败：" + e, "error");
       }
     },
   });
@@ -533,21 +560,14 @@ Alpine.data("exportPanel", function (): AlpineData<ExportPanelState> {
     selectAll: false,
 
     init() {
-      this.$el.addEventListener("refresh-export", () => this.refresh());
+      window.addEventListener("litman:refresh-export", () => this.refresh());
       this.$watch("format", () => this.refresh());
     },
 
     async refresh() {
       let ids: number[] = [];
       if (this.selectAll) {
-        const papers = await api.getPapers({
-          keyword: this.$root.searchKeyword || undefined,
-          tag_ids: this.$root.selectedTags.length ? this.$root.selectedTags : undefined,
-          read_status: this.$root.readStatusFilter ?? undefined,
-          limit: 10000,
-          offset: 0,
-        });
-        ids = papers.map((p: Paper) => p.id);
+        ids = listStore().papers.map((p: Paper) => p.id);
       }
 
       if (ids.length === 0) {
@@ -569,9 +589,9 @@ Alpine.data("exportPanel", function (): AlpineData<ExportPanelState> {
     async copyOutput() {
       try {
         await navigator.clipboard.writeText(this.output);
-        this.$root.toast("已复制到剪贴板");
+        toast("已复制到剪贴板");
       } catch (e) {
-        this.$root.toast("复制失败：" + e, "error");
+        toast("复制失败：" + e, "error");
       }
     },
   });
@@ -603,12 +623,16 @@ Alpine.data("importPanel", function (): AlpineData<ImportPanelState> {
       this.result = null;
       try {
         const res = await api.importBibTeX(this.content);
-        this.result = { total: res.total, imported: res.imported, failed: res.failed };
-        this.$root.toast(`成功导入 ${res.imported} 篇文献`);
-        this.$root.loadPapers();
+        this.result = {
+          total: res.total,
+          imported: res.imported,
+          failed: res.failed,
+        };
+        toast(`成功导入 ${res.imported} 篇文献`);
+        window.dispatchEvent(new CustomEvent("litman:refresh-list"));
         this.content = "";
       } catch (e) {
-        this.$root.toast("导入失败：" + e, "error");
+        toast("导入失败：" + e, "error");
       } finally {
         this.importing = false;
       }
@@ -617,9 +641,9 @@ Alpine.data("importPanel", function (): AlpineData<ImportPanelState> {
     async importFromExample() {
       try {
         this.content = await api.loadExampleBibTeX();
-        this.$root.toast("已加载示例文件");
+        toast("已加载示例文件");
       } catch (e) {
-        this.$root.toast("加载示例失败：" + e, "error");
+        toast("加载示例失败：" + e, "error");
       }
     },
   });
@@ -645,7 +669,12 @@ Alpine.data("toasts", function (): AlpineData<ToastsState> {
     add(event: CustomEvent) {
       const detail = event.detail;
       const id = Date.now() + Math.random();
-      const toast = { id, message: detail.message, type: detail.type || "info", visible: true };
+      const toast = {
+        id,
+        message: detail.message,
+        type: detail.type || "info",
+        visible: true,
+      };
       this.items.push(toast);
       setTimeout(() => {
         toast.visible = false;

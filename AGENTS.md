@@ -116,6 +116,9 @@ cd web && npm run build
 - API 调用统一封装在 `web/src/api.ts`。
 - 样式使用 Tailwind CSS 工具类；暗色模式通过 `html.dark` 切换。
 - 空数组初始化需显式标注类型，例如 `papers: [] as Paper[]`。
+- **共享状态使用 `Alpine.store()`**：文献列表、加载状态、搜索/排序/标签/阅读状态等统一放在 `Alpine.store('list')`，各组件通过 `$store.list` 读取，通过 `listStore()` 辅助函数在 TypeScript 代码中访问。
+- **跨组件动作使用 `litman:*` 窗口事件**：例如 `litman:edit-paper`、`litman:paper-saved`、`litman:refresh-list`。不要依赖 `this.$root` 访问父组件数据。
+- **列表刷新统一走 Store**：启动、`$watch` 过滤器变化、导入/保存/删除后都调用 `listStore().load()` / `refresh()`。
 
 ### 数据库变更
 
