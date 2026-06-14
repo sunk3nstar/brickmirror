@@ -73,6 +73,16 @@
               <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">标签</h3>
               <button @click="openTagManager" class="text-xs text-blue-600 hover:text-blue-700 dark:text-blue-400">管理</button>
             </div>
+            <div class="flex items-center gap-2 mb-2">
+              <label class="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-400 cursor-pointer">
+                <input type="radio" x-model="$store.list.tagMode" value="any" class="text-blue-600" />
+                任意
+              </label>
+              <label class="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-400 cursor-pointer">
+                <input type="radio" x-model="$store.list.tagMode" value="all" class="text-blue-600" />
+                全部
+              </label>
+            </div>
             <div class="space-y-1 max-h-64 overflow-y-auto">
               <template x-for="tag in tags" :key="tag.id">
                 <button

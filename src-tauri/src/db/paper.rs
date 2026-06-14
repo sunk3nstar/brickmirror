@@ -98,10 +98,19 @@ pub fn list(conn: &Connection, query: &PaperQuery) -> Result<Vec<Paper>> {
 
     if !query.tag_ids.is_empty() {
         let placeholders: Vec<String> = query.tag_ids.iter().map(|_| "?".to_string()).collect();
-        where_clauses.push(format!(
-            "id IN (SELECT paper_id FROM paper_tags WHERE tag_id IN ({}))",
-            placeholders.join(",")
-        ));
+        let tag_sql = if query.tag_mode.eq_ignore_ascii_case("all") {
+            format!(
+                "id IN (SELECT paper_id FROM paper_tags WHERE tag_id IN ({}) GROUP BY paper_id HAVING COUNT(DISTINCT tag_id) = {})",
+                placeholders.join(","),
+                query.tag_ids.len()
+            )
+        } else {
+            format!(
+                "id IN (SELECT paper_id FROM paper_tags WHERE tag_id IN ({}))",
+                placeholders.join(",")
+            )
+        };
+        where_clauses.push(tag_sql);
         for id in &query.tag_ids {
             params.push(Box::new(*id));
         }

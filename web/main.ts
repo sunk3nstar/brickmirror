@@ -9,6 +9,7 @@ interface ListStore {
   sortBy: string;
   sortOrder: string;
   selectedTags: number[];
+  tagMode: "any" | "all";
   readStatus: number | null;
   query(): PaperQuery;
   load(): Promise<void>;
@@ -38,12 +39,14 @@ Alpine.store(
     sortBy: "updated_at",
     sortOrder: "desc",
     selectedTags: [] as number[],
+    tagMode: "any" as "any" | "all",
     readStatus: null as number | null,
 
     query(): PaperQuery {
       return {
         keyword: this.keyword || undefined,
         tag_ids: this.selectedTags.length ? this.selectedTags : undefined,
+        tag_mode: this.tagMode,
         read_status: this.readStatus ?? undefined,
         sort_by: this.sortBy,
         sort_order: this.sortOrder,
@@ -119,6 +122,10 @@ Alpine.data("app", function (): AlpineData<AppState> {
       );
       this.$watch(
         () => listStore().selectedTags,
+        () => listStore().load()
+      );
+      this.$watch(
+        () => listStore().tagMode,
         () => listStore().load()
       );
       this.$watch(

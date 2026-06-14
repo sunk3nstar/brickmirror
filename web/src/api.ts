@@ -33,6 +33,7 @@ export interface Paper {
 export interface PaperQuery {
   keyword?: string;
   tag_ids?: number[];
+  tag_mode?: "any" | "all";
   read_status?: number | null;
   sort_by?: string;
   sort_order?: string;
