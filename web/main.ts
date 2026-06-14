@@ -634,7 +634,7 @@ interface PaperRelationsState {
   paperId: number | null;
   relations: RelationView;
   allPapers: Paper[];
-  targetId: number | null;
+  targetId: string;
   relationType: "cites" | "custom";
   customName: string;
   loading: boolean;
@@ -651,7 +651,7 @@ Alpine.data("paperRelations", function (): AlpineData<PaperRelationsState> {
     paperId: null as number | null,
     relations: { outgoing: [] as PaperRelation[], incoming: [] as PaperRelation[] },
     allPapers: [] as Paper[],
-    targetId: null as number | null,
+    targetId: "",
     relationType: "cites" as "cites" | "custom",
     customName: "",
     loading: false,
@@ -690,7 +690,13 @@ Alpine.data("paperRelations", function (): AlpineData<PaperRelationsState> {
         toast("请选择目标文献", "error");
         return;
       }
-      if (this.paperId === this.targetId) {
+
+      const targetId = parseInt(this.targetId, 10);
+      if (Number.isNaN(targetId)) {
+        toast("目标文献无效", "error");
+        return;
+      }
+      if (this.paperId === targetId) {
         toast("不能将文献与自身建立关系", "error");
         return;
       }
@@ -699,9 +705,9 @@ Alpine.data("paperRelations", function (): AlpineData<PaperRelationsState> {
       const displayName = type === "custom" ? this.customName.trim() || "自定义" : undefined;
 
       try {
-        await api.createRelation(this.paperId, this.targetId, type, displayName);
+        await api.createRelation(this.paperId, targetId, type, displayName);
         toast("关系已添加");
-        this.targetId = null;
+        this.targetId = "";
         this.customName = "";
         if (this.paperId) {
           await this.load(this.paperId);
