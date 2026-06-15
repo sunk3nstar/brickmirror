@@ -67,16 +67,29 @@ project_dog/
 │           ├── query.rs
 │           └── tag.rs
 └── web/                       # 前端源码
-    ├── index.html             # 主页面与布局
-    ├── main.ts                # Alpine 组件与 Tauri API 调用
+    ├── index.html             # 主页面与布局（内含 <!-- Section: ... --> 分区标记）
+    ├── main.ts                # 入口文件：import 所有组件 + Alpine.start()
     ├── style.css              # Tailwind 入口
     ├── package.json
     ├── vite.config.ts
     ├── tsconfig.json
     └── src/
         ├── api.ts             # Tauri invoke 封装
-        └── types/
-            └── alpine.d.ts    # Alpine.js 类型补充
+        ├── types/
+        │   └── alpine.d.ts    # Alpine.js 类型补充
+        ├── stores/
+        │   └── list-store.ts  # Alpine.store('list') + asAlpine + listStore + toast
+        └── components/
+            ├── app.ts         # app() — 全局状态 / 主题 / 快捷键 / 模态开关
+            ├── paper-list.ts  # paperList() — 列表展示 / 删除
+            ├── paper-form.ts  # paperForm() — 表单编辑 / 标签选择 / 保存
+            ├── paper-relations.ts  # paperRelations() — 文献关系双向管理
+            ├── filter-status.ts    # filterStatus() — 阅读状态侧边栏
+            ├── filter-tags.ts      # filterTags() — 标签侧边栏
+            ├── tag-manager.ts      # tagManager() — 标签 CRUD
+            ├── export-panel.ts     # exportPanel() — BibTeX / RIS 导出
+            ├── import-panel.ts     # importPanel() — BibTeX 导入
+            └── toasts.ts           # toasts() — 通知提示
 ```
 
 ## 开发命令
@@ -111,8 +124,8 @@ cd web && npm run build
 
 ### 前端
 
-- 组件逻辑集中在 `web/main.ts` 的 `Alpine.data(...)` 中。
-- 由于 Alpine.js 的 `this` 类型不易推导，`main.ts` 关闭了 `noImplicitThis`，并通过 `asAlpine<T>()` 辅助函数进行类型转换。
+- 组件逻辑集中在 `web/src/components/*.ts` 的 `Alpine.data(...)` 中，每个文件一个组件。`web/main.ts` 仅作入口，通过 side-effect import 自动注册所有组件。
+- 由于 Alpine.js 的 `this` 类型不易推导，`tsconfig.json` 关闭了 `noImplicitThis`，并通过 `asAlpine<T>()` 辅助函数（位于 `web/src/stores/list-store.ts`）进行类型转换。
 - API 调用统一封装在 `web/src/api.ts`。
 - 样式使用 Tailwind CSS 工具类；暗色模式通过 `html.dark` 切换。
 - 空数组初始化需显式标注类型，例如 `papers: [] as Paper[]`。
@@ -156,7 +169,7 @@ cd web && npm run build
 
 1. 在 `src-tauri/src/export/` 下实现渲染函数。
 2. 在 `commands/export.rs` 中添加分支。
-3. 前端 `web/main.ts` 的 `exportPanel` 组件添加格式选项。
+3. 前端 `web/src/components/export-panel.ts` 添加格式选项。
 
 ### 添加新的导入格式
 

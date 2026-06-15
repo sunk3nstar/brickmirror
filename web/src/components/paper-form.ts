@@ -1,0 +1,154 @@
+import Alpine from "alpinejs";
+import { api, Paper, Tag, PaperFormData } from "../api";
+import { asAlpine, toast } from "../stores/list-store";
+
+interface PaperFormState {
+  form: PaperFormData;
+  editingId: number | null;
+  allTags: Tag[];
+  saving: boolean;
+  init(): void;
+  loadTags(): Promise<void>;
+  selectedTags: number[];
+  isTagSelected(id: number): boolean;
+  reset(): void;
+  fill(paper: Paper, editingId: number | null): void;
+  toggleTag(id: number): void;
+  save(): Promise<void>;
+}
+
+Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
+  return asAlpine({
+    form: {
+      title: "",
+      authors: "",
+      year: "",
+      journal: "",
+      volume: "",
+      issue: "",
+      pages: "",
+      doi: "",
+      isbn: "",
+      url: "",
+      abstract_text: "",
+      publisher: "",
+      language: "en",
+      read_status: "0",
+      rating: "",
+      notes: "",
+      tag_ids: [] as number[],
+    },
+    editingId: null as number | null,
+    allTags: [] as Tag[],
+    saving: false,
+
+    init() {
+      this.loadTags();
+      window.addEventListener("litman:load-tags", () => this.loadTags());
+      window.addEventListener("litman:reset-form", () => this.reset());
+      window.addEventListener("litman:fill-form", (e: Event) => {
+        const detail = (e as CustomEvent).detail as {
+          paper: Paper;
+          editingId: number | null;
+        };
+        this.fill(detail.paper, detail.editingId);
+      });
+    },
+
+    async loadTags() {
+      try {
+        this.allTags = await api.listTags();
+      } catch {
+        // ignore
+      }
+    },
+
+    get selectedTags(): number[] {
+      return this.form.tag_ids;
+    },
+
+    isTagSelected(id: number): boolean {
+      return this.form.tag_ids.includes(id);
+    },
+
+    reset() {
+      this.editingId = null;
+      this.form = {
+        title: "",
+        authors: "",
+        year: "",
+        journal: "",
+        volume: "",
+        issue: "",
+        pages: "",
+        doi: "",
+        isbn: "",
+        url: "",
+        abstract_text: "",
+        publisher: "",
+        language: "en",
+        read_status: "0",
+        rating: "",
+        notes: "",
+        tag_ids: [],
+      };
+    },
+
+    fill(paper: Paper, editingId: number | null) {
+      this.editingId = editingId;
+      this.form = {
+        title: paper.title || "",
+        authors: paper.authors || "",
+        year: paper.year?.toString() || "",
+        journal: paper.journal || "",
+        volume: paper.volume || "",
+        issue: paper.issue || "",
+        pages: paper.pages || "",
+        doi: paper.doi || "",
+        isbn: paper.isbn || "",
+        url: paper.url || "",
+        abstract_text: paper.abstract_text || "",
+        publisher: paper.publisher || "",
+        language: paper.language || "en",
+        read_status: paper.read_status?.toString() || "0",
+        rating: paper.rating?.toString() || "",
+        notes: paper.notes || "",
+        tag_ids: paper.tags?.map((t) => t.id) || [],
+      };
+    },
+
+    toggleTag(id: number) {
+      const ids = this.form.tag_ids;
+      const idx = ids.indexOf(id);
+      if (idx >= 0) {
+        ids.splice(idx, 1);
+      } else {
+        ids.push(id);
+      }
+      this.form.tag_ids = [...ids];
+    },
+
+    async save() {
+      if (!this.form.title.trim()) {
+        toast("请输入标题", "error");
+        return;
+      }
+
+      this.saving = true;
+      try {
+        if (this.editingId) {
+          await api.updatePaper(this.editingId, this.form);
+          toast("已更新");
+        } else {
+          await api.createPaper(this.form);
+          toast("已创建");
+        }
+        window.dispatchEvent(new CustomEvent("litman:paper-saved"));
+      } catch (e) {
+        toast("保存失败：" + e, "error");
+      } finally {
+        this.saving = false;
+      }
+    },
+  });
+});
