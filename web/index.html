@@ -624,11 +624,13 @@
                                     <button
                                         type="button"
                                         @click="toggleTag(tag.id)"
-                                        :class="isTagSelected(tag.id)
-                      ? 'ring-2 ring-offset-1 dark:ring-offset-gray-950'
-                      : 'opacity-60 hover:opacity-100 grayscale hover:grayscale-0'"
+                                        @mouseenter="hover = true"
+                                        @mouseleave="hover = false"
+                                        x-data="{hover: false}"
                                         class="px-3 py-1 rounded-full text-xs font-medium text-white transition-all inline-flex items-center gap-1"
-                                        :style="`background-color: ${tag.color}`"
+                                        :style="(isTagSelected(tag.id) || hover)
+                      ? `background-color: ${tag.color}`
+                      : `background-color: #AAAAAA`"
                                     >
                                         <span x-show="isTagSelected(tag.id)">
                                             <svg
