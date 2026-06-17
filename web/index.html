@@ -451,439 +451,181 @@
                     x-init="init"
                 >
                     <form @submit.prevent="save" class="space-y-4">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div class="md:col-span-2">
-                                <label class="block text-sm font-medium mb-1"
-                                    >标题
-                                    <span class="text-red-500">*</span></label
-                                >
-                                <input
-                                    x-model="form.title"
-                                    type="text"
-                                    required
-                                    class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                            <div class="md:col-span-2">
-                                <label class="block text-sm font-medium mb-1"
-                                    >作者（用分号分隔）</label
-                                >
-                                <input
-                                    x-model="form.authors"
-                                    type="text"
-                                    placeholder="Zhang, San; Li, Si"
-                                    class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium mb-1"
-                                    >发表年份</label
-                                >
-                                <input
-                                    x-model="form.year"
-                                    type="number"
-                                    class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium mb-1"
-                                    >期刊 / 会议</label
-                                >
-                                <input
-                                    x-model="form.journal"
-                                    type="text"
-                                    class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium mb-1"
-                                    >卷</label
-                                >
-                                <input
-                                    x-model="form.volume"
-                                    type="text"
-                                    class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium mb-1"
-                                    >期</label
-                                >
-                                <input
-                                    x-model="form.issue"
-                                    type="text"
-                                    class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium mb-1"
-                                    >页码</label
-                                >
-                                <input
-                                    x-model="form.pages"
-                                    type="text"
-                                    class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium mb-1"
-                                    >DOI</label
-                                >
-                                <input
-                                    x-model="form.doi"
-                                    type="text"
-                                    class="w-full rounded-lg border border-gray-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium mb-1"
-                                    >ISBN</label
-                                >
-                                <input
-                                    x-model="form.isbn"
-                                    type="text"
-                                    class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium mb-1"
-                                    >URL</label
-                                >
-                                <input
-                                    x-model="form.url"
-                                    type="url"
-                                    class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium mb-1"
-                                    >出版社</label
-                                >
-                                <input
-                                    x-model="form.publisher"
-                                    type="text"
-                                    class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium mb-1"
-                                    >阅读状态</label
-                                >
-                                <select
-                                    x-model="form.read_status"
-                                    class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                >
-                                    <option value="0">未读</option>
-                                    <option value="1">在读</option>
-                                    <option value="2">已读</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-medium mb-1"
-                                >标签</label
-                            >
-                            <div class="flex flex-wrap gap-2">
-                                <template x-for="tag in allTags" :key="tag.id">
-                                    <button
-                                        type="button"
-                                        @click="toggleTag(tag.id)"
-                                        @mouseenter="hover = true"
-                                        @mouseleave="hover = false"
-                                        x-data="{hover: false}"
-                                        class="px-3 py-1 rounded-full text-xs font-medium text-white transition-all inline-flex items-center gap-1"
-                                        :style="(isTagSelected(tag.id) || hover)
-                      ? `background-color: ${tag.color}`
-                      : `background-color: #AAAAAA`"
-                                    >
-                                        <span x-show="isTagSelected(tag.id)">
-                                            <svg
-                                                class="h-3 w-3"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                viewBox="0 0 24 24"
-                                            >
-                                                <path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    stroke-width="3"
-                                                    d="M5 13l4 4L19 7"
-                                                ></path>
-                                            </svg>
-                                        </span>
-                                        <span x-text="tag.name"></span>
-                                    </button>
-                                </template>
-                                <div
-                                    x-show="allTags.length === 0"
-                                    class="text-xs text-gray-400"
-                                >
-                                    暂无标签，可前往标签管理创建。
+                        <!-- Section 1: Metadata (collapsible) -->
+                        <div x-data="{ open: true }" class="border border-gray-200 dark:border-gray-800 rounded-lg">
+                            <button type="button" @click="open = !open"
+                                class="flex items-center justify-between w-full px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-900 rounded-t-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+                                <span>元数据</span>
+                                <svg class="h-4 w-4 transition-transform duration-200" :class="{ 'rotate-180': open }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            </button>
+                            <div x-show="open" class="p-4">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div class="md:col-span-2">
+                                        <label class="block text-sm font-medium mb-1">标题 <span class="text-red-500">*</span></label>
+                                        <input x-model="form.title" type="text" required class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                                    </div>
+                                    <div class="md:col-span-2">
+                                        <label class="block text-sm font-medium mb-1">作者（用分号分隔）</label>
+                                        <input x-model="form.authors" type="text" placeholder="Zhang, San; Li, Si" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">发表年份</label>
+                                        <input x-model="form.year" type="number" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">期刊 / 会议</label>
+                                        <input x-model="form.journal" type="text" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">卷</label>
+                                        <input x-model="form.volume" type="text" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">期</label>
+                                        <input x-model="form.issue" type="text" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">页码</label>
+                                        <input x-model="form.pages" type="text" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">DOI</label>
+                                        <input x-model="form.doi" type="text" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">ISBN</label>
+                                        <input x-model="form.isbn" type="text" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">URL</label>
+                                        <input x-model="form.url" type="url" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">出版社</label>
+                                        <input x-model="form.publisher" type="text" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">阅读状态</label>
+                                        <select x-model="form.read_status" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                            <option value="0">未读</option>
+                                            <option value="1">在读</option>
+                                            <option value="2">已读</option>
+                                        </select>
+                                    </div>
                                 </div>
                             </div>
                         </div>
 
-                        <div>
-                            <label class="block text-sm font-medium mb-1"
-                                >摘要</label
-                            >
-                            <textarea
-                                x-model="form.abstract_text"
-                                rows="3"
-                                class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            ></textarea>
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-medium mb-1"
-                                >笔记</label
-                            >
-                            <textarea
-                                x-model="form.notes"
-                                rows="3"
-                                class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            ></textarea>
-                        </div>
-
-                        <!-- Paper relations -->
-                        <div
-                            x-data="paperRelations()"
-                            x-init="init"
-                            class="border-t border-gray-200 dark:border-gray-800 pt-4 mt-4"
-                        >
-                            <h3 class="text-sm font-semibold mb-3">文献关系</h3>
-
-                            <div x-show="loading" class="text-xs text-gray-500">
-                                加载中...
-                            </div>
-
-                            <div
-                                x-show="!loading"
-                                class="grid grid-cols-1 md:grid-cols-2 gap-4"
-                            >
-                                <!-- Outgoing relations -->
+                        <!-- Section 2: Abstract & Notes (collapsible) -->
+                        <div x-data="{ open: true }" class="border border-gray-200 dark:border-gray-800 rounded-lg">
+                            <button type="button" @click="open = !open"
+                                class="flex items-center justify-between w-full px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-900 rounded-t-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+                                <span>摘要与笔记</span>
+                                <svg class="h-4 w-4 transition-transform duration-200" :class="{ 'rotate-180': open }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            </button>
+                            <div x-show="open" class="p-4 space-y-4">
                                 <div>
-                                    <h4
-                                        class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2"
-                                    >
-                                        出向关系
-                                    </h4>
-                                    <div
-                                        class="space-y-1.5 max-h-40 overflow-y-auto"
-                                    >
-                                        <template
-                                            x-for="rel in relations.outgoing"
-                                            :key="rel.id"
-                                        >
-                                            <div
-                                                class="flex items-center justify-between gap-2 text-sm p-2 rounded-lg bg-gray-50 dark:bg-gray-900"
-                                            >
-                                                <div class="min-w-0">
-                                                    <span
-                                                        class="text-blue-600 dark:text-blue-400"
-                                                        x-text="relationLabel(rel, 'outgoing')"
-                                                    ></span>
-                                                    <span
-                                                        x-text="rel.target_title"
-                                                        class="truncate block text-gray-700 dark:text-gray-300"
-                                                    ></span>
-                                                </div>
-                                                <button
-                                                    type="button"
-                                                    @click="deleteRelation(rel.id)"
-                                                    class="text-gray-400 hover:text-red-600 p-1 shrink-0"
-                                                    title="删除"
-                                                >
-                                                    <svg
-                                                        class="h-4 w-4"
-                                                        fill="none"
-                                                        stroke="currentColor"
-                                                        viewBox="0 0 24 24"
-                                                    >
-                                                        <path
-                                                            stroke-linecap="round"
-                                                            stroke-linejoin="round"
-                                                            stroke-width="2"
-                                                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                                                        ></path>
-                                                    </svg>
-                                                </button>
-                                            </div>
+                                    <label class="block text-sm font-medium mb-1">摘要</label>
+                                    <textarea x-model="form.abstract_text" rows="4" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">笔记</label>
+                                    <textarea x-model="form.notes" rows="4" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Section 3: Tags & Relations (collapsible) -->
+                        <div x-data="{ open: true }" class="border border-gray-200 dark:border-gray-800 rounded-lg">
+                            <button type="button" @click="open = !open"
+                                class="flex items-center justify-between w-full px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-900 rounded-t-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+                                <span>标签与关联</span>
+                                <svg class="h-4 w-4 transition-transform duration-200" :class="{ 'rotate-180': open }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            </button>
+                            <div x-show="open" class="p-4 space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">标签</label>
+                                    <div class="flex flex-wrap gap-2">
+                                        <template x-for="tag in allTags" :key="tag.id">
+                                            <button type="button" @click="toggleTag(tag.id)" @mouseenter="hover = true" @mouseleave="hover = false" x-data="{hover: false}"
+                                                class="px-3 py-1 rounded-full text-xs font-medium text-white transition-all inline-flex items-center gap-1"
+                                                :style="(isTagSelected(tag.id) || hover) ? `background-color: ${tag.color}` : `background-color: #AAAAAA`">
+                                                <span x-show="isTagSelected(tag.id)">
+                                                    <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                                                </span>
+                                                <span x-text="tag.name"></span>
+                                            </button>
                                         </template>
-                                        <div
-                                            x-show="relations.outgoing.length === 0"
-                                            class="text-xs text-gray-400 py-1"
-                                        >
-                                            暂无出向关系
+                                        <div x-show="allTags.length === 0" class="text-xs text-gray-400">暂无标签，可前往标签管理创建。</div>
+                                    </div>
+                                </div>
+
+                                <!-- Paper relations -->
+                                <div x-data="paperRelations()" x-init="init" class="border-t border-gray-200 dark:border-gray-800 pt-4">
+                                    <h3 class="text-sm font-semibold mb-3">文献关系</h3>
+                                    <div x-show="loading" class="text-xs text-gray-500">加载中...</div>
+                                    <div x-show="!loading" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div>
+                                            <h4 class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">出向关系</h4>
+                                            <div class="space-y-1.5 max-h-40 overflow-y-auto">
+                                                <template x-for="rel in relations.outgoing" :key="rel.id">
+                                                    <div class="flex items-center justify-between gap-2 text-sm p-2 rounded-lg bg-gray-50 dark:bg-gray-900">
+                                                        <div class="min-w-0">
+                                                            <span class="text-blue-600 dark:text-blue-400" x-text="relationLabel(rel, 'outgoing')"></span>
+                                                            <span x-text="rel.target_title" class="truncate block text-gray-700 dark:text-gray-300"></span>
+                                                        </div>
+                                                        <button type="button" @click="deleteRelation(rel.id)" class="text-gray-400 hover:text-red-600 p-1 shrink-0" title="删除">
+                                                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                                        </button>
+                                                    </div>
+                                                </template>
+                                                <div x-show="relations.outgoing.length === 0" class="text-xs text-gray-400 py-1">暂无出向关系</div>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <h4 class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">入向关系</h4>
+                                            <div class="space-y-1.5 max-h-40 overflow-y-auto">
+                                                <template x-for="rel in relations.incoming" :key="rel.id">
+                                                    <div class="flex items-center justify-between gap-2 text-sm p-2 rounded-lg bg-gray-50 dark:bg-gray-900">
+                                                        <div class="min-w-0">
+                                                            <span class="text-gray-600 dark:text-gray-400" x-text="rel.source_title"></span>
+                                                            <span class="text-blue-600 dark:text-blue-400" x-text="relationLabel(rel, 'incoming')"></span>
+                                                        </div>
+                                                        <button type="button" @click="deleteRelation(rel.id)" class="text-gray-400 hover:text-red-600 p-1 shrink-0" title="删除">
+                                                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                                        </button>
+                                                    </div>
+                                                </template>
+                                                <div x-show="relations.incoming.length === 0" class="text-xs text-gray-400 py-1">暂无入向关系</div>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-
-                                <!-- Incoming relations -->
-                                <div>
-                                    <h4
-                                        class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2"
-                                    >
-                                        入向关系
-                                    </h4>
-                                    <div
-                                        class="space-y-1.5 max-h-40 overflow-y-auto"
-                                    >
-                                        <template
-                                            x-for="rel in relations.incoming"
-                                            :key="rel.id"
-                                        >
-                                            <div
-                                                class="flex items-center justify-between gap-2 text-sm p-2 rounded-lg bg-gray-50 dark:bg-gray-900"
-                                            >
-                                                <div class="min-w-0">
-                                                    <span
-                                                        class="text-gray-600 dark:text-gray-400"
-                                                        x-text="rel.source_title"
-                                                    ></span>
-                                                    <span
-                                                        class="text-blue-600 dark:text-blue-400"
-                                                        x-text="relationLabel(rel, 'incoming')"
-                                                    ></span>
-                                                </div>
-                                                <button
-                                                    type="button"
-                                                    @click="deleteRelation(rel.id)"
-                                                    class="text-gray-400 hover:text-red-600 p-1 shrink-0"
-                                                    title="删除"
-                                                >
-                                                    <svg
-                                                        class="h-4 w-4"
-                                                        fill="none"
-                                                        stroke="currentColor"
-                                                        viewBox="0 0 24 24"
-                                                    >
-                                                        <path
-                                                            stroke-linecap="round"
-                                                            stroke-linejoin="round"
-                                                            stroke-width="2"
-                                                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                                                        ></path>
-                                                    </svg>
-                                                </button>
+                                    <div x-show="paperId" class="mt-4 p-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900">
+                                        <h4 class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">添加关系</h4>
+                                        <div class="flex flex-col gap-2">
+                                            <select x-model="targetId" class="text-sm rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                                <option value="">选择目标文献</option>
+                                                <template x-for="p in allPapers.filter(p => p.id !== paperId)" :key="p.id">
+                                                    <option :value="p.id" x-text="p.title"></option>
+                                                </template>
+                                            </select>
+                                            <div class="flex items-center gap-2">
+                                                <label class="flex items-center gap-1 text-sm"><input type="radio" x-model="relationType" value="cites" class="text-blue-600" /> 引用</label>
+                                                <label class="flex items-center gap-1 text-sm"><input type="radio" x-model="relationType" value="custom" class="text-blue-600" /> 自定义</label>
                                             </div>
-                                        </template>
-                                        <div
-                                            x-show="relations.incoming.length === 0"
-                                            class="text-xs text-gray-400 py-1"
-                                        >
-                                            暂无入向关系
+                                            <input x-show="relationType === 'custom'" x-model="customName" type="text" placeholder="例如：启发" class="text-sm rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                                            <button type="button" @click="createRelation" :disabled="!targetId" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition-colors">添加</button>
                                         </div>
                                     </div>
-                                </div>
-                            </div>
-
-                            <!-- Add relation form -->
-                            <div
-                                x-show="paperId"
-                                class="mt-4 p-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900"
-                            >
-                                <h4
-                                    class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2"
-                                >
-                                    添加关系
-                                </h4>
-                                <div class="flex flex-col gap-2">
-                                    <select
-                                        x-model="targetId"
-                                        class="text-sm rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                    >
-                                        <option value="">选择目标文献</option>
-                                        <template
-                                            x-for="p in allPapers.filter(p => p.id !== paperId)"
-                                            :key="p.id"
-                                        >
-                                            <option
-                                                :value="p.id"
-                                                x-text="p.title"
-                                            ></option>
-                                        </template>
-                                    </select>
-                                    <div class="flex items-center gap-2">
-                                        <label
-                                            class="flex items-center gap-1 text-sm"
-                                        >
-                                            <input
-                                                type="radio"
-                                                x-model="relationType"
-                                                value="cites"
-                                                class="text-blue-600"
-                                            />
-                                            引用
-                                        </label>
-                                        <label
-                                            class="flex items-center gap-1 text-sm"
-                                        >
-                                            <input
-                                                type="radio"
-                                                x-model="relationType"
-                                                value="custom"
-                                                class="text-blue-600"
-                                            />
-                                            自定义
-                                        </label>
-                                    </div>
-                                    <input
-                                        x-show="relationType === 'custom'"
-                                        x-model="customName"
-                                        type="text"
-                                        placeholder="例如：启发"
-                                        class="text-sm rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                    />
-                                    <button
-                                        type="button"
-                                        @click="createRelation"
-                                        :disabled="!targetId"
-                                        class="px-3 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition-colors"
-                                    >
-                                        添加
-                                    </button>
                                 </div>
                             </div>
                         </div>
 
                         <div class="flex justify-end gap-3 pt-2">
-                            <button
-                                type="button"
-                                @click="closeModal"
-                                class="px-4 py-2 text-sm font-medium rounded-lg border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900"
-                            >
-                                取消
-                            </button>
-                            <button
-                                type="submit"
-                                :disabled="saving"
-                                class="px-4 py-2 text-sm font-medium rounded-lg bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-70 flex items-center gap-2"
-                            >
-                                <svg
-                                    x-show="saving"
-                                    class="animate-spin h-4 w-4"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <circle
-                                        class="opacity-25"
-                                        cx="12"
-                                        cy="12"
-                                        r="10"
-                                        stroke="currentColor"
-                                        stroke-width="4"
-                                    ></circle>
-                                    <path
-                                        class="opacity-75"
-                                        fill="currentColor"
-                                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                    ></path>
-                                </svg>
-                                <span
-                                    x-text="saving ? '保存中...' : '保存'"
-                                ></span>
+                            <button type="button" @click="closeModal" class="px-4 py-2 text-sm font-medium rounded-lg border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900">取消</button>
+                            <button type="submit" :disabled="saving" class="px-4 py-2 text-sm font-medium rounded-lg bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-70 flex items-center gap-2">
+                                <svg x-show="saving" class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                <span x-text="saving ? '保存中...' : '保存'"></span>
                             </button>
                         </div>
                     </form>
