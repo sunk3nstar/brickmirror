@@ -20,7 +20,7 @@
         <div class="flex h-full w-full">
             <!-- Section: Sidebar -->
             <aside
-                class="w-64 flex-shrink-0 border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 flex flex-col"
+                class="w-64 shrink-0 border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 flex flex-col"
             >
                 <div class="p-4 border-b border-gray-200 dark:border-gray-800">
                     <!-- Sidebar: Logo & Title -->
@@ -692,7 +692,7 @@
                                                 <button
                                                     type="button"
                                                     @click="deleteRelation(rel.id)"
-                                                    class="text-gray-400 hover:text-red-600 p-1 flex-shrink-0"
+                                                    class="text-gray-400 hover:text-red-600 p-1 shrink-0"
                                                     title="删除"
                                                 >
                                                     <svg
@@ -750,7 +750,7 @@
                                                 <button
                                                     type="button"
                                                     @click="deleteRelation(rel.id)"
-                                                    class="text-gray-400 hover:text-red-600 p-1 flex-shrink-0"
+                                                    class="text-gray-400 hover:text-red-600 p-1 shrink-0"
                                                     title="删除"
                                                 >
                                                     <svg
@@ -963,7 +963,7 @@
                                             class="flex items-center gap-2 min-w-0"
                                         >
                                             <span
-                                                class="h-3 w-3 rounded-full flex-shrink-0"
+                                                class="h-3 w-3 rounded-full shrink-0"
                                                 :style="`background-color: ${tag.color}`"
                                             ></span>
                                             <span
@@ -972,7 +972,7 @@
                                             ></span>
                                         </div>
                                         <div
-                                            class="flex items-center gap-1 flex-shrink-0"
+                                            class="flex items-center gap-1 shrink-0"
                                         >
                                             <button
                                                 @click="startEdit(tag)"
@@ -1030,11 +1030,11 @@
                                         <input
                                             x-model="editColor"
                                             type="color"
-                                            class="h-8 w-8 rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 flex-shrink-0"
+                                            class="h-8 w-8 rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 shrink-0"
                                         />
                                         <button
                                             type="submit"
-                                            class="text-green-600 hover:text-green-700 p-1 flex-shrink-0"
+                                            class="text-green-600 hover:text-green-700 p-1 shrink-0"
                                             title="保存"
                                         >
                                             <svg
@@ -1054,7 +1054,7 @@
                                         <button
                                             type="button"
                                             @click="cancelEdit"
-                                            class="text-gray-400 hover:text-gray-600 p-1 flex-shrink-0"
+                                            class="text-gray-400 hover:text-gray-600 p-1 shrink-0"
                                             title="取消"
                                         >
                                             <svg
@@ -1282,7 +1282,7 @@
 
         <!-- Section: Toast Notifications -->
         <div
-            class="fixed bottom-6 right-6 z-[60] space-y-2"
+            class="fixed bottom-6 right-6 z-60 space-y-2"
             x-data="toasts()"
             @toast.window="add($event.detail)"
         >
