@@ -7,15 +7,14 @@ use super::{now_rfc3339, tag};
 
 pub fn create(conn: &Connection, payload: &CreatePaper) -> Result<Paper> {
     let now = now_rfc3339();
-    let language = payload.language.clone().unwrap_or_else(|| "en".to_string());
     let read_status = payload.read_status.unwrap_or(0);
 
     conn.execute(
         r#"
         INSERT INTO papers (
             title, authors, year, journal, volume, issue, pages, doi, isbn, url,
-            abstract, publisher, language, read_status, rating, notes, created_at, updated_at
-        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)
+            abstract, publisher, read_status, notes, created_at, updated_at
+        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
         "#,
         params![
             payload.title.trim(),
@@ -30,9 +29,7 @@ pub fn create(conn: &Connection, payload: &CreatePaper) -> Result<Paper> {
             payload.url.as_deref(),
             payload.abstract_text.as_deref(),
             payload.publisher.as_deref(),
-            language,
             read_status,
-            payload.rating,
             payload.notes.as_deref(),
             &now,
             &now,
@@ -49,7 +46,7 @@ pub fn create(conn: &Connection, payload: &CreatePaper) -> Result<Paper> {
 
 pub fn get_by_id(conn: &Connection, id: i64) -> Result<Paper> {
     let paper = conn.query_row(
-        "SELECT id, title, authors, year, journal, volume, issue, pages, doi, isbn, url, abstract, publisher, language, read_status, rating, notes, created_at, updated_at FROM papers WHERE id = ?1",
+        "SELECT id, title, authors, year, journal, volume, issue, pages, doi, isbn, url, abstract, publisher, read_status, notes, created_at, updated_at FROM papers WHERE id = ?1",
         [id],
         |row| {
             Ok(Paper {
@@ -66,12 +63,10 @@ pub fn get_by_id(conn: &Connection, id: i64) -> Result<Paper> {
                 url: row.get(10)?,
                 abstract_text: row.get(11)?,
                 publisher: row.get(12)?,
-                language: row.get(13)?,
-                read_status: row.get(14)?,
-                rating: row.get(15)?,
-                notes: row.get(16)?,
-                created_at: row.get(17)?,
-                updated_at: row.get(18)?,
+                read_status: row.get(13)?,
+                notes: row.get(14)?,
+                created_at: row.get(15)?,
+                updated_at: row.get(16)?,
                 tags: vec![],
             })
         },
@@ -133,7 +128,6 @@ pub fn list(conn: &Connection, query: &PaperQuery) -> Result<Vec<Paper>> {
     let order_col = match query.sort_by.as_str() {
         "year" => "year",
         "title" => "title",
-        "rating" => "rating",
         "created_at" => "created_at",
         _ => "updated_at",
     };
@@ -144,7 +138,7 @@ pub fn list(conn: &Connection, query: &PaperQuery) -> Result<Vec<Paper>> {
     };
 
     let sql = format!(
-        "SELECT id, title, authors, year, journal, volume, issue, pages, doi, isbn, url, abstract, publisher, language, read_status, rating, notes, created_at, updated_at FROM papers {} ORDER BY {} {} LIMIT ? OFFSET ?",
+        "SELECT id, title, authors, year, journal, volume, issue, pages, doi, isbn, url, abstract, publisher, read_status, notes, created_at, updated_at FROM papers {} ORDER BY {} {} LIMIT ? OFFSET ?",
         where_sql, order_col, order_dir
     );
 
@@ -171,12 +165,10 @@ pub fn list(conn: &Connection, query: &PaperQuery) -> Result<Vec<Paper>> {
                 url: row.get(10)?,
                 abstract_text: row.get(11)?,
                 publisher: row.get(12)?,
-                language: row.get(13)?,
-                read_status: row.get(14)?,
-                rating: row.get(15)?,
-                notes: row.get(16)?,
-                created_at: row.get(17)?,
-                updated_at: row.get(18)?,
+                read_status: row.get(13)?,
+                notes: row.get(14)?,
+                created_at: row.get(15)?,
+                updated_at: row.get(16)?,
                 tags: vec![],
             })
         })?
@@ -207,9 +199,7 @@ pub fn update(conn: &Connection, id: i64, payload: &UpdatePaper) -> Result<Paper
         .clone()
         .or(existing.abstract_text.clone());
     let publisher = payload.publisher.clone().or(existing.publisher.clone());
-    let language = payload.language.clone().unwrap_or(existing.language.clone());
     let read_status = payload.read_status.unwrap_or(existing.read_status);
-    let rating = payload.rating.or(existing.rating);
     let notes = payload.notes.clone().or(existing.notes.clone());
 
     let now = now_rfc3339();
@@ -218,9 +208,9 @@ pub fn update(conn: &Connection, id: i64, payload: &UpdatePaper) -> Result<Paper
         r#"
         UPDATE papers SET
             title = ?1, authors = ?2, year = ?3, journal = ?4, volume = ?5, issue = ?6, pages = ?7,
-            doi = ?8, isbn = ?9, url = ?10, abstract = ?11, publisher = ?12, language = ?13,
-            read_status = ?14, rating = ?15, notes = ?16, updated_at = ?17
-        WHERE id = ?18
+            doi = ?8, isbn = ?9, url = ?10, abstract = ?11, publisher = ?12,
+            read_status = ?13, notes = ?14, updated_at = ?15
+        WHERE id = ?16
         "#,
         params![
             title.trim(),
@@ -235,9 +225,7 @@ pub fn update(conn: &Connection, id: i64, payload: &UpdatePaper) -> Result<Paper
             url.as_deref(),
             abstract_text.as_deref(),
             publisher.as_deref(),
-            language,
             read_status,
-            rating,
             notes.as_deref(),
             now,
             id,

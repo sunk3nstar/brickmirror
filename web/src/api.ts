@@ -21,9 +21,7 @@ export interface Paper {
   url: string | null;
   abstract_text: string | null;
   publisher: string | null;
-  language: string;
   read_status: number;
-  rating: number | null;
   notes: string | null;
   created_at: string;
   updated_at: string;
@@ -77,9 +75,7 @@ export interface PaperFormData {
   url: string;
   abstract_text: string;
   publisher: string;
-  language: string;
   read_status: string;
-  rating: string;
   notes: string;
   tag_ids: number[];
 }
@@ -175,16 +171,13 @@ interface NormalizedPaperPayload {
   url?: string;
   abstract_text?: string;
   publisher?: string;
-  language?: string;
   read_status?: number;
-  rating?: number;
   notes?: string;
   tag_ids?: number[];
 }
 
 function normalizePaper(form: Partial<PaperFormData>): NormalizedPaperPayload {
   const year = form.year ? parseInt(form.year, 10) : undefined;
-  const rating = form.rating ? parseInt(form.rating, 10) : undefined;
   const readStatus = form.read_status ? parseInt(form.read_status, 10) : 0;
 
   const payload: NormalizedPaperPayload = {
@@ -199,16 +192,12 @@ function normalizePaper(form: Partial<PaperFormData>): NormalizedPaperPayload {
     url: form.url,
     abstract_text: form.abstract_text,
     publisher: form.publisher,
-    language: form.language,
     notes: form.notes,
     tag_ids: form.tag_ids,
   };
 
   if (year !== undefined && !Number.isNaN(year)) {
     payload.year = year;
-  }
-  if (rating !== undefined && !Number.isNaN(rating)) {
-    payload.rating = rating;
   }
   payload.read_status = readStatus;
 

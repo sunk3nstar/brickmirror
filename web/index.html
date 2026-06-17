@@ -224,7 +224,6 @@
                             <option value="created_at">最近创建</option>
                             <option value="year">发表年份</option>
                             <option value="title">标题</option>
-                            <option value="rating">评分</option>
                         </select>
                         <select
                             x-model="$store.list.sortOrder"
@@ -362,11 +361,6 @@
                                                     x-text="tag.name"
                                                 ></span>
                                             </template>
-                                            <span
-                                                x-show="paper.rating"
-                                                class="text-yellow-500 text-xs"
-                                                x-text="'★'.repeat(paper.rating)"
-                                            ></span>
                                         </div>
                                     </div>
                                     <div
@@ -573,19 +567,6 @@
                             </div>
                             <div>
                                 <label class="block text-sm font-medium mb-1"
-                                    >语言</label
-                                >
-                                <select
-                                    x-model="form.language"
-                                    class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                >
-                                    <option value="en">英文</option>
-                                    <option value="zh">中文</option>
-                                    <option value="other">其他</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium mb-1"
                                     >阅读状态</label
                                 >
                                 <select
@@ -595,22 +576,6 @@
                                     <option value="0">未读</option>
                                     <option value="1">在读</option>
                                     <option value="2">已读</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium mb-1"
-                                    >评分</label
-                                >
-                                <select
-                                    x-model="form.rating"
-                                    class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                >
-                                    <option value="">无</option>
-                                    <option value="1">1 星</option>
-                                    <option value="2">2 星</option>
-                                    <option value="3">3 星</option>
-                                    <option value="4">4 星</option>
-                                    <option value="5">5 星</option>
                                 </select>
                             </div>
                         </div>

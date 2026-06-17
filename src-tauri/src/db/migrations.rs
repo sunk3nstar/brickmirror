@@ -18,9 +18,7 @@ CREATE TABLE IF NOT EXISTS papers (
     url TEXT,
     abstract TEXT,
     publisher TEXT,
-    language TEXT DEFAULT 'en',
     read_status INTEGER DEFAULT 0,
-    rating INTEGER,
     notes TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL

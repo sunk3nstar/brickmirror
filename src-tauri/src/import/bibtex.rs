@@ -99,8 +99,6 @@ fn convert_entry(entry: &biblatex::Entry) -> Result<CreatePaper, String> {
         .map(|c| c.format_verbatim().trim().to_string())
         .filter(|s| !s.is_empty());
 
-    let language = detect_language(&title, &authors);
-
     Ok(CreatePaper {
         title,
         authors,
@@ -114,9 +112,7 @@ fn convert_entry(entry: &biblatex::Entry) -> Result<CreatePaper, String> {
         url,
         abstract_text,
         publisher,
-        language: Some(language),
         read_status: Some(0),
-        rating: None,
         notes,
         tag_ids: vec![],
     })
@@ -165,38 +161,7 @@ fn extract_year(entry: &biblatex::Entry) -> Option<i32> {
     None
 }
 
-fn detect_language(title: &str, authors: &Option<String>) -> String {
-    // Simple heuristic: if most characters are CJK, treat as Chinese
-    let text = format!(
-        "{} {}",
-        title,
-        authors.as_deref().unwrap_or("")
-    );
-    let cjk_count: usize = text.chars().filter(|c| is_cjk(*c)).count();
-    let alpha_count: usize = text
-        .chars()
-        .filter(|c| c.is_alphabetic() && !is_cjk(*c))
-        .count();
-    let total_count = cjk_count + alpha_count;
 
-    if total_count > 0 && cjk_count * 2 > total_count {
-        "zh".to_string()
-    } else {
-        "en".to_string()
-    }
-}
-
-fn is_cjk(c: char) -> bool {
-    // CJK Unified Ideographs and extensions
-    ('\u{4E00}'..='\u{9FFF}').contains(&c)
-        || ('\u{3400}'..='\u{4DBF}').contains(&c)
-        || ('\u{20000}'..='\u{2A6DF}').contains(&c)
-        || ('\u{2A700}'..='\u{2B73F}').contains(&c)
-        || ('\u{2B740}'..='\u{2B81F}').contains(&c)
-        || ('\u{2B820}'..='\u{2CEAF}').contains(&c)
-        || ('\u{2CEB0}'..='\u{2EBEF}').contains(&c)
-        || ('\u{30000}'..='\u{3134F}').contains(&c)
-}
 
 #[cfg(test)]
 mod tests {
@@ -268,8 +233,6 @@ mod tests {
         assert_eq!(english.len(), 1);
         assert_eq!(english[0].year, Some(2024));
         assert!(english[0].authors.as_deref().unwrap().contains("Li"));
-        assert_eq!(english[0].language, "en");
-
         // Verify a specific Chinese entry
         let chinese = db::paper::list(
             &conn,
@@ -281,7 +244,6 @@ mod tests {
         .unwrap();
         assert_eq!(chinese.len(), 1);
         assert_eq!(chinese[0].year, Some(2009));
-        assert_eq!(chinese[0].language, "zh");
 
         // Verify a book entry
         let book = db::paper::list(
