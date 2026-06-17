@@ -1,3 +1,8 @@
+## Important Note
+This tool is mostly vibecoded and the repository owner offers no warranty.
+
+**Use it at your own risk**
+
 # LitMan
 
 一个基于 Tauri + Rust + SQLite + Web 前端（HTML + Tailwind CSS + Alpine.js + TypeScript）的桌面端文献管理工具。
