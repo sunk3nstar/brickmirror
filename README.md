@@ -4,11 +4,11 @@
 
 ## 功能
 
-- 文献元数据管理：标题、作者、年份、期刊、卷期、页码、DOI、ISBN、URL、摘要、出版社、语言等
-- 阅读状态与评分
+- 文献元数据管理：标题、作者、年份、期刊、卷期、页码、DOI、ISBN、URL、摘要、出版社等
+- 阅读状态（未读/在读/已读）
 - 标签分类
 - 多字段搜索与筛选
-- 按年份、评分、更新时间排序
+- 按年份、标题、更新时间排序
 - BibTeX / RIS 导出
 - 浅色 / 深色主题
 - 快捷键支持（Ctrl+K 搜索、Ctrl+N 新建）
@@ -52,12 +52,28 @@ cargo tauri build
 │   ├── Cargo.toml
 │   └── tauri.conf.json
 ├── web/                       # 前端
-│   ├── index.html
-│   ├── main.ts
-│   ├── style.css
+│   ├── index.html             # 主页面与布局（内含 <!-- Section: ... --> 分区标记）
+│   ├── main.ts                # 入口文件
+│   ├── style.css              # Tailwind 入口
+│   ├── vite.config.ts
+│   ├── tsconfig.json
 │   └── src/
 │       ├── api.ts             # Tauri invoke 封装
-│       └── types/
+│       ├── types/
+│       │   └── alpine.d.ts
+│       ├── stores/
+│       │   └── list-store.ts  # 共享状态管理
+│       └── components/
+│           ├── app.ts
+│           ├── paper-list.ts
+│           ├── paper-form.ts
+│           ├── paper-relations.ts
+│           ├── filter-status.ts
+│           ├── filter-tags.ts
+│           ├── tag-manager.ts
+│           ├── export-panel.ts
+│           ├── import-panel.ts
+│           └── toasts.ts
 └── README.md
 ```
 

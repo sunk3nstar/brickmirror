@@ -182,7 +182,7 @@ cd web && npm run build
 - `cargo tauri build` 当前仅生成 `deb` 和 `rpm`，未配置 AppImage（需要 `linuxdeploy`）。
 - 构建时可能出现 `__TAURI_BUNDLE_TYPE variable not found` 警告，不影响打包，与 Tauri CLI/库版本有关。
 - 示例文件 `examples/bibtex/reference.bib` 通过 `include_str!` 嵌入二进制，用于前端“加载示例”功能；修改后需重新构建。
-- 中文文献通过简单的 CJK 字符比例检测判断 `language` 字段（`zh` / `en`）。
+
 
 ## 环境要求
 
