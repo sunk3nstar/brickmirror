@@ -451,9 +451,10 @@
                     x-init="init"
                 >
                     <form @submit.prevent="save" class="space-y-4">
-                        <!-- Section 1: Metadata (collapsible) -->
+                        <!-- Section 1: Metadata collapsed when editing -->
                         <div
                             x-data="{ open: true }"
+                            x-init="$watch('editingId', (val, oldVal) => { if (val !== oldVal) open = val ? false : true })"
                             class="border border-gray-200 dark:border-gray-800 rounded-lg"
                         >
                             <button
