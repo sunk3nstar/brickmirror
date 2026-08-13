@@ -42,18 +42,20 @@ project_dog/
 │   └── src/
 │       ├── main.rs
 │       ├── lib.rs             # Tauri 启动、插件、命令注册
-│       ├── commands/          # Tauri invoke 命令
-│       │   ├── export.rs      # 导出命令（BibTeX/RIS）
-│       │   ├── import.rs      # 导入命令（BibTeX）
-│       │   ├── paper.rs       # 文献 CRUD
-│       │   ├── search.rs      # 搜索命令
-│       │   └── tag.rs         # 标签 CRUD
-│       ├── db/                # 数据库连接、迁移、表操作
-│       │   ├── mod.rs         # 连接池初始化
-│       │   ├── migrations.rs  # 版本化迁移
-│       │   ├── paper.rs       # papers 表查询
-│       │   ├── paper_tag.rs   # 关联表
-│       │   └── tag.rs         # tags 表查询
+│   │   ├── commands/          # Tauri invoke 命令
+│   │   │   ├── export.rs      # 导出命令（BibTeX/RIS）
+│   │   │   ├── import.rs      # 导入命令（BibTeX）
+│   │   │   ├── paper.rs       # 文献 CRUD
+│   │   │   ├── relation.rs    # 文献关系命令
+│   │   │   ├── search.rs      # 搜索命令
+│   │   │   └── tag.rs         # 标签 CRUD
+│   │   ├── db/                # 数据库连接、迁移、表操作
+│   │   │   ├── mod.rs         # 连接池初始化
+│   │   │   ├── migrations.rs  # 版本化迁移
+│   │   │   ├── paper.rs       # papers 表查询
+│   │   │   ├── paper_tag.rs   # 关联表
+│   │   │   ├── relation.rs    # paper_relations 表查询
+│   │   │   └── tag.rs         # tags 表查询
 │       ├── export/            # 导出格式渲染
 │       │   ├── bibtex.rs      # 使用 biblatex crate
 │       │   ├── mod.rs
@@ -65,6 +67,7 @@ project_dog/
 │           ├── mod.rs
 │           ├── paper.rs
 │           ├── query.rs
+│           ├── relation.rs
 │           └── tag.rs
 └── web/                       # 前端源码
     ├── index.html             # 主页面与布局（内含 <!-- Section: ... --> 分区标记）
@@ -147,6 +150,9 @@ cd web && npm run build
   - 使用示例文件导入并写入 SQLite
   - BibTeX 导出（article/book）
   - 导出 → 导入往返验证
+  - 文献/标签/关联表 CRUD（创建、读取、更新、删除、级联删除）
+  - 列表查询：关键词、标签 any/all、阅读状态、排序、分页
+  - 文献关系：双向列表、唯一约束、级联删除
 - 由于运行环境常为 headless，GUI 交互测试不可行；核心逻辑应通过 Rust 单元测试验证。
 
 ## 常见任务

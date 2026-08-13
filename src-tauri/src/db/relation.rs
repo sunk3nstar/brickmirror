@@ -133,3 +133,131 @@ fn get_by_id(conn: &Connection, id: i64) -> Result<PaperRelation> {
         },
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::db::migrations;
+    use crate::models::paper::CreatePaper;
+
+    use super::*;
+
+    fn test_conn() -> Connection {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
+        migrations::run(&conn).unwrap();
+        conn
+    }
+
+    fn create_paper(conn: &Connection, title: &str) -> i64 {
+        crate::db::paper::create(
+            conn,
+            &CreatePaper {
+                title: title.to_string(),
+                authors: None,
+                year: None,
+                journal: None,
+                volume: None,
+                issue: None,
+                pages: None,
+                doi: None,
+                isbn: None,
+                url: None,
+                abstract_text: None,
+                publisher: None,
+                read_status: Some(0),
+                notes: None,
+                tag_ids: vec![],
+            },
+        )
+        .unwrap()
+        .id
+    }
+
+    fn relation_payload(source: i64, target: i64, rel_type: &str) -> CreateRelation {
+        CreateRelation {
+            source_paper_id: source,
+            target_paper_id: target,
+            relation_type: rel_type.to_string(),
+            display_name: None,
+        }
+    }
+
+    #[test]
+    fn test_create_and_list() {
+        let conn = test_conn();
+        let a = create_paper(&conn, "Paper A");
+        let b = create_paper(&conn, "Paper B");
+
+        let rel = create(
+            &conn,
+            &CreateRelation {
+                source_paper_id: a,
+                target_paper_id: b,
+                relation_type: " cites ".to_string(),
+                display_name: Some(" 引用了 ".to_string()),
+            },
+        )
+        .unwrap();
+        assert_eq!(rel.relation_type, "cites");
+        assert_eq!(rel.display_name.as_deref(), Some("引用了"));
+        assert_eq!(rel.source_title, "Paper A");
+        assert_eq!(rel.target_title, "Paper B");
+
+        let view = list_for_paper(&conn, a).unwrap();
+        assert_eq!(view.outgoing.len(), 1);
+        assert_eq!(view.outgoing[0].id, rel.id);
+        assert!(view.incoming.is_empty());
+    }
+
+    #[test]
+    fn test_incoming_relations() {
+        let conn = test_conn();
+        let a = create_paper(&conn, "Paper A");
+        let b = create_paper(&conn, "Paper B");
+        create(&conn, &relation_payload(b, a, "cites")).unwrap();
+
+        let view = list_for_paper(&conn, a).unwrap();
+        assert!(view.outgoing.is_empty());
+        assert_eq!(view.incoming.len(), 1);
+        assert_eq!(view.incoming[0].source_title, "Paper B");
+        assert_eq!(view.incoming[0].target_title, "Paper A");
+    }
+
+    #[test]
+    fn test_delete_relation() {
+        let conn = test_conn();
+        let a = create_paper(&conn, "Paper A");
+        let b = create_paper(&conn, "Paper B");
+        let rel = create(&conn, &relation_payload(a, b, "cites")).unwrap();
+
+        delete(&conn, rel.id).unwrap();
+        let view = list_for_paper(&conn, a).unwrap();
+        assert!(view.outgoing.is_empty());
+        assert!(view.incoming.is_empty());
+    }
+
+    #[test]
+    fn test_cascade_delete_paper() {
+        let conn = test_conn();
+        let a = create_paper(&conn, "Paper A");
+        let b = create_paper(&conn, "Paper B");
+        create(&conn, &relation_payload(a, b, "cites")).unwrap();
+
+        crate::db::paper::delete(&conn, a).unwrap();
+        let count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM paper_relations", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(count, 0);
+    }
+
+    #[test]
+    fn test_unique_constraint() {
+        let conn = test_conn();
+        let a = create_paper(&conn, "Paper A");
+        let b = create_paper(&conn, "Paper B");
+        create(&conn, &relation_payload(a, b, "cites")).unwrap();
+
+        let dup = create(&conn, &relation_payload(a, b, "cites"));
+        assert!(dup.is_err());
+    }
+}

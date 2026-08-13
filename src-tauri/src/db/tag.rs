@@ -86,3 +86,127 @@ pub fn get_by_paper_id(conn: &Connection, paper_id: i64) -> Result<Vec<Tag>> {
 
     Ok(tags)
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::db::migrations;
+    use crate::models::paper::CreatePaper;
+
+    use super::*;
+
+    fn test_conn() -> Connection {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
+        migrations::run(&conn).unwrap();
+        conn
+    }
+
+    fn tag_payload(name: &str, color: &str) -> CreateTag {
+        CreateTag {
+            name: name.to_string(),
+            color: color.to_string(),
+        }
+    }
+
+    fn paper_payload(title: &str, tag_ids: Vec<i64>) -> CreatePaper {
+        CreatePaper {
+            title: title.to_string(),
+            authors: None,
+            year: None,
+            journal: None,
+            volume: None,
+            issue: None,
+            pages: None,
+            doi: None,
+            isbn: None,
+            url: None,
+            abstract_text: None,
+            publisher: None,
+            read_status: Some(0),
+            notes: None,
+            tag_ids,
+        }
+    }
+
+    #[test]
+    fn test_create_and_get() {
+        let conn = test_conn();
+        let tag = create(&conn, &tag_payload("  ai  ", "#3b82f6")).unwrap();
+        assert_eq!(tag.name, "ai");
+        assert_eq!(tag.color, "#3b82f6");
+        assert!(!tag.created_at.is_empty());
+
+        let fetched = get_by_id(&conn, tag.id).unwrap();
+        assert_eq!(fetched.id, tag.id);
+        assert_eq!(fetched.name, "ai");
+    }
+
+    #[test]
+    fn test_update() {
+        let conn = test_conn();
+        let tag = create(&conn, &tag_payload("old", "#000000")).unwrap();
+        let updated = update(
+            &conn,
+            tag.id,
+            &UpdateTag {
+                name: "new".to_string(),
+                color: "#ffffff".to_string(),
+            },
+        )
+        .unwrap();
+        assert_eq!(updated.name, "new");
+        assert_eq!(updated.color, "#ffffff");
+    }
+
+    #[test]
+    fn test_delete() {
+        let conn = test_conn();
+        let tag = create(&conn, &tag_payload("gone", "#000000")).unwrap();
+        delete(&conn, tag.id).unwrap();
+        assert!(get_by_id(&conn, tag.id).is_err());
+    }
+
+    #[test]
+    fn test_list_all_sorted() {
+        let conn = test_conn();
+        create(&conn, &tag_payload("beta", "#000000")).unwrap();
+        create(&conn, &tag_payload("alpha", "#000000")).unwrap();
+        let tags = list_all(&conn).unwrap();
+        assert_eq!(tags.len(), 2);
+        assert_eq!(tags[0].name, "alpha");
+        assert_eq!(tags[1].name, "beta");
+    }
+
+    #[test]
+    fn test_unique_name_constraint() {
+        let conn = test_conn();
+        create(&conn, &tag_payload("dup", "#000000")).unwrap();
+        let dup = create(&conn, &tag_payload("dup", "#111111"));
+        assert!(dup.is_err());
+    }
+
+    #[test]
+    fn test_get_by_paper_id() {
+        let conn = test_conn();
+        let tag = create(&conn, &tag_payload("paper-tag", "#000000")).unwrap();
+        let paper =
+            crate::db::paper::create(&conn, &paper_payload("Tagged", vec![tag.id])).unwrap();
+
+        let tags = get_by_paper_id(&conn, paper.id).unwrap();
+        assert_eq!(tags.len(), 1);
+        assert_eq!(tags[0].name, "paper-tag");
+    }
+
+    #[test]
+    fn test_delete_cascades_paper_tags() {
+        let conn = test_conn();
+        let tag = create(&conn, &tag_payload("cascade", "#000000")).unwrap();
+        crate::db::paper::create(&conn, &paper_payload("Cascade", vec![tag.id])).unwrap();
+
+        delete(&conn, tag.id).unwrap();
+        let count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM paper_tags", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(count, 0);
+    }
+}

@@ -145,8 +145,10 @@ pub fn list(conn: &Connection, query: &PaperQuery) -> Result<Vec<Paper>> {
     params.push(Box::new(limit));
     params.push(Box::new(offset));
 
-    let param_refs: Vec<&dyn rusqlite::ToSql> =
-        params.iter().map(|p| &**p as &dyn rusqlite::ToSql).collect();
+    let param_refs: Vec<&dyn rusqlite::ToSql> = params
+        .iter()
+        .map(|p| &**p as &dyn rusqlite::ToSql)
+        .collect();
 
     let mut stmt = conn.prepare(&sql)?;
     let papers = stmt
@@ -247,4 +249,259 @@ pub fn delete(conn: &Connection, id: i64) -> Result<()> {
 fn attach_tags(conn: &Connection, mut paper: Paper) -> Result<Paper> {
     paper.tags = tag::get_by_paper_id(conn, paper.id)?;
     Ok(paper)
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::db::migrations;
+    use crate::models::query::PaperQuery;
+    use crate::models::tag::{CreateTag, Tag};
+
+    use super::*;
+
+    fn test_conn() -> Connection {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
+        migrations::run(&conn).unwrap();
+        conn
+    }
+
+    fn create_paper(title: &str, year: Option<i32>) -> CreatePaper {
+        CreatePaper {
+            title: title.to_string(),
+            authors: Some("Test Author".to_string()),
+            year,
+            journal: Some("Test Journal".to_string()),
+            volume: None,
+            issue: None,
+            pages: None,
+            doi: None,
+            isbn: None,
+            url: None,
+            abstract_text: None,
+            publisher: None,
+            read_status: Some(0),
+            notes: None,
+            tag_ids: vec![],
+        }
+    }
+
+    fn create_tag(conn: &Connection, name: &str) -> Tag {
+        crate::db::tag::create(
+            conn,
+            &CreateTag {
+                name: name.to_string(),
+                color: "#ff0000".to_string(),
+            },
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn test_create_and_get() {
+        let conn = test_conn();
+        let paper = create(&conn, &create_paper("  Rust in Action  ", Some(2021))).unwrap();
+        assert_eq!(paper.title, "Rust in Action");
+        assert_eq!(paper.authors.as_deref(), Some("Test Author"));
+        assert_eq!(paper.year, Some(2021));
+        assert_eq!(paper.read_status, 0);
+        assert!(!paper.created_at.is_empty());
+        assert!(!paper.updated_at.is_empty());
+        assert!(paper.tags.is_empty());
+
+        let fetched = get_by_id(&conn, paper.id).unwrap();
+        assert_eq!(fetched.id, paper.id);
+        assert_eq!(fetched.title, "Rust in Action");
+    }
+
+    #[test]
+    fn test_get_missing_returns_error() {
+        let conn = test_conn();
+        assert!(get_by_id(&conn, 999).is_err());
+    }
+
+    #[test]
+    fn test_create_with_tags_and_update_tags() {
+        let conn = test_conn();
+        let tag_a = create_tag(&conn, "alpha");
+        let tag_b = create_tag(&conn, "beta");
+
+        let mut payload = create_paper("Tagged Paper", Some(2020));
+        payload.tag_ids = vec![tag_a.id, tag_b.id];
+        let paper = create(&conn, &payload).unwrap();
+        assert_eq!(paper.tags.len(), 2);
+
+        let updated = update(
+            &conn,
+            paper.id,
+            &UpdatePaper {
+                tag_ids: Some(vec![tag_a.id]),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(updated.tags.len(), 1);
+        assert_eq!(updated.tags[0].name, "alpha");
+    }
+
+    #[test]
+    fn test_update_fields() {
+        let conn = test_conn();
+        let paper = create(&conn, &create_paper("Old Title", Some(2020))).unwrap();
+
+        let updated = update(
+            &conn,
+            paper.id,
+            &UpdatePaper {
+                title: Some("New Title".to_string()),
+                year: Some(2022),
+                read_status: Some(2),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(updated.title, "New Title");
+        assert_eq!(updated.year, Some(2022));
+        assert_eq!(updated.read_status, 2);
+        // 未提供的字段保持原值
+        assert_eq!(updated.authors.as_deref(), Some("Test Author"));
+        assert!(!updated.updated_at.is_empty());
+    }
+
+    #[test]
+    fn test_delete() {
+        let conn = test_conn();
+        let paper = create(&conn, &create_paper("To Delete", None)).unwrap();
+        delete(&conn, paper.id).unwrap();
+        assert!(get_by_id(&conn, paper.id).is_err());
+    }
+
+    #[test]
+    fn test_delete_cascades_paper_tags() {
+        let conn = test_conn();
+        let tag_a = create_tag(&conn, "alpha");
+        let mut payload = create_paper("Cascade", None);
+        payload.tag_ids = vec![tag_a.id];
+        let paper = create(&conn, &payload).unwrap();
+
+        delete(&conn, paper.id).unwrap();
+        let count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM paper_tags", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(count, 0);
+    }
+
+    #[test]
+    fn test_list_keyword_search() {
+        let conn = test_conn();
+        create(&conn, &create_paper("Machine Learning Basics", Some(2020))).unwrap();
+        create(&conn, &create_paper("Deep Learning Advanced", Some(2021))).unwrap();
+        create(&conn, &create_paper("Cooking 101", Some(2022))).unwrap();
+
+        let query = PaperQuery {
+            keyword: Some("learning".to_string()),
+            ..Default::default()
+        };
+        let papers = list(&conn, &query).unwrap();
+        assert_eq!(papers.len(), 2);
+    }
+
+    #[test]
+    fn test_list_tag_filter_any_and_all() {
+        let conn = test_conn();
+        let tag_a = create_tag(&conn, "alpha");
+        let tag_b = create_tag(&conn, "beta");
+
+        let mut p1 = create_paper("P1", None);
+        p1.tag_ids = vec![tag_a.id];
+        create(&conn, &p1).unwrap();
+
+        let mut p2 = create_paper("P2", None);
+        p2.tag_ids = vec![tag_a.id, tag_b.id];
+        create(&conn, &p2).unwrap();
+
+        let mut p3 = create_paper("P3", None);
+        p3.tag_ids = vec![tag_b.id];
+        create(&conn, &p3).unwrap();
+
+        let any = PaperQuery {
+            tag_ids: vec![tag_a.id, tag_b.id],
+            tag_mode: "any".to_string(),
+            ..Default::default()
+        };
+        assert_eq!(list(&conn, &any).unwrap().len(), 3);
+
+        let all = PaperQuery {
+            tag_ids: vec![tag_a.id, tag_b.id],
+            tag_mode: "all".to_string(),
+            ..Default::default()
+        };
+        let papers = list(&conn, &all).unwrap();
+        assert_eq!(papers.len(), 1);
+        assert_eq!(papers[0].title, "P2");
+    }
+
+    #[test]
+    fn test_list_filter_read_status() {
+        let conn = test_conn();
+        let mut unread = create_paper("Unread", None);
+        unread.read_status = Some(0);
+        create(&conn, &unread).unwrap();
+
+        let mut read = create_paper("Read", None);
+        read.read_status = Some(2);
+        create(&conn, &read).unwrap();
+
+        let query = PaperQuery {
+            read_status: Some(2),
+            ..Default::default()
+        };
+        let papers = list(&conn, &query).unwrap();
+        assert_eq!(papers.len(), 1);
+        assert_eq!(papers[0].title, "Read");
+    }
+
+    #[test]
+    fn test_list_sort_year_and_pagination() {
+        let conn = test_conn();
+        create(&conn, &create_paper("A", Some(2020))).unwrap();
+        create(&conn, &create_paper("B", Some(2022))).unwrap();
+        create(&conn, &create_paper("C", Some(2021))).unwrap();
+
+        let asc = PaperQuery {
+            sort_by: "year".to_string(),
+            sort_order: "asc".to_string(),
+            limit: 10,
+            offset: 0,
+            ..Default::default()
+        };
+        let papers = list(&conn, &asc).unwrap();
+        let years: Vec<i32> = papers.iter().filter_map(|p| p.year).collect();
+        assert_eq!(years, vec![2020, 2021, 2022]);
+
+        let page = PaperQuery {
+            sort_by: "year".to_string(),
+            sort_order: "asc".to_string(),
+            limit: 1,
+            offset: 1,
+            ..Default::default()
+        };
+        let papers = list(&conn, &page).unwrap();
+        assert_eq!(papers.len(), 1);
+        assert_eq!(papers[0].year, Some(2021));
+
+        let desc = PaperQuery {
+            sort_by: "year".to_string(),
+            sort_order: "desc".to_string(),
+            limit: 10,
+            offset: 0,
+            ..Default::default()
+        };
+        let years: Vec<i32> = list(&conn, &desc)
+            .unwrap()
+            .iter()
+            .filter_map(|p| p.year)
+            .collect();
+        assert_eq!(years, vec![2022, 2021, 2020]);
+    }
 }

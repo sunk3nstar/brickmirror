@@ -12,6 +12,7 @@ This tool is mostly vibecoded and the repository owner offers no warranty.
 - 文献元数据管理：标题、作者、年份、期刊、卷期、页码、DOI、ISBN、URL、摘要、出版社等
 - 阅读状态（未读/在读/已读）
 - 标签分类
+- 文献间关系管理（引用/被引等双向关系）
 - 多字段搜索与筛选
 - 按年份、标题、更新时间排序
 - BibTeX / RIS 导出
