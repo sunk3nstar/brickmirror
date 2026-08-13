@@ -1,0 +1,30 @@
+{
+  "id": "one",
+  "name": "One",
+  "light": {
+    "background": "#fafafa",
+    "surface": "#ffffff",
+    "border": "#e1e1e3",
+    "text": "#383a42",
+    "muted": "#6a6c77",
+    "accent": "#4078f2",
+    "accent-hover": "#2f66d9",
+    "accent-contrast": "#ffffff",
+    "success": "#50a14f",
+    "warning": "#986801",
+    "danger": "#e45649"
+  },
+  "dark": {
+    "background": "#282c34",
+    "surface": "#21252b",
+    "border": "#181a1f",
+    "text": "#abb2bf",
+    "muted": "#828997",
+    "accent": "#61afef",
+    "accent-hover": "#7cb8f5",
+    "accent-contrast": "#1b1d23",
+    "success": "#98c379",
+    "warning": "#d19a66",
+    "danger": "#e06c75"
+  }
+}

@@ -17,7 +17,7 @@ This tool is mostly vibecoded and the repository owner offers no warranty.
 - 按年份、标题、更新时间排序
 - BibTeX / Zotero 导入
 - BibTeX / RIS 导出
-- 浅色 / 深色主题
+- 多主题（One / Solarized / Modus，各含浅色/深色模式）
 - 快捷键支持（Ctrl+K 搜索、Ctrl+N 新建）
 
 ## 技术栈
@@ -48,6 +48,8 @@ cargo tauri build
 ```
 .
 ├── Cargo.toml                 # Cargo workspace 根
+├── AGENTS.md                  # Agent 快速参考
+├── docs/                      # 规格与交接文档
 ├── src-tauri/                 # Rust 后端
 │   ├── src/
 │   │   ├── main.rs
@@ -93,6 +95,7 @@ cargo tauri build
 │   ├── tsconfig.json
 │   └── src/
 │       ├── api.ts             # Tauri invoke 封装
+│       ├── themes/            # 内置主题（JSON）
 │       ├── types/
 │       │   └── alpine.d.ts
 │       ├── stores/

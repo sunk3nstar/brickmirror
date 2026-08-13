@@ -31,6 +31,10 @@ project_dog/
 ├── Cargo.toml                 # Cargo workspace 根，包含 release profile 配置
 ├── README.md
 ├── AGENTS.md                  # 本文件
+├── docs/                      # 规格与交接文档
+│   ├── handoff.md             # 交接文档
+│   ├── zotero-import-spec.md  # Zotero 导入规格
+│   └── theme-system-spec.md   # 主题系统规格
 ├── examples/                  # 示例数据，仅用于开发与测试
 │   └── bibtex/
 │       └── reference.bib
@@ -83,6 +87,11 @@ project_dog/
     ├── tsconfig.json
     └── src/
         ├── api.ts             # Tauri invoke 封装
+        ├── themes/            # 内置主题（JSON + 注册表）
+        │   ├── one.json       # One（默认）
+        │   ├── solarized.json # Solarized
+        │   ├── modus.json     # Modus
+        │   └── index.ts       # ThemeDef 类型 + themes 列表 + defaultThemeId
         ├── types/
         │   └── alpine.d.ts    # Alpine.js 类型补充
         ├── stores/
@@ -136,7 +145,9 @@ cd web && npm run build
 - 组件逻辑集中在 `web/src/components/*.ts` 的 `Alpine.data(...)` 中，每个文件一个组件。`web/main.ts` 仅作入口，通过 side-effect import 自动注册所有组件。
 - 由于 Alpine.js 的 `this` 类型不易推导，`tsconfig.json` 关闭了 `noImplicitThis`，并通过 `asAlpine<T>()` 辅助函数（位于 `web/src/stores/list-store.ts`）进行类型转换。
 - API 调用统一封装在 `web/src/api.ts`。
-- 样式使用 Tailwind CSS 工具类；暗色模式通过 `html.dark` 切换。
+- 样式使用 Tailwind CSS 工具类；暗色模式通过 `html.dark` 切换（`@custom-variant dark` 已配置为 class 驱动）。
+- **主题系统**：界面颜色只用语义工具类（`bg-background`/`bg-surface`/`text-foreground`/`text-muted`/`border-border`/`bg-accent`/`text-accent`/`bg-success`/`bg-warning`/`bg-danger` 等），**禁止**在 `index.html` 里硬编码 `gray/blue/green/red/amber` 色值与 `dark:` 颜色变体。主题定义在 `web/src/themes/*.json`，运行时由 `app.ts` 的 `applyTheme()` 写入 `html` 的 `--litman-*` CSS 变量；`localStorage` 键为 `litman-theme`（主题 id）+ `litman-theme-mode`（`light|dark`）。
+- 标签动态色（`:style` 里的 `tag.color`）与模态遮罩 `bg-black/50` 不随主题，保持不变。
 - 空数组初始化需显式标注类型，例如 `papers: [] as Paper[]`。
 - **共享状态使用 `Alpine.store()`**：文献列表、加载状态、搜索/排序/标签/阅读状态等统一放在 `Alpine.store('list')`，各组件通过 `$store.list` 读取，通过 `listStore()` 辅助函数在 TypeScript 代码中访问。
 - **跨组件动作使用 `litman:*` 窗口事件**：例如 `litman:edit-paper`、`litman:paper-saved`、`litman:refresh-list`。不要依赖 `this.$root` 访问父组件数据。
@@ -192,11 +203,18 @@ cd web && npm run build
 2. 在 `commands/import.rs` 中添加命令。
 3. 前端添加导入 UI 与 API 封装。
 
+### 添加新主题
+
+1. 在 `web/src/themes/` 新建 JSON（`{ id, name, light: {…11 个 token…}, dark: {…} }`，键集合与现有主题一致）。
+2. 在 `web/src/themes/index.ts` 的 `themes` 数组中 import 并加入。
+3. 无需改后端；若新增 token 名，需同步 `web/style.css` 的 `@theme inline` 映射。
+
 ## 注意事项
 
 - `cargo tauri build` 当前仅生成 `deb` 和 `rpm`，未配置 AppImage（需要 `linuxdeploy`）。
 - 构建时可能出现 `__TAURI_BUNDLE_TYPE variable not found` 警告，不影响打包，与 Tauri CLI/库版本有关。
 - 示例文件 `examples/bibtex/reference.bib` 通过 `include_str!` 嵌入二进制，用于前端“加载示例”功能；修改后需重新构建。
+- 原生 `<select>` 的展开选项弹层由 OS/WebKitGTK 渲染，无法用 CSS 主题化；闭合字段已用 `appearance: none` 适配主题，彻底统一需自绘下拉组件。
 
 
 ## 环境要求

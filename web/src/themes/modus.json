@@ -1,0 +1,30 @@
+{
+  "id": "modus",
+  "name": "Modus",
+  "light": {
+    "background": "#ffffff",
+    "surface": "#f2f2f2",
+    "border": "#9f9f9f",
+    "text": "#000000",
+    "muted": "#595959",
+    "accent": "#0031a9",
+    "accent-hover": "#002486",
+    "accent-contrast": "#ffffff",
+    "success": "#006800",
+    "warning": "#6f5500",
+    "danger": "#a60000"
+  },
+  "dark": {
+    "background": "#000000",
+    "surface": "#1e1e1e",
+    "border": "#646464",
+    "text": "#ffffff",
+    "muted": "#989898",
+    "accent": "#2fafff",
+    "accent-hover": "#79a8ff",
+    "accent-contrast": "#000000",
+    "success": "#44bc44",
+    "warning": "#d0bc00",
+    "danger": "#ff5f59"
+  }
+}

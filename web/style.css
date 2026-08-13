@@ -1,5 +1,51 @@
 @import "tailwindcss";
 
+/* Theme system: class-based dark mode + semantic color tokens */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-background: var(--litman-background);
+  --color-surface: var(--litman-surface);
+  --color-border: var(--litman-border);
+  --color-foreground: var(--litman-text);
+  --color-muted: var(--litman-muted);
+  --color-accent: var(--litman-accent);
+  --color-accent-hover: var(--litman-accent-hover);
+  --color-accent-contrast: var(--litman-accent-contrast);
+  --color-success: var(--litman-success);
+  --color-warning: var(--litman-warning);
+  --color-danger: var(--litman-danger);
+}
+
+/* Default theme (One) — fallback before JS applies the selected theme */
+:root {
+  --litman-background: #fafafa;
+  --litman-surface: #ffffff;
+  --litman-border: #e1e1e3;
+  --litman-text: #383a42;
+  --litman-muted: #6a6c77;
+  --litman-accent: #4078f2;
+  --litman-accent-hover: #2f66d9;
+  --litman-accent-contrast: #ffffff;
+  --litman-success: #50a14f;
+  --litman-warning: #986801;
+  --litman-danger: #e45649;
+}
+
+.dark {
+  --litman-background: #282c34;
+  --litman-surface: #21252b;
+  --litman-border: #181a1f;
+  --litman-text: #abb2bf;
+  --litman-muted: #828997;
+  --litman-accent: #61afef;
+  --litman-accent-hover: #7cb8f5;
+  --litman-accent-contrast: #1b1d23;
+  --litman-success: #98c379;
+  --litman-warning: #d19a66;
+  --litman-danger: #e06c75;
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
@@ -48,4 +94,17 @@ button {
 
 button:disabled {
   cursor: not-allowed;
+}
+
+/* Native <select> fields: opt out of native widget styling so the theme
+   colors (bg-surface / text-foreground) actually apply to the closed field.
+   The open dropdown list of options is still OS-rendered and cannot be themed. */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236b7280' stroke-width='1.5'%3e%3cpath stroke-linecap='round' stroke-linejoin='round' d='M19.5 8.25l-7.5 7.5-7.5-7.5'/%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1em;
+  padding-right: 2.25rem !important;
 }

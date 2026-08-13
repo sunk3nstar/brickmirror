@@ -1,6 +1,8 @@
 import Alpine from "alpinejs";
 import { api, Tag } from "../api";
 import { asAlpine, listStore } from "../stores/list-store";
+import { defaultThemeId, themes } from "../themes";
+import type { ThemeDef } from "../themes";
 
 interface AppState {
   modalOpen: boolean;
@@ -11,6 +13,9 @@ interface AppState {
   editingId: number | null;
   allTags: Tag[];
   isDark: boolean;
+  themeId: string;
+  themeOpen: boolean;
+  themes: ThemeDef[];
   initApp(): void;
   loadTags(): Promise<void>;
   openCreate(): void;
@@ -27,6 +32,7 @@ interface AppState {
   focusSearch(): void;
   loadTheme(): void;
   toggleTheme(): void;
+  setTheme(id: string): void;
   applyTheme(): void;
   toast(message: string, type?: "info" | "error"): void;
 }
@@ -41,6 +47,9 @@ Alpine.data("app", function (): AlpineData<AppState> {
     editingId: null,
     allTags: [] as Tag[],
     isDark: false,
+    themeId: defaultThemeId,
+    themeOpen: false,
+    themes,
 
     initApp() {
       this.loadTheme();
@@ -172,25 +181,56 @@ Alpine.data("app", function (): AlpineData<AppState> {
     },
 
     loadTheme() {
-      const saved = localStorage.getItem("litman-theme");
-      this.isDark =
-        saved === "dark" ||
-        (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      const savedTheme = localStorage.getItem("litman-theme");
+      const savedMode = localStorage.getItem("litman-theme-mode");
+
+      if (savedTheme === "light" || savedTheme === "dark") {
+        // 迁移旧版语义：litman-theme 曾存 "light" | "dark"
+        this.isDark = savedTheme === "dark";
+        this.themeId = defaultThemeId;
+        localStorage.setItem("litman-theme-mode", savedTheme);
+        localStorage.setItem("litman-theme", defaultThemeId);
+      } else {
+        this.themeId =
+          savedTheme && this.themes.some((t: ThemeDef) => t.id === savedTheme)
+            ? savedTheme
+            : defaultThemeId;
+        this.isDark =
+          savedMode === "dark" ||
+          (!savedMode &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches);
+      }
+
       this.applyTheme();
     },
 
     toggleTheme() {
       this.isDark = !this.isDark;
+      localStorage.setItem("litman-theme-mode", this.isDark ? "dark" : "light");
       this.applyTheme();
-      localStorage.setItem("litman-theme", this.isDark ? "dark" : "light");
+    },
+
+    setTheme(id: string) {
+      if (!this.themes.some((t: ThemeDef) => t.id === id)) return;
+      this.themeId = id;
+      localStorage.setItem("litman-theme", id);
+      this.applyTheme();
     },
 
     applyTheme() {
-      if (this.isDark) {
-        document.documentElement.classList.add("dark");
-      } else {
-        document.documentElement.classList.remove("dark");
+      const theme: ThemeDef =
+        this.themes.find((t: ThemeDef) => t.id === this.themeId) ??
+        this.themes[0];
+      const palette: Record<string, string> = this.isDark
+        ? theme.dark
+        : theme.light;
+      const root = document.documentElement;
+
+      for (const [key, value] of Object.entries(palette)) {
+        root.style.setProperty(`--litman-${key}`, value);
       }
+      root.classList.toggle("dark", this.isDark);
+      root.dataset.theme = theme.id;
     },
 
     toast(message, type = "info") {

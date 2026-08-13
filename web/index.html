@@ -8,7 +8,7 @@
     </head>
     <!-- Section: App Shell -->
     <body
-        class="bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-gray-100 h-screen w-screen overflow-hidden"
+        class="bg-background text-foreground h-screen w-screen overflow-hidden"
         x-data="app()"
         x-init="initApp"
         @keydown.escape.window="closeModal"
@@ -20,20 +20,20 @@
         <div class="flex h-full w-full">
             <!-- Section: Sidebar -->
             <aside
-                class="w-64 shrink-0 border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 flex flex-col"
+                class="w-64 shrink-0 border-r border-border bg-surface flex flex-col"
             >
-                <div class="p-4 border-b border-gray-200 dark:border-gray-800">
+                <div class="p-4 border-b border-border">
                     <!-- Sidebar: Logo & Title -->
                     <h1
                         class="text-xl font-bold tracking-tight flex items-center gap-2"
                     >
                         <span
-                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white text-sm font-bold"
+                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-accent-contrast text-sm font-bold"
                             >L</span
                         >
                         LitMan
                     </h1>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    <p class="text-xs text-muted mt-1">
                         文献管理工具
                     </p>
                 </div>
@@ -42,52 +42,52 @@
                     <!-- Sidebar: Read Status Filter -->
                     <div x-data="filterStatus()" x-init="init">
                         <h3
-                            class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2"
+                            class="text-xs font-semibold uppercase tracking-wider text-muted mb-2"
                         >
                             阅读状态
                         </h3>
                         <div class="space-y-1">
                             <button
                                 @click="setFilter(null)"
-                                :class="$store.list.readStatus === null ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300' : 'hover:bg-gray-100 dark:hover:bg-gray-900'"
+                                :class="$store.list.readStatus === null ? 'bg-accent/10 text-accent' : 'hover:bg-muted/10'"
                                 class="w-full text-left px-3 py-2 rounded-md text-sm flex items-center justify-between transition-colors"
                             >
                                 <span>全部</span>
                                 <span
-                                    class="text-xs text-gray-400"
+                                    class="text-xs text-muted"
                                     x-text="counts.total"
                                 ></span>
                             </button>
                             <button
                                 @click="setFilter(0)"
-                                :class="$store.list.readStatus === 0 ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300' : 'hover:bg-gray-100 dark:hover:bg-gray-900'"
+                                :class="$store.list.readStatus === 0 ? 'bg-accent/10 text-accent' : 'hover:bg-muted/10'"
                                 class="w-full text-left px-3 py-2 rounded-md text-sm flex items-center justify-between transition-colors"
                             >
                                 <span>未读</span>
                                 <span
-                                    class="text-xs text-gray-400"
+                                    class="text-xs text-muted"
                                     x-text="counts.unread"
                                 ></span>
                             </button>
                             <button
                                 @click="setFilter(1)"
-                                :class="$store.list.readStatus === 1 ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300' : 'hover:bg-gray-100 dark:hover:bg-gray-900'"
+                                :class="$store.list.readStatus === 1 ? 'bg-accent/10 text-accent' : 'hover:bg-muted/10'"
                                 class="w-full text-left px-3 py-2 rounded-md text-sm flex items-center justify-between transition-colors"
                             >
                                 <span>在读</span>
                                 <span
-                                    class="text-xs text-gray-400"
+                                    class="text-xs text-muted"
                                     x-text="counts.reading"
                                 ></span>
                             </button>
                             <button
                                 @click="setFilter(2)"
-                                :class="$store.list.readStatus === 2 ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300' : 'hover:bg-gray-100 dark:hover:bg-gray-900'"
+                                :class="$store.list.readStatus === 2 ? 'bg-accent/10 text-accent' : 'hover:bg-muted/10'"
                                 class="w-full text-left px-3 py-2 rounded-md text-sm flex items-center justify-between transition-colors"
                             >
                                 <span>已读</span>
                                 <span
-                                    class="text-xs text-gray-400"
+                                    class="text-xs text-muted"
                                     x-text="counts.read"
                                 ></span>
                             </button>
@@ -98,37 +98,37 @@
                     <div x-data="filterTags()" x-init="init">
                         <div class="flex items-center justify-between mb-2">
                             <h3
-                                class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400"
+                                class="text-xs font-semibold uppercase tracking-wider text-muted"
                             >
                                 标签
                             </h3>
                             <button
                                 @click="openTagManager"
-                                class="text-xs text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                                class="text-xs text-accent hover:text-accent"
                             >
                                 管理
                             </button>
                         </div>
                         <div class="flex items-center gap-2 mb-2">
                             <label
-                                class="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-400 cursor-pointer"
+                                class="flex items-center gap-1 text-xs text-muted cursor-pointer"
                             >
                                 <input
                                     type="radio"
                                     x-model="$store.list.tagMode"
                                     value="any"
-                                    class="text-blue-600"
+                                    class="text-accent"
                                 />
                                 任意
                             </label>
                             <label
-                                class="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-400 cursor-pointer"
+                                class="flex items-center gap-1 text-xs text-muted cursor-pointer"
                             >
                                 <input
                                     type="radio"
                                     x-model="$store.list.tagMode"
                                     value="all"
-                                    class="text-blue-600"
+                                    class="text-accent"
                                 />
                                 全部
                             </label>
@@ -137,7 +137,7 @@
                             <template x-for="tag in tags" :key="tag.id">
                                 <button
                                     @click="toggleTag(tag.id)"
-                                    :class="$store.list.selectedTags.includes(tag.id) ? 'bg-blue-50 dark:bg-blue-900/30' : 'hover:bg-gray-100 dark:hover:bg-gray-900'"
+                                    :class="$store.list.selectedTags.includes(tag.id) ? 'bg-accent/10' : 'hover:bg-muted/10'"
                                     class="w-full text-left px-3 py-2 rounded-md text-sm flex items-center gap-2 transition-colors"
                                 >
                                     <span
@@ -149,7 +149,7 @@
                             </template>
                             <div
                                 x-show="tags.length === 0"
-                                class="text-xs text-gray-400 px-3 py-2"
+                                class="text-xs text-muted px-3 py-2"
                             >
                                 暂无标签
                             </div>
@@ -159,44 +159,73 @@
 
                 <!-- Sidebar: Bottom Actions -->
                 <div
-                    class="p-4 border-t border-gray-200 dark:border-gray-800 space-y-2"
+                    class="p-4 border-t border-border space-y-2"
                 >
                     <button
                         @click="openExport"
-                        class="w-full px-3 py-2 text-sm font-medium rounded-md border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
+                        class="w-full px-3 py-2 text-sm font-medium rounded-md border border-border hover:bg-muted/10 transition-colors"
                     >
                         导出文献
                     </button>
                     <button
                         @click="openImport"
-                        class="w-full px-3 py-2 text-sm font-medium rounded-md border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
+                        class="w-full px-3 py-2 text-sm font-medium rounded-md border border-border hover:bg-muted/10 transition-colors"
                     >
                         导入 BibTeX
                     </button>
                     <button
                         @click="openZotero"
-                        class="w-full px-3 py-2 text-sm font-medium rounded-md border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
+                        class="w-full px-3 py-2 text-sm font-medium rounded-md border border-border hover:bg-muted/10 transition-colors"
                     >
                         导入 Zotero
                     </button>
-                    <button
-                        @click="toggleTheme"
-                        class="w-full px-3 py-2 text-sm font-medium rounded-md border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors flex items-center justify-center gap-2"
-                    >
-                        <span x-show="!isDark">🌙</span>
-                        <span x-show="isDark">☀️</span>
-                        <span x-text="isDark ? '浅色模式' : '深色模式'"></span>
-                    </button>
+                    <div class="relative" @click.outside="themeOpen = false">
+                        <button
+                            @click="themeOpen = !themeOpen"
+                            class="w-full px-3 py-2 text-sm font-medium rounded-md border border-border hover:bg-muted/10 transition-colors flex items-center justify-center gap-2"
+                        >
+                            <span x-show="!isDark">🌙</span>
+                            <span x-show="isDark">☀️</span>
+                            <span>外观</span>
+                        </button>
+                        <div
+                            x-show="themeOpen"
+                            x-transition
+                            class="absolute bottom-full left-0 w-56 mb-1 rounded-lg border border-border bg-surface shadow-lg p-2 z-50"
+                        >
+                            <p class="px-2 py-1 text-xs text-muted">主题</p>
+                            <template x-for="t in themes" :key="t.id">
+                                <button
+                                    type="button"
+                                    @click="setTheme(t.id)"
+                                    class="w-full text-left px-2 py-1.5 rounded-md text-sm flex items-center justify-between"
+                                    :class="themeId === t.id ? 'bg-accent/10 text-accent' : 'hover:bg-muted/10'"
+                                >
+                                    <span x-text="t.name"></span>
+                                    <span x-show="themeId === t.id">✓</span>
+                                </button>
+                            </template>
+                            <div class="my-2 border-t border-border"></div>
+                            <button
+                                type="button"
+                                @click="toggleTheme"
+                                class="w-full text-left px-2 py-1.5 rounded-md text-sm flex items-center justify-between hover:bg-muted/10"
+                            >
+                                <span>深色模式</span>
+                                <span x-text="isDark ? '☀️' : '🌙'"></span>
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </aside>
 
             <!-- Section: Main Content -->
             <main
-                class="flex-1 flex flex-col min-w-0 bg-gray-50 dark:bg-gray-900"
+                class="flex-1 flex flex-col min-w-0 bg-background"
             >
                 <!-- Main: Top Bar (Search / Sort / New) -->
                 <header
-                    class="h-16 border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 px-6 flex items-center justify-between gap-4"
+                    class="h-16 border-b border-border bg-surface px-6 flex items-center justify-between gap-4"
                 >
                     <div class="flex-1 max-w-xl relative">
                         <input
@@ -204,10 +233,10 @@
                             x-model="$store.list.keyword"
                             type="text"
                             placeholder="搜索标题、作者、期刊、DOI... (Ctrl+K)"
-                            class="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            class="w-full pl-10 pr-4 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                         />
                         <svg
-                            class="absolute left-3 top-2.5 h-4 w-4 text-gray-400"
+                            class="absolute left-3 top-2.5 h-4 w-4 text-muted"
                             fill="none"
                             stroke="currentColor"
                             viewBox="0 0 24 24"
@@ -224,7 +253,7 @@
                     <div class="flex items-center gap-2">
                         <select
                             x-model="$store.list.sortBy"
-                            class="text-sm rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            class="text-sm rounded-lg border border-border bg-surface px-3 py-2 focus:outline-none focus:ring-2 focus:ring-accent"
                         >
                             <option value="updated_at">最近更新</option>
                             <option value="created_at">最近创建</option>
@@ -233,14 +262,14 @@
                         </select>
                         <select
                             x-model="$store.list.sortOrder"
-                            class="text-sm rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            class="text-sm rounded-lg border border-border bg-surface px-3 py-2 focus:outline-none focus:ring-2 focus:ring-accent"
                         >
                             <option value="desc">降序</option>
                             <option value="asc">升序</option>
                         </select>
                         <button
                             @click="openCreate"
-                            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
+                            class="px-4 py-2 bg-accent hover:bg-accent-hover text-accent-contrast text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
                         >
                             <svg
                                 class="h-4 w-4"
@@ -264,7 +293,7 @@
                 <div class="flex-1 overflow-y-auto p-6" x-data="paperList()">
                     <div
                         x-show="$store.list.loading"
-                        class="flex items-center justify-center h-32 text-gray-500"
+                        class="flex items-center justify-center h-32 text-muted"
                     >
                         <svg
                             class="animate-spin h-5 w-5 mr-2"
@@ -290,10 +319,10 @@
 
                     <div
                         x-show="!$store.list.loading && $store.list.papers.length === 0"
-                        class="flex flex-col items-center justify-center h-64 text-gray-500"
+                        class="flex flex-col items-center justify-center h-64 text-muted"
                     >
                         <svg
-                            class="h-12 w-12 mb-3 text-gray-300 dark:text-gray-700"
+                            class="h-12 w-12 mb-3 text-muted"
                             fill="none"
                             stroke="currentColor"
                             viewBox="0 0 24 24"
@@ -318,18 +347,18 @@
                         >
                             <div
                                 @click="editPaper(paper.id)"
-                                class="group bg-white dark:bg-gray-950 rounded-xl border border-gray-200 dark:border-gray-800 p-4 hover:shadow-md hover:border-blue-300 dark:hover:border-blue-800 cursor-pointer transition-all"
+                                class="group bg-surface rounded-xl border border-border p-4 hover:shadow-md hover:border-accent/50 cursor-pointer transition-all"
                             >
                                 <div
                                     class="flex items-start justify-between gap-4"
                                 >
                                     <div class="flex-1 min-w-0">
                                         <h3
-                                            class="text-base font-semibold text-gray-900 dark:text-gray-100 truncate"
+                                            class="text-base font-semibold text-foreground truncate"
                                             x-text="paper.title"
                                         ></h3>
                                         <p
-                                            class="text-sm text-gray-600 dark:text-gray-400 mt-1 truncate"
+                                            class="text-sm text-muted mt-1 truncate"
                                         >
                                             <span
                                                 x-text="paper.authors || '未知作者'"
@@ -341,7 +370,7 @@
                                             ></span>
                                             <span
                                                 x-show="paper.container_title"
-                                                class="ml-2 text-gray-400"
+                                                class="ml-2 text-muted"
                                                 x-text="paper.container_title"
                                             ></span>
                                         </p>
@@ -350,9 +379,9 @@
                                         >
                                             <span
                                                 :class="{
-                          'bg-gray-100 text-gray-600 dark:bg-gray-900 dark:text-gray-400': paper.read_status === 0,
-                          'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300': paper.read_status === 1,
-                          'bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300': paper.read_status === 2,
+                          'bg-muted/10 text-muted': paper.read_status === 0,
+                          'bg-accent/10 text-accent': paper.read_status === 1,
+                          'bg-success/10 text-success': paper.read_status === 2,
                         }"
                                                 class="px-2 py-0.5 rounded-full text-xs font-medium"
                                                 x-text="readStatusText(paper.read_status)"
@@ -374,7 +403,7 @@
                                     >
                                         <button
                                             @click.stop="deletePaper(paper.id)"
-                                            class="p-2 text-gray-400 hover:text-red-600 rounded-md hover:bg-red-50 dark:hover:bg-red-900/20"
+                                            class="p-2 text-muted hover:text-danger rounded-md hover:bg-danger/10"
                                             title="删除"
                                         >
                                             <svg
@@ -421,11 +450,11 @@
                 x-transition:leave="transition ease-in duration-150"
                 x-transition:leave-start="opacity-100 scale-100"
                 x-transition:leave-end="opacity-0 scale-95"
-                class="bg-white dark:bg-gray-950 rounded-2xl shadow-xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col"
+                class="bg-surface rounded-2xl shadow-xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col"
                 style="display: none"
             >
                 <div
-                    class="px-6 py-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between"
+                    class="px-6 py-4 border-b border-border flex items-center justify-between"
                 >
                     <h2
                         class="text-lg font-semibold"
@@ -433,7 +462,7 @@
                     ></h2>
                     <button
                         @click="closeModal"
-                        class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                        class="text-muted hover:text-muted"
                     >
                         <svg
                             class="h-5 w-5"
@@ -461,12 +490,12 @@
                         <div
                             x-data="{ open: true }"
                             x-init="$watch('editingId', (val, oldVal) => { if (val !== oldVal) open = val ? false : true })"
-                            class="border border-gray-200 dark:border-gray-800 rounded-lg"
+                            class="border border-border rounded-lg"
                         >
                             <button
                                 type="button"
                                 @click="open = !open"
-                                class="flex items-center justify-between w-full px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-900 rounded-t-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                                class="flex items-center justify-between w-full px-4 py-3 text-sm font-semibold text-foreground bg-background rounded-t-lg hover:bg-muted/10 transition-colors"
                             >
                                 <span>元数据</span>
                                 <svg
@@ -492,7 +521,7 @@
                                         <label
                                             class="block text-sm font-medium mb-1"
                                             >标题
-                                            <span class="text-red-500"
+                                            <span class="text-danger"
                                                 >*</span
                                             ></label
                                         >
@@ -500,7 +529,7 @@
                                             x-model="form.title"
                                             type="text"
                                             required
-                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                                         />
                                     </div>
                                     <div class="md:col-span-2">
@@ -512,7 +541,7 @@
                                             x-model="form.authors"
                                             type="text"
                                             placeholder="Zhang, San; Li, Si"
-                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                                         />
                                     </div>
                                     <div class="md:col-span-2">
@@ -524,7 +553,7 @@
                                             x-model="form.editors"
                                             type="text"
                                             placeholder="Zhang, San; Li, Si"
-                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                                         />
                                     </div>
                                     <div>
@@ -535,7 +564,7 @@
                                         <input
                                             x-model="form.year"
                                             type="number"
-                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                                         />
                                     </div>
                                     <div>
@@ -545,7 +574,7 @@
                                         >
                                         <select
                                             x-model="form.item_type"
-                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                                         >
                                             <option value="journalArticle">期刊论文</option>
                                             <option value="conferencePaper">会议论文</option>
@@ -566,7 +595,7 @@
                                             x-model="form.container_title"
                                             type="text"
                                             placeholder="期刊 / 会议论文集 / 书名 / 网站名"
-                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                                         />
                                     </div>
                                     <div>
@@ -577,7 +606,7 @@
                                         <input
                                             x-model="form.volume"
                                             type="text"
-                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                                         />
                                     </div>
                                     <div>
@@ -588,7 +617,7 @@
                                         <input
                                             x-model="form.issue"
                                             type="text"
-                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                                         />
                                     </div>
                                     <div>
@@ -599,7 +628,7 @@
                                         <input
                                             x-model="form.pages"
                                             type="text"
-                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                                         />
                                     </div>
                                     <div>
@@ -610,7 +639,7 @@
                                         <input
                                             x-model="form.doi"
                                             type="text"
-                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                                         />
                                     </div>
                                     <div>
@@ -621,7 +650,7 @@
                                         <input
                                             x-model="form.isbn"
                                             type="text"
-                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                                         />
                                     </div>
                                     <div>
@@ -632,7 +661,7 @@
                                         <input
                                             x-model="form.url"
                                             type="url"
-                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                                         />
                                     </div>
                                     <div>
@@ -643,7 +672,7 @@
                                         <input
                                             x-model="form.publisher"
                                             type="text"
-                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                                         />
                                     </div>
                                     <div>
@@ -654,7 +683,7 @@
                                         <input
                                             x-model="form.place"
                                             type="text"
-                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                                         />
                                     </div>
                                     <div>
@@ -665,7 +694,7 @@
                                         <input
                                             x-model="form.edition"
                                             type="text"
-                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                                         />
                                     </div>
                                     <div>
@@ -676,7 +705,7 @@
                                         <input
                                             x-model="form.institution"
                                             type="text"
-                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                                         />
                                     </div>
                                     <div>
@@ -686,7 +715,7 @@
                                         >
                                         <select
                                             x-model="form.read_status"
-                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                                         >
                                             <option value="0">未读</option>
                                             <option value="1">在读</option>
@@ -700,12 +729,12 @@
                         <!-- Section 2: Abstract & Notes (collapsible) -->
                         <div
                             x-data="{ open: true }"
-                            class="border border-gray-200 dark:border-gray-800 rounded-lg"
+                            class="border border-border rounded-lg"
                         >
                             <button
                                 type="button"
                                 @click="open = !open"
-                                class="flex items-center justify-between w-full px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-900 rounded-t-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                                class="flex items-center justify-between w-full px-4 py-3 text-sm font-semibold text-foreground bg-background rounded-t-lg hover:bg-muted/10 transition-colors"
                             >
                                 <span>摘要与笔记</span>
                                 <svg
@@ -732,7 +761,7 @@
                                     <textarea
                                         x-model="form.abstract_text"
                                         rows="4"
-                                        class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                                     ></textarea>
                                 </div>
                                 <div>
@@ -743,7 +772,7 @@
                                     <textarea
                                         x-model="form.notes"
                                         rows="4"
-                                        class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                                     ></textarea>
                                 </div>
                             </div>
@@ -752,12 +781,12 @@
                         <!-- Section 3: Tags & Relations (collapsible) -->
                         <div
                             x-data="{ open: true }"
-                            class="border border-gray-200 dark:border-gray-800 rounded-lg"
+                            class="border border-border rounded-lg"
                         >
                             <button
                                 type="button"
                                 @click="open = !open"
-                                class="flex items-center justify-between w-full px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-900 rounded-t-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                                class="flex items-center justify-between w-full px-4 py-3 text-sm font-semibold text-foreground bg-background rounded-t-lg hover:bg-muted/10 transition-colors"
                             >
                                 <span>标签与关联</span>
                                 <svg
@@ -817,7 +846,7 @@
                                         </template>
                                         <div
                                             x-show="allTags.length === 0"
-                                            class="text-xs text-gray-400"
+                                            class="text-xs text-muted"
                                         >
                                             暂无标签，可前往标签管理创建。
                                         </div>
@@ -828,14 +857,14 @@
                                 <div
                                     x-data="paperRelations()"
                                     x-init="init"
-                                    class="border-t border-gray-200 dark:border-gray-800 pt-4"
+                                    class="border-t border-border pt-4"
                                 >
                                     <h3 class="text-sm font-semibold mb-3">
                                         文献关系
                                     </h3>
                                     <div
                                         x-show="loading"
-                                        class="text-xs text-gray-500"
+                                        class="text-xs text-muted"
                                     >
                                         加载中...
                                     </div>
@@ -845,7 +874,7 @@
                                     >
                                         <div>
                                             <h4
-                                                class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2"
+                                                class="text-xs font-medium text-muted mb-2"
                                             >
                                                 出向关系
                                             </h4>
@@ -857,22 +886,22 @@
                                                     :key="rel.id"
                                                 >
                                                     <div
-                                                        class="flex items-center justify-between gap-2 text-sm p-2 rounded-lg bg-gray-50 dark:bg-gray-900"
+                                                        class="flex items-center justify-between gap-2 text-sm p-2 rounded-lg bg-background"
                                                     >
                                                         <div class="min-w-0">
                                                             <span
-                                                                class="text-blue-600 dark:text-blue-400"
+                                                                class="text-accent"
                                                                 x-text="relationLabel(rel, 'outgoing')"
                                                             ></span>
                                                             <span
                                                                 x-text="rel.target_title"
-                                                                class="truncate block text-gray-700 dark:text-gray-300"
+                                                                class="truncate block text-foreground"
                                                             ></span>
                                                         </div>
                                                         <button
                                                             type="button"
                                                             @click="deleteRelation(rel.id)"
-                                                            class="text-gray-400 hover:text-red-600 p-1 shrink-0"
+                                                            class="text-muted hover:text-danger p-1 shrink-0"
                                                             title="删除"
                                                         >
                                                             <svg
@@ -893,7 +922,7 @@
                                                 </template>
                                                 <div
                                                     x-show="relations.outgoing.length === 0"
-                                                    class="text-xs text-gray-400 py-1"
+                                                    class="text-xs text-muted py-1"
                                                 >
                                                     暂无出向关系
                                                 </div>
@@ -901,7 +930,7 @@
                                         </div>
                                         <div>
                                             <h4
-                                                class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2"
+                                                class="text-xs font-medium text-muted mb-2"
                                             >
                                                 入向关系
                                             </h4>
@@ -913,22 +942,22 @@
                                                     :key="rel.id"
                                                 >
                                                     <div
-                                                        class="flex items-center justify-between gap-2 text-sm p-2 rounded-lg bg-gray-50 dark:bg-gray-900"
+                                                        class="flex items-center justify-between gap-2 text-sm p-2 rounded-lg bg-background"
                                                     >
                                                         <div class="min-w-0">
                                                             <span
-                                                                class="text-gray-600 dark:text-gray-400"
+                                                                class="text-muted"
                                                                 x-text="rel.source_title"
                                                             ></span>
                                                             <span
-                                                                class="text-blue-600 dark:text-blue-400"
+                                                                class="text-accent"
                                                                 x-text="relationLabel(rel, 'incoming')"
                                                             ></span>
                                                         </div>
                                                         <button
                                                             type="button"
                                                             @click="deleteRelation(rel.id)"
-                                                            class="text-gray-400 hover:text-red-600 p-1 shrink-0"
+                                                            class="text-muted hover:text-danger p-1 shrink-0"
                                                             title="删除"
                                                         >
                                                             <svg
@@ -949,7 +978,7 @@
                                                 </template>
                                                 <div
                                                     x-show="relations.incoming.length === 0"
-                                                    class="text-xs text-gray-400 py-1"
+                                                    class="text-xs text-muted py-1"
                                                 >
                                                     暂无入向关系
                                                 </div>
@@ -958,17 +987,17 @@
                                     </div>
                                     <div
                                         x-show="paperId"
-                                        class="mt-4 p-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900"
+                                        class="mt-4 p-3 rounded-lg border border-border bg-background"
                                     >
                                         <h4
-                                            class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2"
+                                            class="text-xs font-medium text-muted mb-2"
                                         >
                                             添加关系
                                         </h4>
                                         <div class="flex flex-col gap-2">
                                             <select
                                                 x-model="targetId"
-                                                class="text-sm rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                class="text-sm rounded-lg border border-border bg-surface px-3 py-2 focus:outline-none focus:ring-2 focus:ring-accent"
                                             >
                                                 <option value="">
                                                     选择目标文献
@@ -992,7 +1021,7 @@
                                                         type="radio"
                                                         x-model="relationType"
                                                         value="cites"
-                                                        class="text-blue-600"
+                                                        class="text-accent"
                                                     />
                                                     引用</label
                                                 >
@@ -1002,7 +1031,7 @@
                                                         type="radio"
                                                         x-model="relationType"
                                                         value="custom"
-                                                        class="text-blue-600"
+                                                        class="text-accent"
                                                     />
                                                     自定义</label
                                                 >
@@ -1012,13 +1041,13 @@
                                                 x-model="customName"
                                                 type="text"
                                                 placeholder="例如：启发"
-                                                class="text-sm rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                class="text-sm rounded-lg border border-border bg-surface px-3 py-2 focus:outline-none focus:ring-2 focus:ring-accent"
                                             />
                                             <button
                                                 type="button"
                                                 @click="createRelation"
                                                 :disabled="!targetId"
-                                                class="px-3 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition-colors"
+                                                class="px-3 py-2 bg-accent hover:bg-accent-hover disabled:opacity-50 text-accent-contrast text-sm font-medium rounded-lg transition-colors"
                                             >
                                                 添加
                                             </button>
@@ -1032,14 +1061,14 @@
                             <button
                                 type="button"
                                 @click="closeModal"
-                                class="px-4 py-2 text-sm font-medium rounded-lg border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900"
+                                class="px-4 py-2 text-sm font-medium rounded-lg border border-border hover:bg-muted/10"
                             >
                                 取消
                             </button>
                             <button
                                 type="submit"
                                 :disabled="saving"
-                                class="px-4 py-2 text-sm font-medium rounded-lg bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-70 flex items-center gap-2"
+                                class="px-4 py-2 text-sm font-medium rounded-lg bg-accent hover:bg-accent-hover text-accent-contrast disabled:opacity-70 flex items-center gap-2"
                             >
                                 <svg
                                     x-show="saving"
@@ -1080,15 +1109,15 @@
         >
             <div
                 @click.away="closeTagManager"
-                class="bg-white dark:bg-gray-950 rounded-2xl shadow-xl w-full max-w-md max-h-[80vh] flex flex-col"
+                class="bg-surface rounded-2xl shadow-xl w-full max-w-md max-h-[80vh] flex flex-col"
             >
                 <div
-                    class="px-6 py-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between"
+                    class="px-6 py-4 border-b border-border flex items-center justify-between"
                 >
                     <h2 class="text-lg font-semibold">标签管理</h2>
                     <button
                         @click="closeTagManager"
-                        class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                        class="text-muted hover:text-muted"
                     >
                         <svg
                             class="h-5 w-5"
@@ -1115,16 +1144,16 @@
                             x-model="newTagName"
                             type="text"
                             placeholder="新标签名称"
-                            class="flex-1 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            class="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                         />
                         <input
                             x-model="newTagColor"
                             type="color"
-                            class="h-9 w-9 rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900"
+                            class="h-9 w-9 rounded border border-border bg-surface"
                         />
                         <button
                             type="submit"
-                            class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium"
+                            class="px-3 py-2 bg-accent hover:bg-accent-hover text-accent-contrast rounded-lg text-sm font-medium"
                         >
                             添加
                         </button>
@@ -1132,7 +1161,7 @@
                     <div class="space-y-2">
                         <template x-for="tag in tags" :key="tag.id">
                             <div
-                                class="flex items-center justify-between p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-900"
+                                class="flex items-center justify-between p-2 rounded-lg hover:bg-muted/10"
                             >
                                 <!-- View mode -->
                                 <template x-if="editingId !== tag.id">
@@ -1156,7 +1185,7 @@
                                         >
                                             <button
                                                 @click="startEdit(tag)"
-                                                class="text-gray-400 hover:text-blue-600 p-1"
+                                                class="text-muted hover:text-accent p-1"
                                                 title="编辑"
                                             >
                                                 <svg
@@ -1175,7 +1204,7 @@
                                             </button>
                                             <button
                                                 @click="deleteTag(tag.id)"
-                                                class="text-gray-400 hover:text-red-600 p-1"
+                                                class="text-muted hover:text-danger p-1"
                                                 title="删除"
                                             >
                                                 <svg
@@ -1205,16 +1234,16 @@
                                         <input
                                             x-model="editName"
                                             type="text"
-                                            class="flex-1 min-w-0 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            class="flex-1 min-w-0 rounded-lg border border-border bg-surface px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                                         />
                                         <input
                                             x-model="editColor"
                                             type="color"
-                                            class="h-8 w-8 rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 shrink-0"
+                                            class="h-8 w-8 rounded border border-border bg-surface shrink-0"
                                         />
                                         <button
                                             type="submit"
-                                            class="text-green-600 hover:text-green-700 p-1 shrink-0"
+                                            class="text-success hover:text-success p-1 shrink-0"
                                             title="保存"
                                         >
                                             <svg
@@ -1234,7 +1263,7 @@
                                         <button
                                             type="button"
                                             @click="cancelEdit"
-                                            class="text-gray-400 hover:text-gray-600 p-1 shrink-0"
+                                            class="text-muted hover:text-muted p-1 shrink-0"
                                             title="取消"
                                         >
                                             <svg
@@ -1269,15 +1298,15 @@
         >
             <div
                 @click.away="closeImport"
-                class="bg-white dark:bg-gray-950 rounded-2xl shadow-xl w-full max-w-2xl max-h-[80vh] flex flex-col"
+                class="bg-surface rounded-2xl shadow-xl w-full max-w-2xl max-h-[80vh] flex flex-col"
             >
                 <div
-                    class="px-6 py-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between"
+                    class="px-6 py-4 border-b border-border flex items-center justify-between"
                 >
                     <h2 class="text-lg font-semibold">导入 BibTeX</h2>
                     <button
                         @click="closeImport"
-                        class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                        class="text-muted hover:text-muted"
                     >
                         <svg
                             class="h-5 w-5"
@@ -1299,45 +1328,45 @@
                     x-data="importPanel()"
                     x-init="init"
                 >
-                    <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">
+                    <p class="text-sm text-muted mb-3">
                         将 BibTeX 内容粘贴到下方，每篇文献将被导入为一条记录。
                     </p>
                     <textarea
                         x-model="content"
                         rows="12"
                         placeholder="@article{..."
-                        class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                        class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-accent resize-none"
                     ></textarea>
                     <div class="flex justify-between items-center mt-4">
                         <div x-show="result" class="text-sm">
                             <span
-                                class="text-green-600 dark:text-green-400"
+                                class="text-success"
                                 x-text="`成功 ${result?.imported} 篇`"
                             ></span>
                             <span
                                 x-show="result?.failed > 0"
-                                class="text-red-600 dark:text-red-400 ml-2"
+                                class="text-danger ml-2"
                                 x-text="`失败 ${result?.failed} 篇`"
                             ></span>
                         </div>
                         <div class="flex gap-3 ml-auto">
                             <button
                                 @click="closeImport"
-                                class="px-4 py-2 text-sm font-medium rounded-lg border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900"
+                                class="px-4 py-2 text-sm font-medium rounded-lg border border-border hover:bg-muted/10"
                             >
                                 关闭
                             </button>
                             <button
                                 @click="importFromExample"
                                 type="button"
-                                class="px-4 py-2 text-sm font-medium rounded-lg border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900"
+                                class="px-4 py-2 text-sm font-medium rounded-lg border border-border hover:bg-muted/10"
                             >
                                 加载示例
                             </button>
                             <button
                                 @click="doImport"
                                 :disabled="importing || !content.trim()"
-                                class="px-4 py-2 text-sm font-medium rounded-lg bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-70 flex items-center gap-2"
+                                class="px-4 py-2 text-sm font-medium rounded-lg bg-accent hover:bg-accent-hover text-accent-contrast disabled:opacity-70 flex items-center gap-2"
                             >
                                 <svg
                                     x-show="importing"
@@ -1378,15 +1407,15 @@
         >
             <div
                 @click.away="closeZotero"
-                class="bg-white dark:bg-gray-950 rounded-2xl shadow-xl w-full max-w-2xl max-h-[85vh] flex flex-col"
+                class="bg-surface rounded-2xl shadow-xl w-full max-w-2xl max-h-[85vh] flex flex-col"
             >
                 <div
-                    class="px-6 py-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between"
+                    class="px-6 py-4 border-b border-border flex items-center justify-between"
                 >
                     <h2 class="text-lg font-semibold">导入 Zotero</h2>
                     <button
                         @click="closeZotero"
-                        class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                        class="text-muted hover:text-muted"
                     >
                         <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
@@ -1398,7 +1427,7 @@
                     x-data="zoteroImport()"
                     x-init="init"
                 >
-                    <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                    <p class="text-sm text-muted mb-4">
                         导入前请先关闭 Zotero，并填写其数据库 zotero.sqlite 的路径（默认 ~/Zotero/zotero.sqlite）。
                     </p>
                     <div class="flex gap-2 mb-4">
@@ -1406,19 +1435,19 @@
                             x-model="path"
                             type="text"
                             placeholder="~/Zotero/zotero.sqlite"
-                            class="flex-1 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            class="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                         />
                         <button
                             @click="chooseFile"
                             type="button"
-                            class="px-3 py-2 border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 rounded-lg text-sm font-medium"
+                            class="px-3 py-2 border border-border hover:bg-muted/10 rounded-lg text-sm font-medium"
                         >
                             选择
                         </button>
                         <button
                             @click="loadCollections"
                             :disabled="loading"
-                            class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium disabled:opacity-50"
+                            class="px-3 py-2 bg-accent hover:bg-accent-hover text-accent-contrast rounded-lg text-sm font-medium disabled:opacity-50"
                         >
                             读取集合
                         </button>
@@ -1426,20 +1455,20 @@
 
                     <div x-show="collections.length > 0" class="mb-4">
                         <label class="flex items-center gap-2 text-sm mb-2">
-                            <input type="checkbox" x-model="recursive" class="text-blue-600" />
+                            <input type="checkbox" x-model="recursive" class="text-accent" />
                             包含子集合
                         </label>
-                        <div class="space-y-1 max-h-48 overflow-y-auto border border-gray-200 dark:border-gray-800 rounded-lg p-2">
+                        <div class="space-y-1 max-h-48 overflow-y-auto border border-border rounded-lg p-2">
                             <template x-for="c in collections" :key="c.id">
                                 <label
-                                    class="flex items-center gap-2 text-sm cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900 rounded px-2 py-1"
+                                    class="flex items-center gap-2 text-sm cursor-pointer hover:bg-muted/10 rounded px-2 py-1"
                                     :style="`padding-left: ${collectionLevel(c.id) * 16 + 8}px`"
                                 >
                                     <input
                                         type="checkbox"
                                         :checked="isSelected(c.id)"
                                         @change="toggleCollection(c.id)"
-                                        class="text-blue-600"
+                                        class="text-accent"
                                     />
                                     <span x-text="c.name"></span>
                                 </label>
@@ -1451,7 +1480,7 @@
                         <button
                             @click="previewImport"
                             :disabled="loading || selectedCollectionIds.length === 0"
-                            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium disabled:opacity-50"
+                            class="px-4 py-2 bg-accent hover:bg-accent-hover text-accent-contrast rounded-lg text-sm font-medium disabled:opacity-50"
                         >
                             预览导入
                         </button>
@@ -1460,16 +1489,16 @@
                     <div x-show="preview" class="space-y-4">
                         <p class="text-sm">
                             共 <span class="font-semibold" x-text="preview.total"></span> 条，
-                            其中重复 <span class="font-semibold text-amber-600" x-text="preview.duplicates.length"></span> 条。
+                            其中重复 <span class="font-semibold text-warning" x-text="preview.duplicates.length"></span> 条。
                         </p>
 
                         <div x-show="preview.duplicates.length > 0">
                             <h3 class="text-sm font-semibold mb-2">重复条目</h3>
                             <div class="space-y-1 max-h-40 overflow-y-auto">
                                 <template x-for="dup in preview.duplicates" :key="dup.item.item_id">
-                                    <div class="text-xs p-2 rounded bg-amber-50 dark:bg-amber-900/20 text-gray-700 dark:text-gray-300">
+                                    <div class="text-xs p-2 rounded bg-warning/10 text-foreground">
                                         <span x-text="dup.item.title"></span>
-                                        <span class="ml-2 text-amber-600" x-text="dup.reason === 'doi' ? 'DOI 重复' : '标题/作者/年份重复'"></span>
+                                        <span class="ml-2 text-warning" x-text="dup.reason === 'doi' ? 'DOI 重复' : '标题/作者/年份重复'"></span>
                                     </div>
                                 </template>
                             </div>
@@ -1479,7 +1508,7 @@
                             <h3 class="text-sm font-semibold mb-2">未导入的独立笔记</h3>
                             <div class="space-y-1 max-h-40 overflow-y-auto">
                                 <template x-for="note in preview.standalone_notes" :key="note">
-                                    <div class="text-xs p-2 rounded bg-gray-50 dark:bg-gray-900 text-gray-600 dark:text-gray-400" x-text="note"></div>
+                                    <div class="text-xs p-2 rounded bg-background text-muted" x-text="note"></div>
                                 </template>
                             </div>
                         </div>
@@ -1487,21 +1516,21 @@
                         <div class="flex gap-3 pt-2">
                             <button
                                 @click="closeZotero"
-                                class="px-4 py-2 text-sm font-medium rounded-lg border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900"
+                                class="px-4 py-2 text-sm font-medium rounded-lg border border-border hover:bg-muted/10"
                             >
                                 取消
                             </button>
                             <button
                                 @click="doImport(true)"
                                 :disabled="importing"
-                                class="px-4 py-2 text-sm font-medium rounded-lg bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-70"
+                                class="px-4 py-2 text-sm font-medium rounded-lg bg-accent hover:bg-accent-hover text-accent-contrast disabled:opacity-70"
                             >
                                 导入（跳过重复）
                             </button>
                             <button
                                 @click="doImport(false)"
                                 :disabled="importing"
-                                class="px-4 py-2 text-sm font-medium rounded-lg border border-blue-600 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 disabled:opacity-70"
+                                class="px-4 py-2 text-sm font-medium rounded-lg border border-accent text-accent hover:bg-accent/10 disabled:opacity-70"
                             >
                                 导入全部
                             </button>
@@ -1509,8 +1538,8 @@
                     </div>
 
                     <div x-show="result" class="mt-4 text-sm">
-                        <span class="text-green-600 dark:text-green-400" x-text="`成功 ${result.imported} 篇`"></span>
-                        <span x-show="result.failed > 0" class="text-red-600 dark:text-red-400 ml-2" x-text="`失败 ${result.failed} 篇`"></span>
+                        <span class="text-success" x-text="`成功 ${result.imported} 篇`"></span>
+                        <span x-show="result.failed > 0" class="text-danger ml-2" x-text="`失败 ${result.failed} 篇`"></span>
                     </div>
                 </div>
             </div>
@@ -1525,15 +1554,15 @@
         >
             <div
                 @click.away="closeExport"
-                class="bg-white dark:bg-gray-950 rounded-2xl shadow-xl w-full max-w-2xl max-h-[80vh] flex flex-col"
+                class="bg-surface rounded-2xl shadow-xl w-full max-w-2xl max-h-[80vh] flex flex-col"
             >
                 <div
-                    class="px-6 py-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between"
+                    class="px-6 py-4 border-b border-border flex items-center justify-between"
                 >
                     <h2 class="text-lg font-semibold">导出文献</h2>
                     <button
                         @click="closeExport"
-                        class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                        class="text-muted hover:text-muted"
                     >
                         <svg
                             class="h-5 w-5"
@@ -1561,7 +1590,7 @@
                                 type="radio"
                                 x-model="format"
                                 value="BibTeX"
-                                class="text-blue-600"
+                                class="text-accent"
                             />
                             BibTeX
                         </label>
@@ -1570,7 +1599,7 @@
                                 type="radio"
                                 x-model="format"
                                 value="RIS"
-                                class="text-blue-600"
+                                class="text-accent"
                             />
                             RIS
                         </label>
@@ -1587,18 +1616,18 @@
                         x-model="output"
                         rows="12"
                         readonly
-                        class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-3 py-2 text-xs font-mono focus:outline-none resize-none"
+                        class="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs font-mono focus:outline-none resize-none"
                     ></textarea>
                     <div class="flex justify-end gap-3 mt-4">
                         <button
                             @click="closeExport"
-                            class="px-4 py-2 text-sm font-medium rounded-lg border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900"
+                            class="px-4 py-2 text-sm font-medium rounded-lg border border-border hover:bg-muted/10"
                         >
                             关闭
                         </button>
                         <button
                             @click="copyOutput"
-                            class="px-4 py-2 text-sm font-medium rounded-lg bg-blue-600 hover:bg-blue-700 text-white"
+                            class="px-4 py-2 text-sm font-medium rounded-lg bg-accent hover:bg-accent-hover text-accent-contrast"
                         >
                             复制到剪贴板
                         </button>
@@ -1617,8 +1646,8 @@
                 <div
                     x-show="toast.visible"
                     x-transition
-                    :class="toast.type === 'error' ? 'bg-red-600' : 'bg-gray-900 dark:bg-gray-800'"
-                    class="text-white px-4 py-3 rounded-lg shadow-lg text-sm max-w-xs"
+                    :class="toast.type === 'error' ? 'bg-danger text-white' : 'bg-foreground text-background'"
+                    class="px-4 py-3 rounded-lg shadow-lg text-sm max-w-xs"
                     x-text="toast.message"
                 ></div>
             </template>
