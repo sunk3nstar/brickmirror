@@ -7,6 +7,7 @@ interface AppState {
   tagManagerOpen: boolean;
   exportOpen: boolean;
   importOpen: boolean;
+  zoteroOpen: boolean;
   editingId: number | null;
   allTags: Tag[];
   isDark: boolean;
@@ -21,6 +22,8 @@ interface AppState {
   closeExport(): void;
   openImport(): void;
   closeImport(): void;
+  openZotero(): void;
+  closeZotero(): void;
   focusSearch(): void;
   loadTheme(): void;
   toggleTheme(): void;
@@ -34,6 +37,7 @@ Alpine.data("app", function (): AlpineData<AppState> {
     tagManagerOpen: false,
     exportOpen: false,
     importOpen: false,
+    zoteroOpen: false,
     editingId: null,
     allTags: [] as Tag[],
     isDark: false,
@@ -153,6 +157,14 @@ Alpine.data("app", function (): AlpineData<AppState> {
 
     closeImport() {
       this.importOpen = false;
+    },
+
+    openZotero() {
+      this.zoteroOpen = true;
+    },
+
+    closeZotero() {
+      this.zoteroOpen = false;
     },
 
     focusSearch() {

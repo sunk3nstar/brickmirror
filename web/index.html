@@ -174,6 +174,12 @@
                         导入 BibTeX
                     </button>
                     <button
+                        @click="openZotero"
+                        class="w-full px-3 py-2 text-sm font-medium rounded-md border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
+                    >
+                        导入 Zotero
+                    </button>
+                    <button
                         @click="toggleTheme"
                         class="w-full px-3 py-2 text-sm font-medium rounded-md border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors flex items-center justify-center gap-2"
                     >
@@ -1358,6 +1364,153 @@
                                 ></span>
                             </button>
                         </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section: Modal - Zotero Import -->
+        <div
+            x-show="zoteroOpen"
+            x-transition
+            class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+            style="display: none"
+        >
+            <div
+                @click.away="closeZotero"
+                class="bg-white dark:bg-gray-950 rounded-2xl shadow-xl w-full max-w-2xl max-h-[85vh] flex flex-col"
+            >
+                <div
+                    class="px-6 py-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between"
+                >
+                    <h2 class="text-lg font-semibold">导入 Zotero</h2>
+                    <button
+                        @click="closeZotero"
+                        class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                    >
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div
+                    class="p-6 overflow-y-auto"
+                    x-data="zoteroImport()"
+                    x-init="init"
+                >
+                    <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                        导入前请先关闭 Zotero，并填写其数据库 zotero.sqlite 的路径（默认 ~/Zotero/zotero.sqlite）。
+                    </p>
+                    <div class="flex gap-2 mb-4">
+                        <input
+                            x-model="path"
+                            type="text"
+                            placeholder="~/Zotero/zotero.sqlite"
+                            class="flex-1 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                        <button
+                            @click="chooseFile"
+                            type="button"
+                            class="px-3 py-2 border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 rounded-lg text-sm font-medium"
+                        >
+                            选择
+                        </button>
+                        <button
+                            @click="loadCollections"
+                            :disabled="loading"
+                            class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium disabled:opacity-50"
+                        >
+                            读取集合
+                        </button>
+                    </div>
+
+                    <div x-show="collections.length > 0" class="mb-4">
+                        <label class="flex items-center gap-2 text-sm mb-2">
+                            <input type="checkbox" x-model="recursive" class="text-blue-600" />
+                            包含子集合
+                        </label>
+                        <div class="space-y-1 max-h-48 overflow-y-auto border border-gray-200 dark:border-gray-800 rounded-lg p-2">
+                            <template x-for="c in collections" :key="c.id">
+                                <label
+                                    class="flex items-center gap-2 text-sm cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900 rounded px-2 py-1"
+                                    :style="`padding-left: ${collectionLevel(c.id) * 16 + 8}px`"
+                                >
+                                    <input
+                                        type="checkbox"
+                                        :checked="isSelected(c.id)"
+                                        @change="toggleCollection(c.id)"
+                                        class="text-blue-600"
+                                    />
+                                    <span x-text="c.name"></span>
+                                </label>
+                            </template>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3 mb-4">
+                        <button
+                            @click="previewImport"
+                            :disabled="loading || selectedCollectionIds.length === 0"
+                            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium disabled:opacity-50"
+                        >
+                            预览导入
+                        </button>
+                    </div>
+
+                    <div x-show="preview" class="space-y-4">
+                        <p class="text-sm">
+                            共 <span class="font-semibold" x-text="preview.total"></span> 条，
+                            其中重复 <span class="font-semibold text-amber-600" x-text="preview.duplicates.length"></span> 条。
+                        </p>
+
+                        <div x-show="preview.duplicates.length > 0">
+                            <h3 class="text-sm font-semibold mb-2">重复条目</h3>
+                            <div class="space-y-1 max-h-40 overflow-y-auto">
+                                <template x-for="dup in preview.duplicates" :key="dup.item.item_id">
+                                    <div class="text-xs p-2 rounded bg-amber-50 dark:bg-amber-900/20 text-gray-700 dark:text-gray-300">
+                                        <span x-text="dup.item.title"></span>
+                                        <span class="ml-2 text-amber-600" x-text="dup.reason === 'doi' ? 'DOI 重复' : '标题/作者/年份重复'"></span>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div x-show="preview.standalone_notes.length > 0">
+                            <h3 class="text-sm font-semibold mb-2">未导入的独立笔记</h3>
+                            <div class="space-y-1 max-h-40 overflow-y-auto">
+                                <template x-for="note in preview.standalone_notes" :key="note">
+                                    <div class="text-xs p-2 rounded bg-gray-50 dark:bg-gray-900 text-gray-600 dark:text-gray-400" x-text="note"></div>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3 pt-2">
+                            <button
+                                @click="closeZotero"
+                                class="px-4 py-2 text-sm font-medium rounded-lg border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900"
+                            >
+                                取消
+                            </button>
+                            <button
+                                @click="doImport(true)"
+                                :disabled="importing"
+                                class="px-4 py-2 text-sm font-medium rounded-lg bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-70"
+                            >
+                                导入（跳过重复）
+                            </button>
+                            <button
+                                @click="doImport(false)"
+                                :disabled="importing"
+                                class="px-4 py-2 text-sm font-medium rounded-lg border border-blue-600 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 disabled:opacity-70"
+                            >
+                                导入全部
+                            </button>
+                        </div>
+                    </div>
+
+                    <div x-show="result" class="mt-4 text-sm">
+                        <span class="text-green-600 dark:text-green-400" x-text="`成功 ${result.imported} 篇`"></span>
+                        <span x-show="result.failed > 0" class="text-red-600 dark:text-red-400 ml-2" x-text="`失败 ${result.failed} 篇`"></span>
                     </div>
                 </div>
             </div>

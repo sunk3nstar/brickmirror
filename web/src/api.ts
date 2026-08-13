@@ -90,6 +90,52 @@ export interface PaperFormData {
   tag_ids: number[];
 }
 
+export interface ZoteroCollection {
+  id: number;
+  name: string;
+  parent_id: number | null;
+}
+
+export interface ZoteroTag {
+  name: string;
+  color: string | null;
+}
+
+export interface ZoteroItem {
+  item_id: number;
+  item_type: string;
+  title: string;
+  authors: string | null;
+  editors: string | null;
+  year: number | null;
+  container_title: string | null;
+  volume: string | null;
+  issue: string | null;
+  pages: string | null;
+  doi: string | null;
+  isbn: string | null;
+  url: string | null;
+  abstract_text: string | null;
+  publisher: string | null;
+  place: string | null;
+  edition: string | null;
+  institution: string | null;
+  tags: ZoteroTag[];
+  child_notes: string[];
+}
+
+export interface ZoteroDuplicate {
+  item: ZoteroItem;
+  reason: string;
+}
+
+export interface ZoteroImportPreview {
+  total: number;
+  items: ZoteroItem[];
+  duplicates: ZoteroDuplicate[];
+  standalone_notes: string[];
+}
+
 export const api = {
   async getPapers(query: PaperQuery): Promise<Paper[]> {
     return invoke("get_papers", { query });
@@ -141,6 +187,32 @@ export const api = {
 
   async loadExampleBibTeX(): Promise<string> {
     return invoke("load_example_bibtex", {});
+  },
+
+  async zoteroListCollections(path: string): Promise<ZoteroCollection[]> {
+    return invoke("zotero_list_collections", { path });
+  },
+
+  async zoteroPreviewImport(
+    path: string,
+    collectionIds: number[],
+    recursive: boolean
+  ): Promise<ZoteroImportPreview> {
+    return invoke("zotero_preview_import", { path, collectionIds, recursive });
+  },
+
+  async zoteroImport(
+    path: string,
+    collectionIds: number[],
+    recursive: boolean,
+    skipDuplicates: boolean
+  ): Promise<ImportResult> {
+    return invoke("zotero_import", {
+      path,
+      collectionIds,
+      recursive,
+      skipDuplicates,
+    });
   },
 
   async getRelations(paperId: number): Promise<RelationView> {

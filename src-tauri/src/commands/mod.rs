@@ -4,3 +4,4 @@ pub mod paper;
 pub mod relation;
 pub mod search;
 pub mod tag;
+pub mod zotero;

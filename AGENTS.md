@@ -37,6 +37,8 @@ project_dog/
 ├── src-tauri/                 # Rust 后端（Tauri crate）
 │   ├── Cargo.toml
 │   ├── build.rs
+│   ├── capabilities/
+│   │   └── default.json       # 前端插件权限（dialog 等）
 │   ├── tauri.conf.json        # Tauri 配置，注意 beforeBuildCommand 使用 ../web
 │   ├── icons/
 │   └── src/
@@ -48,7 +50,8 @@ project_dog/
 │   │   │   ├── paper.rs       # 文献 CRUD
 │   │   │   ├── relation.rs    # 文献关系命令
 │   │   │   ├── search.rs      # 搜索命令
-│   │   │   └── tag.rs         # 标签 CRUD
+│   │   │   ├── tag.rs         # 标签 CRUD
+│   │   │   └── zotero.rs      # Zotero 导入命令
 │   │   ├── db/                # 数据库连接、迁移、表操作
 │   │   │   ├── mod.rs         # 连接池初始化
 │   │   │   ├── migrations.rs  # 版本化迁移
@@ -62,13 +65,15 @@ project_dog/
 │       │   └── ris.rs         # 手写 RIS 模板
 │       ├── import/            # 导入格式解析
 │       │   ├── bibtex.rs      # 使用 biblatex crate
-│       │   └── mod.rs
+│       │   ├── mod.rs
+│       │   └── zotero.rs      # 只读解析 Zotero SQLite
 │       └── models/            # Serde 数据模型
 │           ├── mod.rs
 │           ├── paper.rs
 │           ├── query.rs
 │           ├── relation.rs
-│           └── tag.rs
+│           ├── tag.rs
+│           └── zotero.rs
 └── web/                       # 前端源码
     ├── index.html             # 主页面与布局（内含 <!-- Section: ... --> 分区标记）
     ├── main.ts                # 入口文件：import 所有组件 + Alpine.start()
@@ -92,6 +97,7 @@ project_dog/
             ├── tag-manager.ts      # tagManager() — 标签 CRUD
             ├── export-panel.ts     # exportPanel() — BibTeX / RIS 导出
             ├── import-panel.ts     # importPanel() — BibTeX 导入
+            ├── zotero-import.ts    # zoteroImport() — Zotero 导入面板
             └── toasts.ts           # toasts() — 通知提示
 ```
 
@@ -134,6 +140,7 @@ cd web && npm run build
 - 空数组初始化需显式标注类型，例如 `papers: [] as Paper[]`。
 - **共享状态使用 `Alpine.store()`**：文献列表、加载状态、搜索/排序/标签/阅读状态等统一放在 `Alpine.store('list')`，各组件通过 `$store.list` 读取，通过 `listStore()` 辅助函数在 TypeScript 代码中访问。
 - **跨组件动作使用 `litman:*` 窗口事件**：例如 `litman:edit-paper`、`litman:paper-saved`、`litman:refresh-list`。不要依赖 `this.$root` 访问父组件数据。
+- **标签变更需派发 `litman:load-tags`**：创建/更新/删除标签（含导入创建新标签）后，除刷新列表外还应派发 `litman:load-tags`，让左侧标签栏与编辑表单的标签选择器同步。
 - **列表刷新统一走 Store**：启动、`$watch` 过滤器变化、导入/保存/删除后都调用 `listStore().load()` / `refresh()`。
 
 ### 数据库变更
@@ -154,6 +161,7 @@ cd web && npm run build
   - 类型化字段（item_type/editors/container_title/place/edition/institution）读写与默认值
   - 列表查询：关键词、标签 any/all、阅读状态、排序、分页、无上限（limit <= 0 返回全部）
   - 文献关系：双向列表、唯一约束、级联删除
+  - Zotero 解析：8 种类型、字段映射、creators、集合递归、独立笔记识别
 - 由于运行环境常为 headless，GUI 交互测试不可行；核心逻辑应通过 Rust 单元测试验证。
 
 ## 常见任务

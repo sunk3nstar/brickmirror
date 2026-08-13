@@ -15,6 +15,7 @@ This tool is mostly vibecoded and the repository owner offers no warranty.
 - 文献间关系管理（引用/被引等双向关系）
 - 多字段搜索与筛选
 - 按年份、标题、更新时间排序
+- BibTeX / Zotero 导入
 - BibTeX / RIS 导出
 - 浅色 / 深色主题
 - 快捷键支持（Ctrl+K 搜索、Ctrl+N 新建）
@@ -57,7 +58,8 @@ cargo tauri build
 │   │   │   ├── paper.rs       # 文献 CRUD
 │   │   │   ├── relation.rs    # 文献关系命令
 │   │   │   ├── search.rs      # 搜索命令
-│   │   │   └── tag.rs         # 标签 CRUD
+│   │   │   ├── tag.rs         # 标签 CRUD
+│   │   │   └── zotero.rs      # Zotero 导入命令
 │   │   ├── db/                # 数据库连接、迁移、表操作
 │   │   │   ├── mod.rs         # 连接池初始化
 │   │   │   ├── migrations.rs  # 版本化迁移
@@ -71,14 +73,17 @@ cargo tauri build
 │   │   │   └── ris.rs
 │   │   ├── import/            # 导入格式解析
 │   │   │   ├── bibtex.rs
-│   │   │   └── mod.rs
+│   │   │   ├── mod.rs
+│   │   │   └── zotero.rs
 │   │   └── models/            # Serde 数据模型
 │   │       ├── mod.rs
 │   │       ├── paper.rs
 │   │       ├── query.rs
 │   │       ├── relation.rs
-│   │       └── tag.rs
+│   │       ├── tag.rs
+│   │       └── zotero.rs
 │   ├── Cargo.toml
+│   ├── capabilities/default.json   # 前端插件权限（dialog 等）
 │   └── tauri.conf.json
 ├── web/                       # 前端
 │   ├── index.html             # 主页面与布局（内含 <!-- Section: ... --> 分区标记）
@@ -102,6 +107,7 @@ cargo tauri build
 │           ├── tag-manager.ts
 │           ├── export-panel.ts
 │           ├── import-panel.ts
+│           ├── zotero-import.ts
 │           └── toasts.ts
 └── README.md
 ```

@@ -30,6 +30,9 @@ pub fn run() {
             commands::export::export_papers,
             commands::import::import_bibtex,
             commands::import::load_example_bibtex,
+            commands::zotero::zotero_list_collections,
+            commands::zotero::zotero_preview_import,
+            commands::zotero::zotero_import,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
