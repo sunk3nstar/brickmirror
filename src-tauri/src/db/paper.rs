@@ -122,7 +122,8 @@ pub fn list(conn: &Connection, query: &PaperQuery) -> Result<Vec<Paper>> {
         format!("WHERE {}", where_clauses.join(" AND "))
     };
 
-    let limit = if query.limit > 0 { query.limit } else { 1000 };
+    // limit <= 0 时传 -1：SQLite 的 LIMIT -1 表示无上限（返回全部行）
+    let limit = if query.limit > 0 { query.limit } else { -1 };
     let offset = query.offset.max(0);
 
     let order_col = match query.sort_by.as_str() {
@@ -503,5 +504,40 @@ mod tests {
             .filter_map(|p| p.year)
             .collect();
         assert_eq!(years, vec![2022, 2021, 2020]);
+    }
+
+    #[test]
+    fn test_list_zero_limit_returns_all() {
+        let conn = test_conn();
+        create(&conn, &create_paper("A", Some(2020))).unwrap();
+        create(&conn, &create_paper("B", Some(2021))).unwrap();
+        create(&conn, &create_paper("C", Some(2022))).unwrap();
+
+        // limit: 0 表示无上限，应返回全部而非被旧行为（0 -> 1000 兜底）影响
+        let query = PaperQuery {
+            limit: 0,
+            offset: 0,
+            ..Default::default()
+        };
+        let papers = list(&conn, &query).unwrap();
+        assert_eq!(papers.len(), 3);
+
+        // 负 limit 同样表示无上限
+        let query = PaperQuery {
+            limit: -1,
+            offset: 0,
+            ..Default::default()
+        };
+        let papers = list(&conn, &query).unwrap();
+        assert_eq!(papers.len(), 3);
+
+        // 显式正 limit 仍生效
+        let query = PaperQuery {
+            limit: 2,
+            offset: 0,
+            ..Default::default()
+        };
+        let papers = list(&conn, &query).unwrap();
+        assert_eq!(papers.len(), 2);
     }
 }

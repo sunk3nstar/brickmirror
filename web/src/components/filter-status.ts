@@ -23,7 +23,7 @@ Alpine.data("filterStatus", function (): AlpineData<FilterStatusState> {
 
     async loadCounts() {
       try {
-        const papers = await api.getPapers({ limit: 10000, offset: 0 });
+        const papers = await api.getPapers({ limit: 0, offset: 0 }); // limit 0 = 无上限，统计全部文献
         this.counts = {
           total: papers.length,
           unread: papers.filter((p) => p.read_status === 0).length,

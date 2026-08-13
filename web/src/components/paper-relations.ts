@@ -38,7 +38,7 @@ Alpine.data("paperRelations", function (): AlpineData<PaperRelationsState> {
 
     async loadAllPapers() {
       try {
-        this.allPapers = await api.getPapers({ limit: 10000, offset: 0 });
+        this.allPapers = await api.getPapers({ limit: 0, offset: 0 }); // limit 0 = 无上限，目标文献下拉需全部
       } catch (e) {
         toast("加载文献列表失败：" + e, "error");
       }

@@ -49,7 +49,7 @@ Alpine.store(
         read_status: this.readStatus ?? undefined,
         sort_by: this.sortBy,
         sort_order: this.sortOrder,
-        limit: 200,
+        limit: 0, // 0 = 无上限，后端 LIMIT -1 返回全部
         offset: 0,
       };
     },

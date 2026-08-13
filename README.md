@@ -50,11 +50,34 @@ cargo tauri build
 ├── src-tauri/                 # Rust 后端
 │   ├── src/
 │   │   ├── main.rs
-│   │   ├── lib.rs
-│   │   ├── commands/          # Tauri 命令
-│   │   ├── db/                # 数据库与迁移
-│   │   ├── models/            # 数据模型
-│   │   └── export/            # BibTeX / RIS 导出
+│   │   ├── lib.rs             # Tauri 启动、插件、命令注册
+│   │   ├── commands/          # Tauri invoke 命令
+│   │   │   ├── export.rs      # 导出命令（BibTeX/RIS）
+│   │   │   ├── import.rs      # 导入命令（BibTeX）
+│   │   │   ├── paper.rs       # 文献 CRUD
+│   │   │   ├── relation.rs    # 文献关系命令
+│   │   │   ├── search.rs      # 搜索命令
+│   │   │   └── tag.rs         # 标签 CRUD
+│   │   ├── db/                # 数据库连接、迁移、表操作
+│   │   │   ├── mod.rs         # 连接池初始化
+│   │   │   ├── migrations.rs  # 版本化迁移
+│   │   │   ├── paper.rs       # papers 表查询
+│   │   │   ├── paper_tag.rs   # 关联表
+│   │   │   ├── relation.rs    # paper_relations 表查询
+│   │   │   └── tag.rs         # tags 表查询
+│   │   ├── export/            # 导出格式渲染
+│   │   │   ├── bibtex.rs
+│   │   │   ├── mod.rs
+│   │   │   └── ris.rs
+│   │   ├── import/            # 导入格式解析
+│   │   │   ├── bibtex.rs
+│   │   │   └── mod.rs
+│   │   └── models/            # Serde 数据模型
+│   │       ├── mod.rs
+│   │       ├── paper.rs
+│   │       ├── query.rs
+│   │       ├── relation.rs
+│   │       └── tag.rs
 │   ├── Cargo.toml
 │   └── tauri.conf.json
 ├── web/                       # 前端
