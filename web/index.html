@@ -334,9 +334,9 @@
                                                 x-text="`(${paper.year})`"
                                             ></span>
                                             <span
-                                                x-show="paper.journal"
+                                                x-show="paper.container_title"
                                                 class="ml-2 text-gray-400"
-                                                x-text="paper.journal"
+                                                x-text="paper.container_title"
                                             ></span>
                                         </p>
                                         <div
@@ -509,6 +509,18 @@
                                             class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                                         />
                                     </div>
+                                    <div class="md:col-span-2">
+                                        <label
+                                            class="block text-sm font-medium mb-1"
+                                            >编者（用分号分隔）</label
+                                        >
+                                        <input
+                                            x-model="form.editors"
+                                            type="text"
+                                            placeholder="Zhang, San; Li, Si"
+                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        />
+                                    </div>
                                     <div>
                                         <label
                                             class="block text-sm font-medium mb-1"
@@ -523,11 +535,31 @@
                                     <div>
                                         <label
                                             class="block text-sm font-medium mb-1"
-                                            >期刊 / 会议</label
+                                            >文献类型</label
+                                        >
+                                        <select
+                                            x-model="form.item_type"
+                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        >
+                                            <option value="journalArticle">期刊论文</option>
+                                            <option value="conferencePaper">会议论文</option>
+                                            <option value="book">专著</option>
+                                            <option value="bookSection">书籍章节</option>
+                                            <option value="thesis">学位论文</option>
+                                            <option value="preprint">预印本</option>
+                                            <option value="report">报告</option>
+                                            <option value="webpage">网页</option>
+                                        </select>
+                                    </div>
+                                    <div class="md:col-span-2">
+                                        <label
+                                            class="block text-sm font-medium mb-1"
+                                            >出处</label
                                         >
                                         <input
-                                            x-model="form.journal"
+                                            x-model="form.container_title"
                                             type="text"
+                                            placeholder="期刊 / 会议论文集 / 书名 / 网站名"
                                             class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                                         />
                                     </div>
@@ -604,6 +636,39 @@
                                         >
                                         <input
                                             x-model="form.publisher"
+                                            type="text"
+                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label
+                                            class="block text-sm font-medium mb-1"
+                                            >出版地</label
+                                        >
+                                        <input
+                                            x-model="form.place"
+                                            type="text"
+                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label
+                                            class="block text-sm font-medium mb-1"
+                                            >版本</label
+                                        >
+                                        <input
+                                            x-model="form.edition"
+                                            type="text"
+                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label
+                                            class="block text-sm font-medium mb-1"
+                                            >机构</label
+                                        >
+                                        <input
+                                            x-model="form.institution"
                                             type="text"
                                             class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                                         />

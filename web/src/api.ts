@@ -11,8 +11,10 @@ export interface Paper {
   id: number;
   title: string;
   authors: string | null;
+  editors: string | null;
   year: number | null;
-  journal: string | null;
+  item_type: string;
+  container_title: string | null;
   volume: string | null;
   issue: string | null;
   pages: string | null;
@@ -21,6 +23,9 @@ export interface Paper {
   url: string | null;
   abstract_text: string | null;
   publisher: string | null;
+  place: string | null;
+  edition: string | null;
+  institution: string | null;
   read_status: number;
   notes: string | null;
   created_at: string;
@@ -65,8 +70,10 @@ export interface RelationView {
 export interface PaperFormData {
   title: string;
   authors: string;
+  editors: string;
   year: string;
-  journal: string;
+  item_type: string;
+  container_title: string;
   volume: string;
   issue: string;
   pages: string;
@@ -75,6 +82,9 @@ export interface PaperFormData {
   url: string;
   abstract_text: string;
   publisher: string;
+  place: string;
+  edition: string;
+  institution: string;
   read_status: string;
   notes: string;
   tag_ids: number[];
@@ -161,8 +171,10 @@ export const api = {
 interface NormalizedPaperPayload {
   title?: string;
   authors?: string;
+  editors?: string;
   year?: number;
-  journal?: string;
+  item_type?: string;
+  container_title?: string;
   volume?: string;
   issue?: string;
   pages?: string;
@@ -171,6 +183,9 @@ interface NormalizedPaperPayload {
   url?: string;
   abstract_text?: string;
   publisher?: string;
+  place?: string;
+  edition?: string;
+  institution?: string;
   read_status?: number;
   notes?: string;
   tag_ids?: number[];
@@ -183,7 +198,9 @@ function normalizePaper(form: Partial<PaperFormData>): NormalizedPaperPayload {
   const payload: NormalizedPaperPayload = {
     title: form.title,
     authors: form.authors,
-    journal: form.journal,
+    editors: form.editors,
+    item_type: form.item_type,
+    container_title: form.container_title,
     volume: form.volume,
     issue: form.issue,
     pages: form.pages,
@@ -192,6 +209,9 @@ function normalizePaper(form: Partial<PaperFormData>): NormalizedPaperPayload {
     url: form.url,
     abstract_text: form.abstract_text,
     publisher: form.publisher,
+    place: form.place,
+    edition: form.edition,
+    institution: form.institution,
     notes: form.notes,
     tag_ids: form.tag_ids,
   };

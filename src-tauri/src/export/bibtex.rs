@@ -32,12 +32,21 @@ fn paper_to_entry(paper: &Paper) -> Entry {
         set_normal_field(&mut fields, "author", &bibtex_authors);
     }
 
+    if let Some(editors) = &paper.editors {
+        let bibtex_editors = editors.replace("; ", " and ").replace(';', " and ");
+        set_normal_field(&mut fields, "editor", &bibtex_editors);
+    }
+
     if let Some(year) = paper.year {
         set_normal_field(&mut fields, "year", &year.to_string());
     }
 
-    if let Some(journal) = &paper.journal {
-        set_normal_field(&mut fields, "journal", journal);
+    if let Some(container_title) = &paper.container_title {
+        let field = match paper.item_type.as_str() {
+            "bookSection" | "conferencePaper" => "booktitle",
+            _ => "journal",
+        };
+        set_normal_field(&mut fields, field, container_title);
     }
 
     if let Some(volume) = &paper.volume {
@@ -73,6 +82,18 @@ fn paper_to_entry(paper: &Paper) -> Entry {
         set_normal_field(&mut fields, "publisher", publisher);
     }
 
+    if let Some(place) = &paper.place {
+        set_normal_field(&mut fields, "address", place);
+    }
+
+    if let Some(edition) = &paper.edition {
+        set_normal_field(&mut fields, "edition", edition);
+    }
+
+    if let Some(institution) = &paper.institution {
+        set_normal_field(&mut fields, "institution", institution);
+    }
+
     if let Some(abstract_text) = &paper.abstract_text {
         set_verbatim_field(&mut fields, "abstract", abstract_text);
     }
@@ -89,14 +110,16 @@ fn paper_to_entry(paper: &Paper) -> Entry {
 }
 
 fn determine_entry_type(paper: &Paper) -> EntryType {
-    if paper.journal.is_some() {
-        EntryType::Article
-    } else if paper.isbn.is_some() {
-        EntryType::Book
-    } else if paper.url.is_some() {
-        EntryType::Online
-    } else {
-        EntryType::Misc
+    match paper.item_type.as_str() {
+        "journalArticle" => EntryType::Article,
+        "book" => EntryType::Book,
+        "bookSection" => EntryType::InBook,
+        "conferencePaper" => EntryType::InProceedings,
+        "thesis" => EntryType::PhdThesis,
+        "report" => EntryType::TechReport,
+        "webpage" => EntryType::Online,
+        "preprint" => EntryType::Unpublished,
+        _ => EntryType::Misc,
     }
 }
 
@@ -146,8 +169,10 @@ mod tests {
             id: 1,
             title: "Brain-inspired computing".to_string(),
             authors: Some("Li, Guoqi; Deng, Lei".to_string()),
+            editors: None,
             year: Some(2024),
-            journal: Some("Proceedings of the IEEE".to_string()),
+            item_type: "journalArticle".to_string(),
+            container_title: Some("Proceedings of the IEEE".to_string()),
             volume: Some("112".to_string()),
             issue: Some("6".to_string()),
             pages: Some("639-659".to_string()),
@@ -156,6 +181,9 @@ mod tests {
             url: None,
             abstract_text: None,
             publisher: None,
+            place: None,
+            edition: None,
+            institution: None,
             read_status: 0,
             notes: None,
             created_at: String::new(),
@@ -178,8 +206,10 @@ mod tests {
             id: 3,
             title: "Round Trip Test".to_string(),
             authors: Some("Smith, John; Doe, Jane".to_string()),
+            editors: None,
             year: Some(2023),
-            journal: Some("Test Journal".to_string()),
+            item_type: "journalArticle".to_string(),
+            container_title: Some("Test Journal".to_string()),
             volume: Some("10".to_string()),
             issue: Some("2".to_string()),
             pages: Some("100-120".to_string()),
@@ -188,6 +218,9 @@ mod tests {
             url: None,
             abstract_text: Some("A test abstract.".to_string()),
             publisher: None,
+            place: None,
+            edition: None,
+            institution: None,
             read_status: 0,
             notes: None,
             created_at: String::new(),
@@ -199,14 +232,23 @@ mod tests {
         let imported = crate::import::bibtex::parse_bibtex(&exported).unwrap();
         assert_eq!(imported.len(), 1);
         assert_eq!(imported[0].title, "Round Trip Test");
-        assert_eq!(imported[0].authors.as_deref().unwrap(), "Smith John; Doe Jane");
+        assert_eq!(
+            imported[0].authors.as_deref().unwrap(),
+            "Smith John; Doe Jane"
+        );
         assert_eq!(imported[0].year, Some(2023));
-        assert_eq!(imported[0].journal.as_deref().unwrap(), "Test Journal");
+        assert_eq!(
+            imported[0].container_title.as_deref().unwrap(),
+            "Test Journal"
+        );
         assert_eq!(imported[0].volume.as_deref().unwrap(), "10");
         assert_eq!(imported[0].issue.as_deref().unwrap(), "2");
         assert_eq!(imported[0].pages.as_deref().unwrap(), "100–120");
         assert_eq!(imported[0].doi.as_deref().unwrap(), "10.1000/test");
-        assert_eq!(imported[0].abstract_text.as_deref().unwrap(), "A test abstract.");
+        assert_eq!(
+            imported[0].abstract_text.as_deref().unwrap(),
+            "A test abstract."
+        );
     }
 
     #[test]
@@ -215,8 +257,10 @@ mod tests {
             id: 2,
             title: "Principles of Neural Science".to_string(),
             authors: Some("Kandel, Eric R.".to_string()),
+            editors: Some("Smith, John".to_string()),
             year: Some(2021),
-            journal: None,
+            item_type: "book".to_string(),
+            container_title: None,
             volume: None,
             issue: None,
             pages: None,
@@ -225,6 +269,9 @@ mod tests {
             url: None,
             abstract_text: None,
             publisher: Some("McGraw-Hill".to_string()),
+            place: None,
+            edition: None,
+            institution: None,
             read_status: 0,
             notes: None,
             created_at: String::new(),
@@ -236,5 +283,6 @@ mod tests {
         assert!(output.contains("@book{"));
         assert!(output.contains("isbn = {{978-1260461149}}"));
         assert!(output.contains("publisher = {McGraw-Hill}"));
+        assert!(output.contains("editor = {Smith, John}"));
     }
 }

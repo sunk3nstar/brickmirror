@@ -31,9 +31,8 @@ pub fn get_by_id(conn: &Connection, id: i64) -> Result<Tag> {
 }
 
 pub fn list_all(conn: &Connection) -> Result<Vec<Tag>> {
-    let mut stmt = conn.prepare(
-        "SELECT id, name, color, created_at FROM tags ORDER BY name ASC",
-    )?;
+    let mut stmt =
+        conn.prepare("SELECT id, name, color, created_at FROM tags ORDER BY name ASC")?;
 
     let tags = stmt
         .query_map([], |row| {
@@ -112,8 +111,10 @@ mod tests {
         CreatePaper {
             title: title.to_string(),
             authors: None,
+            editors: None,
             year: None,
-            journal: None,
+            item_type: None,
+            container_title: None,
             volume: None,
             issue: None,
             pages: None,
@@ -122,6 +123,9 @@ mod tests {
             url: None,
             abstract_text: None,
             publisher: None,
+            place: None,
+            edition: None,
+            institution: None,
             read_status: Some(0),
             notes: None,
             tag_ids,

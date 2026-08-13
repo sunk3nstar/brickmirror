@@ -8,19 +8,22 @@ use super::{now_rfc3339, tag};
 pub fn create(conn: &Connection, payload: &CreatePaper) -> Result<Paper> {
     let now = now_rfc3339();
     let read_status = payload.read_status.unwrap_or(0);
+    let item_type = payload.item_type.as_deref().unwrap_or("journalArticle");
 
     conn.execute(
         r#"
         INSERT INTO papers (
-            title, authors, year, journal, volume, issue, pages, doi, isbn, url,
-            abstract, publisher, read_status, notes, created_at, updated_at
-        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
+            title, authors, editors, year, item_type, container_title, volume, issue, pages, doi, isbn, url,
+            abstract, publisher, place, edition, institution, read_status, notes, created_at, updated_at
+        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21)
         "#,
         params![
             payload.title.trim(),
             payload.authors.as_deref(),
+            payload.editors.as_deref(),
             payload.year,
-            payload.journal.as_deref(),
+            item_type,
+            payload.container_title.as_deref(),
             payload.volume.as_deref(),
             payload.issue.as_deref(),
             payload.pages.as_deref(),
@@ -29,6 +32,9 @@ pub fn create(conn: &Connection, payload: &CreatePaper) -> Result<Paper> {
             payload.url.as_deref(),
             payload.abstract_text.as_deref(),
             payload.publisher.as_deref(),
+            payload.place.as_deref(),
+            payload.edition.as_deref(),
+            payload.institution.as_deref(),
             read_status,
             payload.notes.as_deref(),
             &now,
@@ -46,27 +52,32 @@ pub fn create(conn: &Connection, payload: &CreatePaper) -> Result<Paper> {
 
 pub fn get_by_id(conn: &Connection, id: i64) -> Result<Paper> {
     let paper = conn.query_row(
-        "SELECT id, title, authors, year, journal, volume, issue, pages, doi, isbn, url, abstract, publisher, read_status, notes, created_at, updated_at FROM papers WHERE id = ?1",
+        "SELECT id, title, authors, editors, year, item_type, container_title, volume, issue, pages, doi, isbn, url, abstract, publisher, place, edition, institution, read_status, notes, created_at, updated_at FROM papers WHERE id = ?1",
         [id],
         |row| {
             Ok(Paper {
                 id: row.get(0)?,
                 title: row.get(1)?,
                 authors: row.get(2)?,
-                year: row.get(3)?,
-                journal: row.get(4)?,
-                volume: row.get(5)?,
-                issue: row.get(6)?,
-                pages: row.get(7)?,
-                doi: row.get(8)?,
-                isbn: row.get(9)?,
-                url: row.get(10)?,
-                abstract_text: row.get(11)?,
-                publisher: row.get(12)?,
-                read_status: row.get(13)?,
-                notes: row.get(14)?,
-                created_at: row.get(15)?,
-                updated_at: row.get(16)?,
+                editors: row.get(3)?,
+                year: row.get(4)?,
+                item_type: row.get(5)?,
+                container_title: row.get(6)?,
+                volume: row.get(7)?,
+                issue: row.get(8)?,
+                pages: row.get(9)?,
+                doi: row.get(10)?,
+                isbn: row.get(11)?,
+                url: row.get(12)?,
+                abstract_text: row.get(13)?,
+                publisher: row.get(14)?,
+                place: row.get(15)?,
+                edition: row.get(16)?,
+                institution: row.get(17)?,
+                read_status: row.get(18)?,
+                notes: row.get(19)?,
+                created_at: row.get(20)?,
+                updated_at: row.get(21)?,
                 tags: vec![],
             })
         },
@@ -83,7 +94,7 @@ pub fn list(conn: &Connection, query: &PaperQuery) -> Result<Vec<Paper>> {
         if !keyword.trim().is_empty() {
             let pattern = format!("%{}%", keyword.trim());
             where_clauses.push(
-                "(title LIKE ? OR authors LIKE ? OR journal LIKE ? OR abstract LIKE ? OR doi LIKE ? OR publisher LIKE ?)".to_string(),
+                "(title LIKE ? OR authors LIKE ? OR container_title LIKE ? OR abstract LIKE ? OR doi LIKE ? OR publisher LIKE ?)".to_string(),
             );
             for _ in 0..6 {
                 params.push(Box::new(pattern.clone()));
@@ -139,7 +150,7 @@ pub fn list(conn: &Connection, query: &PaperQuery) -> Result<Vec<Paper>> {
     };
 
     let sql = format!(
-        "SELECT id, title, authors, year, journal, volume, issue, pages, doi, isbn, url, abstract, publisher, read_status, notes, created_at, updated_at FROM papers {} ORDER BY {} {} LIMIT ? OFFSET ?",
+        "SELECT id, title, authors, editors, year, item_type, container_title, volume, issue, pages, doi, isbn, url, abstract, publisher, place, edition, institution, read_status, notes, created_at, updated_at FROM papers {} ORDER BY {} {} LIMIT ? OFFSET ?",
         where_sql, order_col, order_dir
     );
 
@@ -158,20 +169,25 @@ pub fn list(conn: &Connection, query: &PaperQuery) -> Result<Vec<Paper>> {
                 id: row.get(0)?,
                 title: row.get(1)?,
                 authors: row.get(2)?,
-                year: row.get(3)?,
-                journal: row.get(4)?,
-                volume: row.get(5)?,
-                issue: row.get(6)?,
-                pages: row.get(7)?,
-                doi: row.get(8)?,
-                isbn: row.get(9)?,
-                url: row.get(10)?,
-                abstract_text: row.get(11)?,
-                publisher: row.get(12)?,
-                read_status: row.get(13)?,
-                notes: row.get(14)?,
-                created_at: row.get(15)?,
-                updated_at: row.get(16)?,
+                editors: row.get(3)?,
+                year: row.get(4)?,
+                item_type: row.get(5)?,
+                container_title: row.get(6)?,
+                volume: row.get(7)?,
+                issue: row.get(8)?,
+                pages: row.get(9)?,
+                doi: row.get(10)?,
+                isbn: row.get(11)?,
+                url: row.get(12)?,
+                abstract_text: row.get(13)?,
+                publisher: row.get(14)?,
+                place: row.get(15)?,
+                edition: row.get(16)?,
+                institution: row.get(17)?,
+                read_status: row.get(18)?,
+                notes: row.get(19)?,
+                created_at: row.get(20)?,
+                updated_at: row.get(21)?,
                 tags: vec![],
             })
         })?
@@ -189,8 +205,16 @@ pub fn update(conn: &Connection, id: i64, payload: &UpdatePaper) -> Result<Paper
 
     let title = payload.title.as_ref().unwrap_or(&existing.title).clone();
     let authors = payload.authors.clone().or(existing.authors.clone());
+    let editors = payload.editors.clone().or(existing.editors.clone());
     let year = payload.year.or(existing.year);
-    let journal = payload.journal.clone().or(existing.journal.clone());
+    let item_type = payload
+        .item_type
+        .clone()
+        .unwrap_or(existing.item_type.clone());
+    let container_title = payload
+        .container_title
+        .clone()
+        .or(existing.container_title.clone());
     let volume = payload.volume.clone().or(existing.volume.clone());
     let issue = payload.issue.clone().or(existing.issue.clone());
     let pages = payload.pages.clone().or(existing.pages.clone());
@@ -202,6 +226,9 @@ pub fn update(conn: &Connection, id: i64, payload: &UpdatePaper) -> Result<Paper
         .clone()
         .or(existing.abstract_text.clone());
     let publisher = payload.publisher.clone().or(existing.publisher.clone());
+    let place = payload.place.clone().or(existing.place.clone());
+    let edition = payload.edition.clone().or(existing.edition.clone());
+    let institution = payload.institution.clone().or(existing.institution.clone());
     let read_status = payload.read_status.unwrap_or(existing.read_status);
     let notes = payload.notes.clone().or(existing.notes.clone());
 
@@ -210,16 +237,19 @@ pub fn update(conn: &Connection, id: i64, payload: &UpdatePaper) -> Result<Paper
     conn.execute(
         r#"
         UPDATE papers SET
-            title = ?1, authors = ?2, year = ?3, journal = ?4, volume = ?5, issue = ?6, pages = ?7,
-            doi = ?8, isbn = ?9, url = ?10, abstract = ?11, publisher = ?12,
-            read_status = ?13, notes = ?14, updated_at = ?15
-        WHERE id = ?16
+            title = ?1, authors = ?2, editors = ?3, year = ?4, item_type = ?5, container_title = ?6,
+            volume = ?7, issue = ?8, pages = ?9, doi = ?10, isbn = ?11, url = ?12,
+            abstract = ?13, publisher = ?14, place = ?15, edition = ?16, institution = ?17,
+            read_status = ?18, notes = ?19, updated_at = ?20
+        WHERE id = ?21
         "#,
         params![
             title.trim(),
             authors.as_deref(),
+            editors.as_deref(),
             year,
-            journal.as_deref(),
+            item_type,
+            container_title.as_deref(),
             volume.as_deref(),
             issue.as_deref(),
             pages.as_deref(),
@@ -228,6 +258,9 @@ pub fn update(conn: &Connection, id: i64, payload: &UpdatePaper) -> Result<Paper
             url.as_deref(),
             abstract_text.as_deref(),
             publisher.as_deref(),
+            place.as_deref(),
+            edition.as_deref(),
+            institution.as_deref(),
             read_status,
             notes.as_deref(),
             now,
@@ -271,8 +304,10 @@ mod tests {
         CreatePaper {
             title: title.to_string(),
             authors: Some("Test Author".to_string()),
+            editors: None,
             year,
-            journal: Some("Test Journal".to_string()),
+            item_type: None,
+            container_title: Some("Test Journal".to_string()),
             volume: None,
             issue: None,
             pages: None,
@@ -281,6 +316,9 @@ mod tests {
             url: None,
             abstract_text: None,
             publisher: None,
+            place: None,
+            edition: None,
+            institution: None,
             read_status: Some(0),
             notes: None,
             tag_ids: vec![],
@@ -313,6 +351,33 @@ mod tests {
         let fetched = get_by_id(&conn, paper.id).unwrap();
         assert_eq!(fetched.id, paper.id);
         assert_eq!(fetched.title, "Rust in Action");
+    }
+
+    #[test]
+    fn test_create_with_type_fields() {
+        let conn = test_conn();
+        let mut payload = create_paper("Typed Paper", Some(2023));
+        payload.item_type = Some("book".to_string());
+        payload.editors = Some("Editor One; Editor Two".to_string());
+        payload.container_title = Some("Edited Volume".to_string());
+        payload.place = Some("Beijing".to_string());
+        payload.edition = Some("2nd".to_string());
+        payload.institution = Some("Test University".to_string());
+        let paper = create(&conn, &payload).unwrap();
+
+        assert_eq!(paper.item_type, "book");
+        assert_eq!(paper.editors.as_deref(), Some("Editor One; Editor Two"));
+        assert_eq!(paper.container_title.as_deref(), Some("Edited Volume"));
+        assert_eq!(paper.place.as_deref(), Some("Beijing"));
+        assert_eq!(paper.edition.as_deref(), Some("2nd"));
+        assert_eq!(paper.institution.as_deref(), Some("Test University"));
+    }
+
+    #[test]
+    fn test_default_item_type() {
+        let conn = test_conn();
+        let paper = create(&conn, &create_paper("Default Type", None)).unwrap();
+        assert_eq!(paper.item_type, "journalArticle");
     }
 
     #[test]

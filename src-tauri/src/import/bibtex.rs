@@ -3,7 +3,8 @@ use biblatex::{Bibliography, ChunksExt, PermissiveType, Person};
 use crate::models::paper::CreatePaper;
 
 pub fn parse_bibtex(input: &str) -> Result<Vec<CreatePaper>, String> {
-    let bibliography = Bibliography::parse(input).map_err(|e| format!("BibTeX parse error: {}", e))?;
+    let bibliography =
+        Bibliography::parse(input).map_err(|e| format!("BibTeX parse error: {}", e))?;
 
     let mut papers = Vec::new();
     for entry in bibliography.iter() {
@@ -23,20 +24,29 @@ fn convert_entry(entry: &biblatex::Entry) -> Result<CreatePaper, String> {
         .ok_or_else(|| format!("Entry '{}' missing title", entry.key))?;
 
     let authors = entry.author().ok().map(|people| format_authors(&people));
+    let editors = entry
+        .editors()
+        .ok()
+        .map(|groups| {
+            groups
+                .iter()
+                .map(|(people, _)| format_authors(people))
+                .collect::<Vec<_>>()
+                .join("; ")
+        })
+        .filter(|s| !s.is_empty());
 
     let year = extract_year(entry);
+    let item_type = entry_type_to_item_type(&entry.entry_type);
 
-    let journal = entry
+    let container_title = entry
         .journal()
         .or_else(|_| entry.book_title())
         .ok()
         .map(|c| c.format_verbatim().trim().to_string())
         .filter(|s| !s.is_empty());
 
-    let volume = entry
-        .get_as::<i64>("volume")
-        .ok()
-        .map(|v| v.to_string());
+    let volume = entry.get_as::<i64>("volume").ok().map(|v| v.to_string());
 
     let issue = entry
         .number()
@@ -99,11 +109,29 @@ fn convert_entry(entry: &biblatex::Entry) -> Result<CreatePaper, String> {
         .map(|c| c.format_verbatim().trim().to_string())
         .filter(|s| !s.is_empty());
 
+    let place = entry
+        .get("address")
+        .map(|c| c.format_verbatim().trim().to_string())
+        .filter(|s| !s.is_empty());
+
+    let edition = entry
+        .get("edition")
+        .map(|c| c.format_verbatim().trim().to_string())
+        .filter(|s| !s.is_empty());
+
+    let institution = entry
+        .get("school")
+        .or_else(|| entry.get("institution"))
+        .map(|c| c.format_verbatim().trim().to_string())
+        .filter(|s| !s.is_empty());
+
     Ok(CreatePaper {
         title,
         authors,
+        editors,
         year,
-        journal,
+        item_type: Some(item_type.to_string()),
+        container_title,
         volume,
         issue,
         pages,
@@ -112,10 +140,27 @@ fn convert_entry(entry: &biblatex::Entry) -> Result<CreatePaper, String> {
         url,
         abstract_text,
         publisher,
+        place,
+        edition,
+        institution,
         read_status: Some(0),
         notes,
         tag_ids: vec![],
     })
+}
+
+fn entry_type_to_item_type(entry_type: &biblatex::EntryType) -> &'static str {
+    match entry_type {
+        biblatex::EntryType::Article => "journalArticle",
+        biblatex::EntryType::Book => "book",
+        biblatex::EntryType::InBook | biblatex::EntryType::InCollection => "bookSection",
+        biblatex::EntryType::InProceedings => "conferencePaper",
+        biblatex::EntryType::PhdThesis | biblatex::EntryType::MastersThesis => "thesis",
+        biblatex::EntryType::TechReport | biblatex::EntryType::Report => "report",
+        biblatex::EntryType::Online => "webpage",
+        biblatex::EntryType::Unpublished => "preprint",
+        _ => "document",
+    }
 }
 
 fn format_authors(people: &[Person]) -> String {
@@ -161,8 +206,6 @@ fn extract_year(entry: &biblatex::Entry) -> Option<i32> {
     None
 }
 
-
-
 #[cfg(test)]
 mod tests {
     use rusqlite::Connection;
@@ -187,14 +230,39 @@ mod tests {
         let papers = parse_bibtex(input).unwrap();
         assert_eq!(papers.len(), 1);
         let paper = &papers[0];
-        assert_eq!(paper.title, "Brain-inspired computing: A systematic survey and future trends");
+        assert_eq!(
+            paper.title,
+            "Brain-inspired computing: A systematic survey and future trends"
+        );
         assert_eq!(paper.authors.as_deref().unwrap(), "Li Guoqi; Deng Lei");
         assert_eq!(paper.year, Some(2024));
-        assert_eq!(paper.journal.as_deref().unwrap(), "Proceedings of the IEEE");
+        assert_eq!(
+            paper.container_title.as_deref().unwrap(),
+            "Proceedings of the IEEE"
+        );
         assert_eq!(paper.volume.as_deref().unwrap(), "112");
         assert_eq!(paper.issue.as_deref().unwrap(), "6");
         assert_eq!(paper.pages.as_deref().unwrap(), "639–659");
         assert_eq!(paper.doi.as_deref().unwrap(), "10.1109/JPROC.2024.3423050");
+    }
+
+    #[test]
+    fn test_parse_with_editor_and_item_type() {
+        let input = r#"
+@book{Smith2020,
+  author={Smith, John},
+  editor={Doe, Jane and Roe, Richard},
+  title={Edited Book},
+  publisher={Test Press},
+  year={2020}
+}
+"#;
+        let papers = parse_bibtex(input).unwrap();
+        assert_eq!(papers.len(), 1);
+        let paper = &papers[0];
+        assert_eq!(paper.item_type.as_deref(), Some("book"));
+        assert_eq!(paper.editors.as_deref().unwrap(), "Doe Jane; Roe Richard");
+        assert_eq!(paper.publisher.as_deref(), Some("Test Press"));
     }
 
     #[test]

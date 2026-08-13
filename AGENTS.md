@@ -146,11 +146,12 @@ cd web && npm run build
 
 - Rust 单元测试放在对应模块的 `#[cfg(test)] mod tests` 中。
 - 已有测试覆盖：
-  - BibTeX 导入解析
+  - BibTeX 导入解析（含 editor/item_type 映射）
   - 使用示例文件导入并写入 SQLite
-  - BibTeX 导出（article/book）
+  - BibTeX 导出（article/book，含 editor 渲染）
   - 导出 → 导入往返验证
   - 文献/标签/关联表 CRUD（创建、读取、更新、删除、级联删除）
+  - 类型化字段（item_type/editors/container_title/place/edition/institution）读写与默认值
   - 列表查询：关键词、标签 any/all、阅读状态、排序、分页、无上限（limit <= 0 返回全部）
   - 文献关系：双向列表、唯一约束、级联删除
 - 由于运行环境常为 headless，GUI 交互测试不可行；核心逻辑应通过 Rust 单元测试验证。

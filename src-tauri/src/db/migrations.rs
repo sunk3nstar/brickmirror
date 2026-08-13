@@ -65,6 +65,17 @@ CREATE INDEX idx_paper_relations_source ON paper_relations(source_paper_id);
 CREATE INDEX idx_paper_relations_target ON paper_relations(target_paper_id);
 "#,
     ),
+    (
+        "0003_add_item_type_fields",
+        r#"
+ALTER TABLE papers RENAME COLUMN journal TO container_title;
+ALTER TABLE papers ADD COLUMN item_type TEXT NOT NULL DEFAULT 'document';
+ALTER TABLE papers ADD COLUMN editors TEXT;
+ALTER TABLE papers ADD COLUMN place TEXT;
+ALTER TABLE papers ADD COLUMN edition TEXT;
+ALTER TABLE papers ADD COLUMN institution TEXT;
+"#,
+    ),
 ];
 
 pub fn run(conn: &Connection) -> Result<()> {

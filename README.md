@@ -9,7 +9,7 @@ This tool is mostly vibecoded and the repository owner offers no warranty.
 
 ## 功能
 
-- 文献元数据管理：标题、作者、年份、期刊、卷期、页码、DOI、ISBN、URL、摘要、出版社等
+- 文献元数据管理：标题、作者、编者、年份、文献类型、出处（期刊/会议/书名/网站名）、卷期、页码、DOI、ISBN、URL、摘要、出版社、出版地、版本、机构等
 - 阅读状态（未读/在读/已读）
 - 标签分类
 - 文献间关系管理（引用/被引等双向关系）
