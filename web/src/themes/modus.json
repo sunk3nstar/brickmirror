@@ -12,7 +12,9 @@
     "accent-contrast": "#ffffff",
     "success": "#006800",
     "warning": "#6f5500",
-    "danger": "#a60000"
+    "danger": "#a60000",
+    "scrollbar": "#9f9f9f",
+    "scrollbar-hover": "#595959"
   },
   "dark": {
     "background": "#000000",
@@ -25,6 +27,8 @@
     "accent-contrast": "#000000",
     "success": "#44bc44",
     "warning": "#d0bc00",
-    "danger": "#ff5f59"
+    "danger": "#ff5f59",
+    "scrollbar": "#646464",
+    "scrollbar-hover": "#989898"
   }
 }

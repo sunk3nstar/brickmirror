@@ -35,7 +35,7 @@ index.html ── 使用语义工具类
 
 ## 3. Token 定义
 
-11 个语义 token（8 核心 + 3 状态色）：
+11 个语义 token（8 核心 + 3 状态色）+ 2 个 UI 辅助 token：
 
 | token | 语义 | 工具类示例 |
 |---|---|---|
@@ -50,6 +50,8 @@ index.html ── 使用语义工具类
 | `success` | 已读/成功（绿） | `bg-success` / `text-success` |
 | `warning` | 进行中/告警（琥珀） | `bg-warning` / `text-warning` |
 | `danger` | 删除/危险（红） | `bg-danger` / `text-danger` |
+| `scrollbar` | 滚动条滑块 | 直接引用 `var(--litman-scrollbar)` |
+| `scrollbar-hover` | 滚动条滑块悬停 | 直接引用 `var(--litman-scrollbar-hover)` |
 
 > 命名说明：JSON/token 键用 `text`（语义最直观），但 Tailwind 颜色名映射为 `foreground`，以避免 `text-text` 这种别扭工具类（即 `text` → `--color-foreground`）。
 
@@ -101,22 +103,28 @@ index.html ── 使用语义工具类
 | success | `#50a14f` | `#98c379` |
 | warning | `#986801` | `#d19a66` |
 | danger | `#e45649` | `#e06c75` |
+| scrollbar | `#cbd5e1` | `#475569` |
+| scrollbar-hover | `#94a3b8` | `#64748b` |
 
-### 5.2 `solarized` — Solarized
+### 5.2 `everforest` — Everforest
+
+> 采用 Medium 对比度变体；`accent-hover`、`scrollbar`、`scrollbar-hover` 为 UI 派生态，`accent-contrast` 按明暗分别取深/浅字色。
 
 | token | light | dark |
 |---|---|---|
-| background | `#fdf6e3` (base3) | `#002b36` (base03) |
-| surface | `#eee8d5` (base2) | `#073642` (base02) |
-| border | `#93a1a1` (base1) | `#586e75` (base01) |
-| text | `#657b83` (base00) | `#839496` (base0) |
-| muted | `#93a1a1` (base1) | `#586e75` (base01) |
-| accent | `#268bd2` (blue) | `#268bd2` (blue) |
-| accent-hover | `#1f7bb8` | `#5ba8e0` |
-| accent-contrast | `#fdf6e3` (base3) | `#002b36` (base03) |
-| success | `#859900` (green) | `#859900` (green) |
-| warning | `#b58900` (yellow) | `#b58900` (yellow) |
-| danger | `#dc322f` (red) | `#dc322f` (red) |
+| background | `#fdf6e3` (bg0) | `#2d353b` (bg0) |
+| surface | `#f4f0d9` (bg1) | `#343f44` (bg1) |
+| border | `#e6e2cc` (bg3) | `#475258` (bg3) |
+| text | `#5c6a72` (fg) | `#d3c6aa` (fg) |
+| muted | `#939f91` (grey1) | `#859289` (grey1) |
+| accent | `#3a94c5` (blue) | `#7fbbb3` (blue) |
+| accent-hover | `#2f82b0` (派) | `#92c8c1` (派) |
+| accent-contrast | `#ffffff` | `#2d353b` (bg0) |
+| success | `#8da101` (green) | `#a7c080` (green) |
+| warning | `#dfa000` (yellow) | `#dbbc7f` (yellow) |
+| danger | `#f85552` (red) | `#e67e80` (red) |
+| scrollbar | `#e0dcc7` (bg4) | `#475258` (bg3) |
+| scrollbar-hover | `#bdc3af` (bg5) | `#4f585e` (bg4) |
 
 ### 5.3 `modus` — Modus
 
@@ -133,6 +141,8 @@ index.html ── 使用语义工具类
 | success | `#006800` (green) | `#44bc44` (green) |
 | warning | `#6f5500` (yellow) | `#d0bc00` (yellow) |
 | danger | `#a60000` (red) | `#ff5f59` (red) |
+| scrollbar | `#9f9f9f` | `#646464` |
+| scrollbar-hover | `#595959` | `#989898` |
 
 > 三套均源自官方调色板；`surface`/`border`/`accent-hover`/`accent-contrast` 中标记为「派」的值是为 UI 推导的，可按需微调。
 
@@ -157,7 +167,7 @@ index.html ── 使用语义工具类
 
 ### 6.3 主题选择 UI
 
-侧边栏底部「外观」按钮 + popover：主题单选列表（One / Solarized / Modus）+ 明暗开关，二者合一。
+设置窗口「外观」选项卡：主题单选列表（One / Everforest / Modus）+ 明暗开关，二者合一。
 
 ## 7. 样式接入（style.css）
 

@@ -10,17 +10,18 @@ interface AppState {
   exportOpen: boolean;
   importOpen: boolean;
   zoteroOpen: boolean;
+  settingsOpen: boolean;
   editingId: number | null;
   allTags: Tag[];
   isDark: boolean;
   themeId: string;
-  themeOpen: boolean;
   themes: ThemeDef[];
   initApp(): void;
   loadTags(): Promise<void>;
   openCreate(): void;
   editPaper(id: number): void;
   closeModal(): void;
+  closeAllModals(): void;
   openTagManager(): void;
   closeTagManager(): void;
   openExport(): void;
@@ -29,6 +30,8 @@ interface AppState {
   closeImport(): void;
   openZotero(): void;
   closeZotero(): void;
+  openSettings(): void;
+  closeSettings(): void;
   focusSearch(): void;
   loadTheme(): void;
   toggleTheme(): void;
@@ -44,11 +47,11 @@ Alpine.data("app", function (): AlpineData<AppState> {
     exportOpen: false,
     importOpen: false,
     zoteroOpen: false,
+    settingsOpen: false,
     editingId: null,
     allTags: [] as Tag[],
     isDark: false,
     themeId: defaultThemeId,
-    themeOpen: false,
     themes,
 
     initApp() {
@@ -141,6 +144,17 @@ Alpine.data("app", function (): AlpineData<AppState> {
       this.editingId = null;
     },
 
+    // 全局 Esc：关闭所有模态（编辑 / 标签管理 / 导入导出 / 设置）
+    closeAllModals() {
+      this.modalOpen = false;
+      this.tagManagerOpen = false;
+      this.exportOpen = false;
+      this.importOpen = false;
+      this.zoteroOpen = false;
+      this.settingsOpen = false;
+      this.editingId = null;
+    },
+
     openTagManager() {
       this.tagManagerOpen = true;
     },
@@ -174,6 +188,14 @@ Alpine.data("app", function (): AlpineData<AppState> {
 
     closeZotero() {
       this.zoteroOpen = false;
+    },
+
+    openSettings() {
+      this.settingsOpen = true;
+    },
+
+    closeSettings() {
+      this.settingsOpen = false;
     },
 
     focusSearch() {

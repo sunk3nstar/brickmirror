@@ -11,6 +11,7 @@ import "./src/components/tag-manager";
 import "./src/components/export-panel";
 import "./src/components/import-panel";
 import "./src/components/zotero-import";
+import "./src/components/custom-select";
 import "./src/components/toasts";
 
 export { api } from "./src/api";

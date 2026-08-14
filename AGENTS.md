@@ -89,7 +89,7 @@ project_dog/
         ├── api.ts             # Tauri invoke 封装
         ├── themes/            # 内置主题（JSON + 注册表）
         │   ├── one.json       # One（默认）
-        │   ├── solarized.json # Solarized
+        │   ├── everforest.json # Everforest
         │   ├── modus.json     # Modus
         │   └── index.ts       # ThemeDef 类型 + themes 列表 + defaultThemeId
         ├── types/

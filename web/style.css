@@ -15,6 +15,18 @@
   --color-success: var(--litman-success);
   --color-warning: var(--litman-warning);
   --color-danger: var(--litman-danger);
+
+  /* Typography (M1): UI sans / title serif / data mono.
+     font-sans 覆盖 preflight 默认字体（全局生效）；
+     font-title / font-data 供标题与数据字段使用。 */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Noto Sans CJK SC", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "WenQuanYi Micro Hei", sans-serif;
+  --font-title: "Source Serif 4", "Charter", Georgia, "Times New Roman",
+    "Noto Serif CJK SC", "Songti SC", "SimSun", serif;
+  --font-data: ui-monospace, "SF Mono", "JetBrains Mono", Menlo,
+    Consolas, "Cascadia Mono", "DejaVu Sans Mono", "Cascadia Code",
+    "Noto Sans Mono CJK SC", monospace;
 }
 
 /* Default theme (One) — fallback before JS applies the selected theme */
@@ -30,6 +42,8 @@
   --litman-success: #50a14f;
   --litman-warning: #986801;
   --litman-danger: #e45649;
+  --litman-scrollbar: #cbd5e1;
+  --litman-scrollbar-hover: #94a3b8;
 }
 
 .dark {
@@ -44,9 +58,11 @@
   --litman-success: #98c379;
   --litman-warning: #d19a66;
   --litman-danger: #e06c75;
+  --litman-scrollbar: #475569;
+  --litman-scrollbar-hover: #64748b;
 }
 
-/* Custom scrollbar */
+/* Custom scrollbar (themed via --litman-scrollbar*) */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -57,34 +73,30 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--litman-scrollbar);
   border-radius: 4px;
 }
 
-.dark ::-webkit-scrollbar-thumb {
-  background: #475569;
-}
-
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--litman-scrollbar-hover);
 }
 
-.dark ::-webkit-scrollbar-thumb:hover {
-  background: #64748b;
-}
-
-/* Focus styles */
-input:focus,
-select:focus,
-textarea:focus {
-  outline: none;
-}
-
-/* Smooth transitions */
-* {
-  transition-property: background-color, border-color, color, fill, stroke;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 150ms;
+/* Keyboard focus visibility (M1):
+   - Text inputs / selects / textareas get their focus ring from Tailwind's
+     focus:ring-* utilities in the markup (which also remove the native
+     outline), so they are excluded here.
+   - All other interactive elements (buttons, links, checkbox/radio, color
+     pickers) get a themed accent outline on keyboard focus only. */
+:where(
+    button,
+    a,
+    [tabindex],
+    input[type="checkbox"],
+    input[type="radio"],
+    input[type="color"]
+  ):focus-visible {
+  outline: 2px solid var(--litman-accent);
+  outline-offset: 2px;
 }
 
 /* Remove default button styles */
@@ -94,17 +106,4 @@ button {
 
 button:disabled {
   cursor: not-allowed;
-}
-
-/* Native <select> fields: opt out of native widget styling so the theme
-   colors (bg-surface / text-foreground) actually apply to the closed field.
-   The open dropdown list of options is still OS-rendered and cannot be themed. */
-select {
-  appearance: none;
-  -webkit-appearance: none;
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236b7280' stroke-width='1.5'%3e%3cpath stroke-linecap='round' stroke-linejoin='round' d='M19.5 8.25l-7.5 7.5-7.5-7.5'/%3e%3c/svg%3e");
-  background-repeat: no-repeat;
-  background-position: right 0.75rem center;
-  background-size: 1em;
-  padding-right: 2.25rem !important;
 }

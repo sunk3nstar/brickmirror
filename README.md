@@ -17,7 +17,7 @@ This tool is mostly vibecoded and the repository owner offers no warranty.
 - 按年份、标题、更新时间排序
 - BibTeX / Zotero 导入
 - BibTeX / RIS 导出
-- 多主题（One / Solarized / Modus，各含浅色/深色模式）
+- 多主题（One / Everforest / Modus，各含浅色/深色模式）
 - 快捷键支持（Ctrl+K 搜索、Ctrl+N 新建）
 
 ## 技术栈

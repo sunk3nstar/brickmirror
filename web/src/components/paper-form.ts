@@ -14,7 +14,10 @@ interface PaperFormState {
   reset(): void;
   fill(paper: Paper, editingId: number | null): void;
   toggleTag(id: number): void;
+  selectAllTags(): void;
+  clearTags(): void;
   save(): Promise<void>;
+  filledFields: number;
 }
 
 Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
@@ -137,6 +140,39 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
       this.form.tag_ids = [...ids];
     },
 
+    selectAllTags() {
+      this.form.tag_ids = this.allTags.map((t: Tag) => t.id);
+    },
+
+    clearTags() {
+      this.form.tag_ids = [];
+    },
+
+    // 元数据区已填字段数（折叠标题提示）。item_type 恒有默认值，不计入。
+    get filledFields(): number {
+      const keys = [
+        "title",
+        "authors",
+        "editors",
+        "year",
+        "container_title",
+        "volume",
+        "issue",
+        "pages",
+        "doi",
+        "isbn",
+        "url",
+        "publisher",
+        "place",
+        "edition",
+        "institution",
+      ];
+      return keys.filter((k) => {
+        const v = (this.form as Record<string, unknown>)[k];
+        return v !== "" && v != null;
+      }).length;
+    },
+
     async save() {
       if (!this.form.title.trim()) {
         toast("请输入标题", "error");
@@ -147,11 +183,10 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
       try {
         if (this.editingId) {
           await api.updatePaper(this.editingId, this.form);
-          toast("已更新");
         } else {
           await api.createPaper(this.form);
-          toast("已创建");
         }
+        toast("已保存");
         window.dispatchEvent(new CustomEvent("litman:paper-saved"));
       } catch (e) {
         toast("保存失败：" + e, "error");

@@ -1,5 +1,5 @@
 import one from "./one.json";
-import solarized from "./solarized.json";
+import everforest from "./everforest.json";
 import modus from "./modus.json";
 
 export interface ThemeDef {
@@ -9,6 +9,6 @@ export interface ThemeDef {
   dark: Record<string, string>;
 }
 
-export const themes: ThemeDef[] = [one, solarized, modus] as ThemeDef[];
+export const themes: ThemeDef[] = [one, everforest, modus] as ThemeDef[];
 
 export const defaultThemeId = "one";

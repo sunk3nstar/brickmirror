@@ -37,7 +37,7 @@ Alpine.data("importPanel", function (): AlpineData<ImportPanelState> {
         window.dispatchEvent(new CustomEvent("litman:refresh-list"));
         this.content = "";
       } catch (e) {
-        toast("导入失败：" + e, "error");
+        toast("导入失败，请检查 BibTeX 内容：" + e, "error");
       } finally {
         this.importing = false;
       }
