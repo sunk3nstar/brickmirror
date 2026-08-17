@@ -22,6 +22,7 @@ pub fn run() {
             commands::relation::create_relation,
             commands::relation::delete_relation,
             commands::relation::list_relations,
+            commands::relation::list_all_relations,
             commands::tag::list_tags,
             commands::tag::create_tag,
             commands::tag::update_tag,

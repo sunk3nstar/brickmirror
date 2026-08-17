@@ -57,6 +57,7 @@ export interface PaperRelation {
   target_paper_id: number;
   relation_type: string;
   display_name: string | null;
+  is_directed: boolean;
   created_at: string;
   source_title: string;
   target_title: string;
@@ -228,7 +229,8 @@ export const api = {
     sourcePaperId: number,
     targetPaperId: number,
     relationType: string,
-    displayName?: string
+    displayName?: string,
+    isDirected?: boolean
   ): Promise<PaperRelation> {
     return invoke("create_relation", {
       payload: {
@@ -236,8 +238,13 @@ export const api = {
         target_paper_id: targetPaperId,
         relation_type: relationType,
         display_name: displayName || null,
+        is_directed: isDirected ?? null,
       },
     });
+  },
+
+  async listAllRelations(): Promise<PaperRelation[]> {
+    return invoke("list_all_relations");
   },
 
   async deleteRelation(id: number): Promise<void> {

@@ -9,6 +9,7 @@ interface PaperRelationsState {
   targetId: string;
   relationType: "cites" | "custom";
   customName: string;
+  isDirected: boolean;
   loading: boolean;
   init(): void;
   loadAllPapers(): Promise<void>;
@@ -26,6 +27,7 @@ Alpine.data("paperRelations", function (): AlpineData<PaperRelationsState> {
     targetId: "",
     relationType: "cites" as "cites" | "custom",
     customName: "",
+    isDirected: false,
     loading: false,
 
     init() {
@@ -75,12 +77,14 @@ Alpine.data("paperRelations", function (): AlpineData<PaperRelationsState> {
 
       const type = this.relationType;
       const displayName = type === "custom" ? this.customName.trim() || "自定义" : undefined;
+      const isDirected = type === "custom" ? this.isDirected : undefined;
 
       try {
-        await api.createRelation(this.paperId, targetId, type, displayName);
+        await api.createRelation(this.paperId, targetId, type, displayName, isDirected);
         toast("关系已添加");
         this.targetId = "";
         this.customName = "";
+        this.isDirected = false;
         if (this.paperId) {
           await this.load(this.paperId);
         }
@@ -109,6 +113,9 @@ Alpine.data("paperRelations", function (): AlpineData<PaperRelationsState> {
         return direction === "outgoing" ? "引用" : "被引用";
       }
       const name = relation.display_name?.trim() || "相关";
+      if (!relation.is_directed) {
+        return name;
+      }
       return direction === "outgoing" ? name : `被${name}`;
     },
   });

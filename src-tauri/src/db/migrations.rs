@@ -76,6 +76,13 @@ ALTER TABLE papers ADD COLUMN edition TEXT;
 ALTER TABLE papers ADD COLUMN institution TEXT;
 "#,
     ),
+    (
+        "0004_relation_directed",
+        r#"
+ALTER TABLE paper_relations ADD COLUMN is_directed INTEGER NOT NULL DEFAULT 0;
+UPDATE paper_relations SET is_directed = 1 WHERE relation_type = 'cites';
+"#,
+    ),
 ];
 
 pub fn run(conn: &Connection) -> Result<()> {

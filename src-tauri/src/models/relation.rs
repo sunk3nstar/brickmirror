@@ -7,6 +7,7 @@ pub struct PaperRelation {
     pub target_paper_id: i64,
     pub relation_type: String,
     pub display_name: Option<String>,
+    pub is_directed: bool,
     pub created_at: String,
     pub source_title: String,
     pub target_title: String,
@@ -18,6 +19,7 @@ pub struct CreateRelation {
     pub target_paper_id: i64,
     pub relation_type: String,
     pub display_name: Option<String>,
+    pub is_directed: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Default)]

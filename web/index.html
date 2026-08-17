@@ -1664,6 +1664,17 @@
                                                 placeholder="例如：启发"
                                                 class="text-sm rounded-lg border border-border bg-surface px-3 py-2 focus:outline-none focus:ring-2 focus:ring-accent"
                                             />
+                                            <label
+                                                x-show="relationType === 'custom'"
+                                                class="flex items-center gap-2 text-sm text-foreground"
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    x-model="isDirected"
+                                                    class="rounded border-border text-accent focus:ring-accent"
+                                                />
+                                                有向关系
+                                            </label>
                                             <button
                                                 type="button"
                                                 @click="createRelation"
