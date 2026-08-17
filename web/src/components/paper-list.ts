@@ -1,30 +1,43 @@
 import Alpine from "alpinejs";
-import { api } from "../api";
-import { asAlpine, listStore, toast } from "../stores/list-store";
+import { asAlpine, listStore } from "../stores/list-store";
 
 interface PaperListState {
-  editPaper(id: number): void;
-  deletePaper(id: number): Promise<void>;
+  clickTimer: ReturnType<typeof setTimeout> | null;
+  onCardClick(id: number): void;
+  onCardDblClick(id: number): void;
   clearFilters(): void;
   statusDotClass(status: number): string;
   statusBarClass(status: number): string;
 }
 
+// 单击/双击区分：浏览器双击会先触发两次 click，用 250ms 延迟区分
+const CLICK_DELAY = 250;
+
 Alpine.data("paperList", function (): AlpineData<PaperListState> {
   return asAlpine({
-    editPaper(id: number) {
-      window.dispatchEvent(new CustomEvent("litman:edit-paper", { detail: id }));
+    clickTimer: null as ReturnType<typeof setTimeout> | null,
+
+    onCardClick(id: number) {
+      if (this.clickTimer !== null) {
+        // 双击的第二次 click：取消待执行的单击选中
+        clearTimeout(this.clickTimer);
+        this.clickTimer = null;
+        return;
+      }
+      this.clickTimer = setTimeout(() => {
+        this.clickTimer = null;
+        window.dispatchEvent(
+          new CustomEvent("litman:select-paper", { detail: id })
+        );
+      }, CLICK_DELAY);
     },
 
-    async deletePaper(id: number) {
-      if (!confirm("确定要删除这篇文献吗？此操作不可恢复。")) return;
-      try {
-        await api.deletePaper(id);
-        toast("已删除");
-        await listStore().refresh();
-      } catch (e) {
-        toast("删除失败：" + e, "error");
+    onCardDblClick(id: number) {
+      if (this.clickTimer !== null) {
+        clearTimeout(this.clickTimer);
+        this.clickTimer = null;
       }
+      window.dispatchEvent(new CustomEvent("litman:edit-paper", { detail: id }));
     },
 
     // 空状态“清除筛选条件”：重置后由 $watch 自动刷新列表

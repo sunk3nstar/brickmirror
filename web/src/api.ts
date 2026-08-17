@@ -153,6 +153,11 @@ export const api = {
     return invoke("update_paper", { id, payload: normalizePaper(paper) });
   },
 
+  // 仅更新笔记：绕过 normalizePaper，避免 read_status 等字段被默认值覆盖
+  async updateNotes(id: number, notes: string): Promise<Paper> {
+    return invoke("update_paper", { id, payload: { notes } });
+  },
+
   async deletePaper(id: number): Promise<void> {
     return invoke("delete_paper", { id });
   },

@@ -17,6 +17,7 @@ interface PaperFormState {
   selectAllTags(): void;
   clearTags(): void;
   save(): Promise<void>;
+  remove(): Promise<void>;
   filledFields: number;
 }
 
@@ -192,6 +193,21 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
         toast("保存失败：" + e, "error");
       } finally {
         this.saving = false;
+      }
+    },
+
+    // 编辑弹窗内的删除入口（原卡片 hover 删除按钮已移除）
+    async remove() {
+      if (!this.editingId) return;
+      if (!confirm("确定要删除这篇文献吗？此操作不可恢复。")) return;
+      try {
+        await api.deletePaper(this.editingId);
+        toast("已删除");
+        window.dispatchEvent(
+          new CustomEvent("litman:paper-deleted", { detail: this.editingId })
+        );
+      } catch (e) {
+        toast("删除失败：" + e, "error");
       }
     },
   });

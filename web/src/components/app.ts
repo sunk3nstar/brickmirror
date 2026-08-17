@@ -12,6 +12,13 @@ interface AppState {
   zoteroOpen: boolean;
   settingsOpen: boolean;
   editingId: number | null;
+  selectedPaperId: number | null;
+  sidebarLeftOpen: boolean;
+  sidebarRightOpen: boolean;
+  sidebarRightWidth: number;
+  rightResizing: boolean;
+  noteEditing: boolean;
+  noteDirty: boolean;
   allTags: Tag[];
   isDark: boolean;
   themeId: string;
@@ -33,6 +40,12 @@ interface AppState {
   openSettings(): void;
   closeSettings(): void;
   focusSearch(): void;
+  selectPaper(id: number): void;
+  toggleSidebarLeft(): void;
+  toggleSidebarRight(): void;
+  startRightResize(e: PointerEvent): void;
+  handleEscape(): void;
+  handleSaveShortcut(): void;
   loadTheme(): void;
   toggleTheme(): void;
   setTheme(id: string): void;
@@ -49,6 +62,13 @@ Alpine.data("app", function (): AlpineData<AppState> {
     zoteroOpen: false,
     settingsOpen: false,
     editingId: null,
+    selectedPaperId: null as number | null,
+    sidebarLeftOpen: true,
+    sidebarRightOpen: true,
+    sidebarRightWidth: 320,
+    rightResizing: false,
+    noteEditing: false,
+    noteDirty: false,
     allTags: [] as Tag[],
     isDark: false,
     themeId: defaultThemeId,
@@ -57,6 +77,17 @@ Alpine.data("app", function (): AlpineData<AppState> {
     initApp() {
       this.loadTheme();
       this.loadTags();
+      this.sidebarLeftOpen =
+        localStorage.getItem("litman-sidebar-left") !== "false";
+      this.sidebarRightOpen =
+        localStorage.getItem("litman-sidebar-right") !== "false";
+      const savedRightWidth = parseInt(
+        localStorage.getItem("litman-sidebar-right-width") ?? "",
+        10
+      );
+      if (!Number.isNaN(savedRightWidth) && savedRightWidth >= 100) {
+        this.sidebarRightWidth = savedRightWidth;
+      }
 
       this.$watch(() => listStore().keyword, () => listStore().load());
       this.$watch(() => listStore().sortBy, () => listStore().load());
@@ -88,12 +119,46 @@ Alpine.data("app", function (): AlpineData<AppState> {
       );
       window.addEventListener("litman:paper-saved", () => {
         this.closeModal();
-        listStore().refresh();
+        // 刷新后同步右栏笔记面板头部（标题/作者/年份/摘要可能已变更）；
+        // 笔记编辑态下不打扰，避免销毁未保存的编辑器
+        void listStore()
+          .refresh()
+          .then(() => {
+            if (this.selectedPaperId && !this.noteEditing) {
+              window.dispatchEvent(
+                new CustomEvent("litman:paper-selected", {
+                  detail: this.selectedPaperId,
+                })
+              );
+            }
+          });
       });
       window.addEventListener("litman:refresh-list", () =>
         listStore().refresh()
       );
       window.addEventListener("litman:load-tags", () => this.loadTags());
+      window.addEventListener("litman:select-paper", (e: Event) => {
+        this.selectPaper((e as CustomEvent).detail as number);
+      });
+      window.addEventListener("litman:note-edit-state", (e: Event) => {
+        const detail = (e as CustomEvent).detail as {
+          editing: boolean;
+          dirty: boolean;
+        };
+        this.noteEditing = detail.editing;
+        this.noteDirty = detail.dirty;
+      });
+      window.addEventListener("litman:paper-deleted", (e: Event) => {
+        const id = (e as CustomEvent).detail as number;
+        this.closeModal();
+        if (this.selectedPaperId === id) {
+          this.selectedPaperId = null;
+          window.dispatchEvent(
+            new CustomEvent("litman:paper-selected", { detail: null })
+          );
+        }
+        listStore().refresh();
+      });
     },
 
     async loadTags() {
@@ -200,6 +265,95 @@ Alpine.data("app", function (): AlpineData<AppState> {
 
     focusSearch() {
       (this.$refs.searchInput as HTMLInputElement | undefined)?.focus();
+    },
+
+    // 单击选中：笔记编辑态且有未保存修改时先确认
+    selectPaper(id: number) {
+      if (
+        this.noteEditing &&
+        this.noteDirty &&
+        !confirm("放弃未保存的笔记？")
+      ) {
+        return;
+      }
+      this.selectedPaperId = id;
+      window.dispatchEvent(
+        new CustomEvent("litman:paper-selected", { detail: id })
+      );
+    },
+
+    toggleSidebarLeft() {
+      this.sidebarLeftOpen = !this.sidebarLeftOpen;
+      localStorage.setItem(
+        "litman-sidebar-left",
+        String(this.sidebarLeftOpen)
+      );
+    },
+
+    toggleSidebarRight() {
+      if (this.sidebarRightOpen && this.noteEditing) {
+        // 折叠右栏 = 离开编辑态；有 dirty 时统一确认
+        if (this.noteDirty && !confirm("放弃未保存的笔记？")) return;
+        window.dispatchEvent(new CustomEvent("litman:note-exit-edit"));
+      }
+      this.sidebarRightOpen = !this.sidebarRightOpen;
+      localStorage.setItem(
+        "litman-sidebar-right",
+        String(this.sidebarRightOpen)
+      );
+    },
+
+    // 右栏拖拽调宽：下限 = 文献区的 1/3 宽（即右栏 ≥ 可用宽度的 1/4），
+    // 上限 = 文献区只剩垂直滚动条
+    startRightResize(e: PointerEvent) {
+      if (!this.sidebarRightOpen) return;
+      const handle = e.currentTarget as HTMLElement;
+      const row = handle.closest("aside")?.parentElement;
+      if (!row) return;
+      const rect = row.getBoundingClientRect();
+      const leftW = this.sidebarLeftOpen ? 256 : 0; // 左栏 w-64
+      const available = rect.width - leftW;
+      const LIST_MIN = 14; // 文献区只保留垂直滚动条
+      const clamp = (w: number) =>
+        Math.round(Math.min(Math.max(w, available / 4), available - LIST_MIN));
+      this.rightResizing = true;
+      document.body.style.userSelect = "none";
+      document.body.style.cursor = "col-resize";
+      handle.setPointerCapture(e.pointerId);
+      const onMove = (ev: PointerEvent) => {
+        this.sidebarRightWidth = clamp(rect.right - ev.clientX);
+      };
+      handle.addEventListener("pointermove", onMove);
+      handle.addEventListener(
+        "pointerup",
+        () => {
+          handle.removeEventListener("pointermove", onMove);
+          this.rightResizing = false;
+          document.body.style.userSelect = "";
+          document.body.style.cursor = "";
+          localStorage.setItem(
+            "litman-sidebar-right-width",
+            String(this.sidebarRightWidth)
+          );
+        },
+        { once: true }
+      );
+    },
+
+    // 全局 Esc：笔记编辑态优先取消编辑，否则关闭所有模态
+    handleEscape() {
+      if (this.noteEditing) {
+        window.dispatchEvent(new CustomEvent("litman:cancel-note"));
+        return;
+      }
+      this.closeAllModals();
+    },
+
+    // Ctrl+S：仅在笔记编辑态下保存笔记
+    handleSaveShortcut() {
+      if (this.noteEditing) {
+        window.dispatchEvent(new CustomEvent("litman:save-note"));
+      }
     },
 
     loadTheme() {
