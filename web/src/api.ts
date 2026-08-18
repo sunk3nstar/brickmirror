@@ -250,6 +250,13 @@ export const api = {
   async deleteRelation(id: number): Promise<void> {
     return invoke("delete_relation", { id });
   },
+
+  async getWindowControlsHint(): Promise<"tiling" | "stacking"> {
+    const result = (await invoke("get_window_controls_hint")) as {
+      hint: "tiling" | "stacking";
+    };
+    return result.hint;
+  },
 };
 
 interface NormalizedPaperPayload {

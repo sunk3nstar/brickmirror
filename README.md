@@ -20,6 +20,7 @@ This tool is mostly vibecoded and the repository owner offers no warranty.
 - 多主题（One / Everforest / Modus，各含浅色/深色模式）
 - 快捷键支持（Ctrl+K 搜索、Ctrl+N 新建）
 - 知识图谱视图：基于文献关系生成力导向图，支持缩放/平移/拖拽、有向/无向边、按阅读状态着色
+- 自定义标题栏：平铺式 WM（niri/sway 等）隐藏窗口控制按钮，堆叠式环境显示完整最小化/最大化/关闭按钮
 
 ## 技术栈
 

@@ -1,4 +1,5 @@
 import Alpine from "alpinejs";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { api, Tag } from "../api";
 import { asAlpine, listStore } from "../stores/list-store";
 import { defaultThemeId, themes } from "../themes";
@@ -20,6 +21,8 @@ interface AppState {
   noteEditing: boolean;
   noteDirty: boolean;
   mainView: "list" | "graph";
+  windowControlsHint: "tiling" | "stacking";
+  isMaximized: boolean;
   allTags: Tag[];
   isDark: boolean;
   themeId: string;
@@ -48,6 +51,9 @@ interface AppState {
   startRightResize(e: PointerEvent): void;
   handleEscape(): void;
   handleSaveShortcut(): void;
+  minimizeWindow(): Promise<void>;
+  toggleMaximizeWindow(): Promise<void>;
+  closeWindow(): Promise<void>;
   loadTheme(): void;
   toggleTheme(): void;
   setTheme(id: string): void;
@@ -72,14 +78,24 @@ Alpine.data("app", function (): AlpineData<AppState> {
     noteEditing: false,
     noteDirty: false,
     mainView: "list" as "list" | "graph",
+    windowControlsHint: "stacking" as "tiling" | "stacking",
+    isMaximized: false,
     allTags: [] as Tag[],
     isDark: false,
     themeId: defaultThemeId,
     themes,
 
-    initApp() {
+    async initApp() {
       this.loadTheme();
       this.loadTags();
+      try {
+        this.windowControlsHint = await api.getWindowControlsHint();
+        this.isMaximized = await getCurrentWindow().isMaximized();
+      } catch {
+        // 在浏览器环境或非 Tauri 运行时静默回退
+        this.windowControlsHint = "stacking";
+        this.isMaximized = false;
+      }
       this.sidebarLeftOpen =
         localStorage.getItem("litman-sidebar-left") !== "false";
       this.sidebarRightOpen =
@@ -424,6 +440,31 @@ Alpine.data("app", function (): AlpineData<AppState> {
       }
       root.classList.toggle("dark", this.isDark);
       root.dataset.theme = theme.id;
+    },
+
+    async minimizeWindow() {
+      try {
+        await getCurrentWindow().minimize();
+      } catch {
+        // ignore
+      }
+    },
+
+    async toggleMaximizeWindow() {
+      try {
+        await getCurrentWindow().toggleMaximize();
+        this.isMaximized = await getCurrentWindow().isMaximized();
+      } catch {
+        // ignore
+      }
+    },
+
+    async closeWindow() {
+      try {
+        await getCurrentWindow().close();
+      } catch {
+        // ignore
+      }
     },
 
     toast(message, type = "info") {

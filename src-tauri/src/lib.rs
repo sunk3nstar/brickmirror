@@ -27,6 +27,7 @@ pub fn run() {
             commands::tag::create_tag,
             commands::tag::update_tag,
             commands::tag::delete_tag,
+            commands::window::get_window_controls_hint,
             commands::search::search_papers,
             commands::export::export_papers,
             commands::import::import_bibtex,

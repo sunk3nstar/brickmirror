@@ -8,7 +8,7 @@
     </head>
     <!-- Section: App Shell -->
     <body
-        class="bg-background text-foreground h-screen w-screen overflow-hidden"
+        class="bg-background text-foreground h-screen w-screen overflow-hidden flex flex-col"
         x-data="app()"
         x-init="initApp"
         @keydown.escape.window="handleEscape"
@@ -23,7 +23,103 @@
         @keydown.ctrl.s.window.prevent="handleSaveShortcut"
         @keydown.meta.s.window.prevent="handleSaveShortcut"
     >
-        <div class="flex flex-col h-full w-full">
+        <!-- Section: Custom Title Bar -->
+        <div
+            class="shrink-0 h-9 flex items-center justify-between bg-surface border-b border-border select-none"
+            data-tauri-drag-region
+        >
+            <div
+                class="flex items-center gap-2 px-3 h-full"
+                data-tauri-drag-region
+            >
+                <span
+                    class="inline-flex h-5 w-5 items-center justify-center rounded-md bg-accent text-accent-contrast text-xs font-bold"
+                    >L</span
+                >
+                <span class="text-sm font-semibold text-foreground">LitMan</span>
+            </div>
+            <div
+                class="flex items-center h-full"
+                x-show="windowControlsHint === 'stacking'"
+            >
+                <button
+                    type="button"
+                    @click="minimizeWindow"
+                    class="h-9 w-9 flex items-center justify-center text-muted hover:text-foreground hover:bg-muted/10 transition-colors"
+                    title="最小化"
+                >
+                    <svg
+                        class="h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            d="M20 12H4"
+                        />
+                    </svg>
+                </button>
+                <button
+                    type="button"
+                    @click="toggleMaximizeWindow"
+                    class="h-9 w-9 flex items-center justify-center text-muted hover:text-foreground hover:bg-muted/10 transition-colors"
+                    :title="isMaximized ? '还原' : '最大化'"
+                >
+                    <svg
+                        x-show="!isMaximized"
+                        class="h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            d="M4 4h16v16H4z"
+                        />
+                    </svg>
+                    <svg
+                        x-show="isMaximized"
+                        class="h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            d="M4 8h16v12H4z M4 4h16v4"
+                        />
+                    </svg>
+                </button>
+                <button
+                    type="button"
+                    @click="closeWindow"
+                    class="h-9 w-9 flex items-center justify-center text-muted hover:text-white hover:bg-danger transition-colors"
+                    title="关闭"
+                >
+                    <svg
+                        class="h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            d="M6 18L18 6M6 6l12 12"
+                        />
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div class="flex flex-col flex-1 min-h-0 w-full">
         <div class="flex flex-1 min-h-0 w-full">
             <!-- Section: Sidebar -->
             <aside
