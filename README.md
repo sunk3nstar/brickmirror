@@ -19,6 +19,7 @@ This tool is mostly vibecoded and the repository owner offers no warranty.
 - BibTeX / RIS 导出
 - 多主题（One / Everforest / Modus，各含浅色/深色模式）
 - 快捷键支持（Ctrl+K 搜索、Ctrl+N 新建）
+- 知识图谱视图：基于文献关系生成力导向图，支持缩放/平移/拖拽、有向/无向边、按阅读状态着色
 
 ## 技术栈
 
@@ -111,6 +112,9 @@ cargo tauri build
 │           ├── export-panel.ts
 │           ├── import-panel.ts
 │           ├── zotero-import.ts
+│           ├── note-panel.ts       # 右栏笔记（预览/编辑）
+│           ├── graph-view.ts       # 知识图谱可视化（d3 + SVG）
+│           ├── status-bar.ts       # 底栏状态栏
 │           └── toasts.ts
 └── README.md
 ```

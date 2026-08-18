@@ -12,6 +12,7 @@ import "./src/components/export-panel";
 import "./src/components/import-panel";
 import "./src/components/zotero-import";
 import "./src/components/note-panel";
+import "./src/components/graph-view";
 import "./src/components/status-bar";
 import "./src/components/custom-select";
 import "./src/components/toasts";

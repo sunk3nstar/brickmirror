@@ -19,6 +19,7 @@ interface AppState {
   rightResizing: boolean;
   noteEditing: boolean;
   noteDirty: boolean;
+  mainView: "list" | "graph";
   allTags: Tag[];
   isDark: boolean;
   themeId: string;
@@ -41,6 +42,7 @@ interface AppState {
   closeSettings(): void;
   focusSearch(): void;
   selectPaper(id: number): void;
+  toggleMainView(): void;
   toggleSidebarLeft(): void;
   toggleSidebarRight(): void;
   startRightResize(e: PointerEvent): void;
@@ -69,6 +71,7 @@ Alpine.data("app", function (): AlpineData<AppState> {
     rightResizing: false,
     noteEditing: false,
     noteDirty: false,
+    mainView: "list" as "list" | "graph",
     allTags: [] as Tag[],
     isDark: false,
     themeId: defaultThemeId,
@@ -139,6 +142,11 @@ Alpine.data("app", function (): AlpineData<AppState> {
       window.addEventListener("litman:load-tags", () => this.loadTags());
       window.addEventListener("litman:select-paper", (e: Event) => {
         this.selectPaper((e as CustomEvent).detail as number);
+      });
+      // 图谱节点双击：打开元数据编辑弹窗（与列表视图的双击行为统一，不切视图）
+      window.addEventListener("litman:graph-open-paper", (e: Event) => {
+        const id = (e as CustomEvent).detail as number;
+        this.editPaper(id);
       });
       window.addEventListener("litman:note-edit-state", (e: Event) => {
         const detail = (e as CustomEvent).detail as {
@@ -280,6 +288,15 @@ Alpine.data("app", function (): AlpineData<AppState> {
       window.dispatchEvent(
         new CustomEvent("litman:paper-selected", { detail: id })
       );
+    },
+
+    toggleMainView() {
+      if (this.noteEditing) {
+        // 切换主栏视图 = 离开笔记编辑态；有 dirty 时统一确认
+        if (this.noteDirty && !confirm("放弃未保存的笔记？")) return;
+        window.dispatchEvent(new CustomEvent("litman:note-exit-edit"));
+      }
+      this.mainView = this.mainView === "list" ? "graph" : "list";
     },
 
     toggleSidebarLeft() {

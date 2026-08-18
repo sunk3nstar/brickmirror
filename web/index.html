@@ -225,7 +225,8 @@
                     </div>
 
                     <div class="flex items-center gap-2">
-                        <div class="flex items-center gap-1.5">
+                        <!-- 图谱模式下排序无意义，隐藏排序字段与升降序 -->
+                        <div class="flex items-center gap-1.5" x-show="mainView === 'list'">
                             <div
                                 x-data="customSelect({ options: [
                                     { value: 'updated_at', label: '最近更新' },
@@ -317,6 +318,44 @@
                             </button>
                         </div>
                         <button
+                            @click="toggleMainView"
+                            :title="mainView === 'list' ? '切换到图谱视图' : '切换到列表视图'"
+                            :class="mainView === 'graph' ? 'text-accent border-accent bg-accent/10' : 'text-muted hover:text-accent'"
+                            class="h-9 w-9 shrink-0 flex items-center justify-center rounded-lg border border-border bg-surface transition-colors"
+                        >
+                            <svg
+                                x-show="mainView === 'list'"
+                                class="h-4 w-4"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <circle cx="6" cy="6" r="2.25"></circle>
+                                <circle cx="18" cy="7.5" r="2.25"></circle>
+                                <circle cx="12" cy="18" r="2.25"></circle>
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M8.2 6.4l7.5 1M7 8.2l4 7.6M17 9.6l-3.9 6.4"
+                                ></path>
+                            </svg>
+                            <svg
+                                x-show="mainView === 'graph'"
+                                class="h-4 w-4"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"
+                                ></path>
+                            </svg>
+                        </button>
+                        <button
                             @click="openCreate"
                             class="px-4 py-2 bg-accent hover:bg-accent-hover text-accent-contrast text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
                         >
@@ -339,7 +378,11 @@
                 </header>
 
                 <!-- Main: Paper List -->
-                <div class="flex-1 overflow-y-auto p-6" x-data="paperList()">
+                <div
+                    class="flex-1 overflow-y-auto p-6"
+                    x-data="paperList()"
+                    x-show="mainView === 'list'"
+                >
                     <div
                         x-show="$store.list.loading"
                         class="flex items-center justify-center h-32 text-muted"
@@ -527,6 +570,43 @@
                                 </div>
                             </div>
                         </template>
+                    </div>
+                </div>
+                <!-- Main: Graph View（与列表共存于 DOM，x-show 切换；SVG 由组件自绘） -->
+                <div
+                    x-show="mainView === 'graph'"
+                    x-data="graphView()"
+                    x-init="init"
+                    class="flex-1 min-h-0 relative overflow-hidden"
+                >
+                    <div x-ref="graphHost" class="absolute inset-0"></div>
+                    <!-- 空态：无文献时引导 -->
+                    <div
+                        x-show="$store.list.papers.length === 0"
+                        class="absolute inset-0 flex flex-col items-center justify-center text-muted text-center pointer-events-none"
+                    >
+                        <svg
+                            class="h-12 w-12 mb-3 text-muted/60"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <circle cx="6" cy="6" r="2.25"></circle>
+                            <circle cx="18" cy="7.5" r="2.25"></circle>
+                            <circle cx="12" cy="18" r="2.25"></circle>
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="1.5"
+                                d="M8.2 6.4l7.5 1M7 8.2l4 7.6M17 9.6l-3.9 6.4"
+                            ></path>
+                        </svg>
+                        <p class="text-sm font-medium text-foreground">
+                            暂无可显示的文献
+                        </p>
+                        <p class="text-xs mt-1">
+                            新建或导入文献后，在这里查看知识图谱
+                        </p>
                     </div>
                 </div>
             </main>

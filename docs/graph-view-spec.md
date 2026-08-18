@@ -1,7 +1,7 @@
 # LitMan — 知识图谱可视化规格
 
 > 生成时间：2026-08-17。基于「在文献关系之上建立类似 Obsidian Graph View 的可视化知识图谱」grill 访谈后的最终规格。
-> 状态：**M1/M2 实现中，M3 待测后实现**。
+> 状态：**M1–M3 已实现并通过 GUI 手动测试，待文档补全与最终提交**。
 
 ## 1. 目标
 
@@ -97,7 +97,7 @@ UPDATE paper_relations SET is_directed = 1 WHERE relation_type = 'cites';
 
 - `mainView: "list" | "graph"`
 - `toggleMainView()`：切换视图时若处于笔记编辑态，按统一 dirty 确认逻辑处理。
-- 双击节点 = 切回列表视图并选中该文献。
+- 双击节点 = 打开元数据编辑弹窗（与列表视图双击行为统一，不切视图）。
 
 ### 5.3 渲染技术
 
@@ -122,7 +122,7 @@ UPDATE paper_relations SET is_directed = 1 WHERE relation_type = 'cites';
 - 缩放/平移：鼠标滚轮缩放，拖拽画布平移。
 - 节点 hover：高亮相邻节点与边，其余节点/边淡出（或降低透明度）。
 - 节点单击：选中该文献（设置 `selectedPaperId`，同步右栏笔记预览）。
-- 节点双击：切回列表视图并选中该文献。
+- 节点双击：打开元数据编辑弹窗（与列表视图统一）。
 - 节点拖拽：临时钉住节点位置（力导向仍作用于其他节点），不持久化。
 - 侧栏折叠/右栏拖拽改变主栏宽度时，SVG 自动重居中 / 缩放适应。
 
@@ -144,7 +144,7 @@ UPDATE paper_relations SET is_directed = 1 WHERE relation_type = 'cites';
 | `web/src/api.ts` | 类型更新；`createRelation` 加 `isDirected`；新增 `listAllRelations` |
 | `web/src/components/paper-relations.ts` | `custom` 类型方向复选框；标签渲染按 `is_directed` 分支 |
 | `web/index.html` | 编辑弹窗关系区增加方向复选框（custom 类型） |
-| `web/src/components/app.ts` | `mainView` 状态、视图切换、节点双击切回列表 |
+| `web/src/components/app.ts` | `mainView` 状态、视图切换、节点双击打开编辑弹窗 |
 | `web/src/components/graph-view.ts`（新） | 图谱组件（M3） |
 | `web/main.ts` | 注册 `graph-view.ts`（M3） |
 | `web/package.json` | 新增 `d3-force` / `d3-zoom` / `d3-drag`（M3） |
@@ -172,7 +172,7 @@ UPDATE paper_relations SET is_directed = 1 WHERE relation_type = 'cites';
 - [ ] 有向边带箭头，`cites` 边默认有向，`custom` 无向边无箭头
 - [ ] 节点颜色与卡片左缘边注颜色语义一致
 - [ ] 单击节点右栏显示该文献笔记
-- [ ] 双击节点切回列表并选中该文献
+- [ ] 双击节点打开元数据编辑弹窗（不切视图）
 - [ ] 缩放、平移、拖拽节点可用
 - [ ] 搜索/筛选变化后图谱同步更新
 - [ ] 侧栏折叠 / 右栏拖拽后图谱自适应
