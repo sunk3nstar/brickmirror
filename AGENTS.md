@@ -4,11 +4,40 @@
 
 ## 项目定位
 
-BrickMirror 是一个桌面端文献管理工具，基于 Tauri 2 构建：
+BrickMirror 是一个桌面端文献管理工具，基于 Tauri 2 构建，核心功能包括：
 
-- **Rust** 后端 + **SQLite** 持久化
+- **文献管理**：完整的元数据管理（22个字段），支持多种文献类型
+- **笔记系统**：为每篇文献创建 Markdown 笔记，支持实时预览和编辑
+- **知识图谱**：基于文献关系的可视化图谱，支持缩放、平移、拖拽
+- **导入导出**：BibTeX/Zotero 导入，BibTeX/RIS 导出
+- **多主题支持**：三套内置主题（One/Everforest/Modus），明暗模式切换
+
+技术架构：
+- **Rust** 后端 + **SQLite** 持久化（WAL模式）
 - **HTML + Tailwind CSS + Alpine.js + TypeScript** 前端
 - 使用 **Cargo** 驱动构建，Vite 仅负责前端资源
+
+## 笔记功能
+
+BrickMirror 的笔记系统是核心功能之一，为每篇文献提供独立的 Markdown 笔记空间：
+
+### 功能特点
+- **实时编辑**：基于 CodeMirror 6 的富文本编辑器，支持语法高亮、自动补全
+- **即时预览**：使用 markdown-it 渲染 Markdown，支持代码块、表格、列表等格式
+- **状态同步**：编辑状态实时同步到全局状态，支持未保存提醒
+- **快捷键支持**：`Ctrl+S` 保存笔记，`Esc` 取消编辑
+- **主题适配**：编辑器配色随主题自动切换，支持明暗模式
+
+### 技术实现
+- **编辑器实例管理**：CodeMirror 6 实例放在模块级变量，避免 Alpine.js 响应式代理破坏内部状态
+- **生命周期控制**：进入编辑态创建 EditorView，离开即 destroy
+- **事件通信**：通过 `brickmirror:note-edit-state` 等事件同步编辑状态
+- **Markdown 渲染**：使用 `html: false` 防止 XSS，prose 排版走主题 token
+
+### 相关组件
+- `note-panel.ts`：右栏笔记面板（预览/编辑）
+- `app.ts`：管理笔记编辑状态（`noteEditing`/`noteDirty`）
+- `list-store.ts`：全局状态中的笔记相关字段
 
 ## 技术栈与版本
 
@@ -157,10 +186,11 @@ cd web && npm run build
 - **主题系统**：界面颜色只用语义工具类（`bg-background`/`bg-surface`/`text-foreground`/`text-muted`/`border-border`/`bg-accent`/`text-accent`/`bg-success`/`bg-warning`/`bg-danger` 等），**禁止**在 `index.html` 里硬编码 `gray/blue/green/red/amber` 色值与 `dark:` 颜色变体。主题定义在 `web/src/themes/*.json`，运行时由 `app.ts` 的 `applyTheme()` 写入 `html` 的 `--brickmirror-*` CSS 变量；`localStorage` 键为 `brickmirror-theme`（主题 id）+ `brickmirror-theme-mode`（`light|dark`）。
 - 标签动态色（`:style` 里的 `tag.color`）与模态遮罩 `bg-black/50` 不随主题，保持不变。
 - 空数组初始化需显式标注类型，例如 `papers: [] as Paper[]`。
+- **笔记系统**：笔记面板位于右栏，分为预览模式和编辑模式。编辑模式使用 CodeMirror 6，实例必须放在模块级变量中，不得放入 Alpine 响应式数据。编辑状态通过 `brickmirror:note-edit-state` 事件同步到 `app.ts` 的 `noteEditing`/`noteDirty` 状态。保存笔记使用 `Ctrl+S` 快捷键，取消编辑使用 `Esc`。
 - **共享状态使用 `Alpine.store()`**：文献列表、加载状态、搜索/排序/标签/阅读状态等统一放在 `Alpine.store('list')`，各组件通过 `$store.list` 读取，通过 `listStore()` 辅助函数在 TypeScript 代码中访问。
 - **跨组件动作使用 `brickmirror:*` 窗口事件**：例如 `brickmirror:edit-paper`、`brickmirror:paper-saved`、`brickmirror:refresh-list`。不要依赖 `this.$root` 访问父组件数据。
 - **选中态、视图与边栏状态在 `app.ts`**：`selectedPaperId`（单击选中，卡片/图谱节点双击才打开编辑弹窗）、`mainView`（"list" / "graph"，顶栏切换）、`sidebarLeftOpen` / `sidebarRightOpen`（持久化到 `localStorage` 键 `brickmirror-sidebar-left` / `brickmirror-sidebar-right`）、`sidebarRightWidth`（右栏可拖拽调宽，`app.ts` 的 `startRightResize`，持久化键 `brickmirror-sidebar-right-width`；下限 = 文献区的 1/3 宽，上限 = 文献区仅剩滚动条）、`noteEditing` / `noteDirty`。笔记面板相关事件：`brickmirror:select-paper`（卡片/图谱节点单击→app）、`brickmirror:paper-selected`（app→右栏）、`brickmirror:note-edit-state`（右栏→app 同步 editing/dirty）、`brickmirror:note-exit-edit` / `brickmirror:cancel-note` / `brickmirror:save-note`（app→右栏）、`brickmirror:paper-deleted`（编辑弹窗删除→app）。快捷键：`Ctrl+B` 左栏、`Ctrl+J` 右栏、`Ctrl+S` 保存笔记、`Esc` 编辑态优先取消笔记编辑。
-- **CodeMirror 实例不得放入 Alpine 响应式数据**：`note-panel.ts` 用模块级变量管理 `EditorView` 生命周期（进入编辑态创建、离开即 `destroy`）。
+- **CodeMirror 实例管理**：`note-panel.ts` 用模块级变量管理 `EditorView` 生命周期（进入编辑态创建、离开即 `destroy`），避免 Alpine.js 响应式代理破坏编辑器内部状态。
 - **自定义标题栏**：`decorations: false` + HTML 自绘标题栏。`app.ts` 通过 `get_window_controls_hint` 命令读取 `XDG_CURRENT_DESKTOP` 判断平铺/堆叠式 WM；平铺 WM（niri/sway/i3/Hyprland 等）隐藏最小化/最大化/关闭按钮，堆叠式及 Windows/macOS 显示完整按钮。拖拽区用 `data-tauri-drag-region`，窗口控制走 `@tauri-apps/api/window` 的 `getCurrentWindow()`。
 - **标签变更需派发 `brickmirror:load-tags`**：创建/更新/删除标签（含导入创建新标签）后，除刷新列表外还应派发 `brickmirror:load-tags`，让左侧标签栏与编辑表单的标签选择器同步。
 - **图谱视图在 `app.ts` 的 `mainView` 状态**：列表/图谱切换按钮在顶栏，图谱模式隐藏排序控件、保留搜索；`brickmirror:select-paper`（节点单击→app→右栏笔记）、`brickmirror:graph-open-paper`（节点双击→app→打开编辑弹窗）。d3-force/zoom/drag 实例必须放模块级变量，退出图谱视图时 `stop()` 并清理监听器/ResizeObserver。
@@ -186,6 +216,7 @@ cd web && npm run build
   - 列表查询：关键词、标签 any/all、阅读状态、排序、分页、无上限（limit <= 0 返回全部）
   - 文献关系：双向列表、唯一约束、级联删除、方向标志 `is_directed`、`cites` 强制有向、全量边查询
   - Zotero 解析：8 种类型、字段映射、creators、集合递归、独立笔记识别
+  - 笔记功能：预览/编辑模式切换、快捷键保存、状态同步（通过 GUI 交互测试验证）
 - GUI 交互测试由于LLM能力限制较难执行，应当交给用户；若LLM具备图像读取功能，可运行程序并调用截图检验前端界面是否实现正确而不告知用户；核心逻辑应通过 Rust 单元测试验证。
 
 ## 常见任务

@@ -13,12 +13,13 @@ This tool is mostly vibecoded and the repository owner offers no warranty.
 - 阅读状态（未读/在读/已读）
 - 标签分类
 - 文献间关系管理（引用/被引等双向关系）
+- 笔记系统：为每篇文献创建 Markdown 笔记，支持 CodeMirror 6 实时编辑和 markdown-it 渲染预览
 - 多字段搜索与筛选
 - 按年份、标题、更新时间排序
 - BibTeX / Zotero 导入
 - BibTeX / RIS 导出
 - 多主题（One / Everforest / Modus，各含浅色/深色模式）
-- 快捷键支持（Ctrl+K 搜索、Ctrl+N 新建）
+- 快捷键支持（Ctrl+K 搜索、Ctrl+N 新建、Ctrl+S 保存笔记）
 - 知识图谱视图：基于文献关系生成力导向图，支持缩放/平移/拖拽、有向/无向边、按阅读状态着色
 - 自定义标题栏：平铺式 WM（niri/sway 等）隐藏窗口控制按钮，堆叠式环境显示完整最小化/最大化/关闭按钮
 
@@ -30,6 +31,9 @@ This tool is mostly vibecoded and the repository owner offers no warranty.
 - **前端**：HTML + TypeScript
 - **样式**：Tailwind CSS v4
 - **交互**：Alpine.js v3
+- **笔记编辑器**：CodeMirror 6
+- **Markdown 渲染**：markdown-it + @tailwindcss/typography
+- **图谱可视化**：d3-force / d3-zoom / d3-drag / d3-selection
 - **构建**：Cargo + Vite
 
 ## 开发
