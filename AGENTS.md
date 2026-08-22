@@ -196,6 +196,7 @@ cd web && npm run build
 - **图谱视图在 `app.ts` 的 `mainView` 状态**：列表/图谱切换按钮在顶栏，图谱模式隐藏排序控件、保留搜索；`brickmirror:select-paper`（节点单击→app→右栏笔记）、`brickmirror:graph-open-paper`（节点双击→app→打开编辑弹窗）。d3-force/zoom/drag 实例必须放模块级变量，退出图谱视图时 `stop()` 并清理监听器/ResizeObserver。
 - **关系方向**：`paper_relations.is_directed` 控制图谱箭头与弹窗标签；`cites` 类型固定有向，自定义类型可选有向（默认无向），无向关系在编辑弹窗两侧显示同一标签。
 - **列表刷新统一走 Store**：启动、`$watch` 过滤器变化、导入/保存/删除后都调用 `listStore().load()` / `refresh()`。
+- **设置选项卡采用数据驱动**：`app.ts` 的 `settingsTabs` 数组定义选项卡配置（`id`/`name`/`icon`），`settingsTab` 状态管理当前选中项；`index.html` 中导航栏通过 `x-for` 循环渲染，内容区通过 `x-show` 切换。新增选项卡只需添加配置和内容，无需复制导航按钮 HTML。
 
 ### 数据库变更
 
@@ -253,10 +254,26 @@ cd web && npm run build
 2. 在 `web/src/themes/index.ts` 的 `themes` 数组中 import 并加入。
 3. 无需改后端；若新增 token 名，需同步 `web/style.css` 的 `@theme inline` 映射。
 
+### 添加新的设置选项卡
+
+设置选项卡采用数据驱动模式（`app.ts` 的 `settingsTabs` 数组 + `settingsTab` 状态）。
+
+1. 在 `web/src/components/app.ts` 的 `settingsTabs` 数组中添加一项：
+   ```typescript
+   { id: "your-tab-id", name: "显示名称", icon: "SVG_PATH_DATA" }
+   ```
+   - `icon` 为 Heroicons 风格的 SVG `d` 属性值（24x24 viewBox，`stroke-width="1.5"`）。
+2. 在 `web/index.html` 设置模态框的内容区（`<!-- 未来选项卡内容将在此处添加 -->` 注释处）添加对应内容：
+   ```html
+   <div x-show="settingsTab === 'your-tab-id'">选项卡内容...</div>
+   ```
+3. 无需修改导航栏 HTML，`x-for` 循环会自动渲染新按钮。
+
 ## 注意事项
 
 - `cargo tauri build` 当前仅生成 `deb` 和 `rpm`，未配置 AppImage（需要 `linuxdeploy`）。
 - 构建时可能出现 `__TAURI_BUNDLE_TYPE variable not found` 警告，不影响打包，与 Tauri CLI/库版本有关。
+- `vite build` 会提示 chunk 超过 500 kB 的警告（CodeMirror 6 + markdown-it + d3 全部打在单 chunk），桌面端从本地磁盘加载、无网络瓶颈，属预期现象，无需处理；如需静默可调高 `web/vite.config.ts` 的 `build.chunkSizeWarningLimit`。
 - 示例文件 `examples/bibtex/reference.bib` 通过 `include_str!` 嵌入二进制，用于前端“加载示例”功能；修改后需重新构建。
 - 原生 `<select>` 的展开选项弹层由 OS/WebKitGTK 渲染，无法用 CSS 主题化；闭合字段已用 `appearance: none` 适配主题，彻底统一需自绘下拉组件。
 

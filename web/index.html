@@ -2512,33 +2512,38 @@
                     </button>
                 </div>
                 <div class="flex-1 flex overflow-hidden">
-                    <!-- 设置选项卡（当前仅“外观”） -->
+                    <!-- 设置选项卡导航 -->
                     <nav
                         class="w-36 shrink-0 border-r border-border p-2 space-y-1"
                     >
-                        <button
-                            type="button"
-                            class="w-full flex items-center gap-2 px-3 py-2 rounded-lg bg-accent/10 text-accent text-sm font-medium transition-colors"
-                        >
-                            <svg
-                                class="h-4 w-4 shrink-0"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
+                        <template x-for="tab in settingsTabs" :key="tab.id">
+                            <button
+                                type="button"
+                                @click="settingsTab = tab.id"
+                                :class="settingsTab === tab.id ? 'bg-accent/10 text-accent' : 'hover:bg-muted/10 text-foreground'"
+                                class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors"
                             >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="1.5"
-                                    d="M4.098 19.902a3.75 3.75 0 005.304 0l6.401-6.402M6.75 21A3.75 3.75 0 013 17.25V4.125C3 3.504 3.504 3 4.125 3h5.25c.621 0 1.125.504 1.125 1.125v4.072M6.75 21a3.75 3.75 0 003.75-3.75V8.197M6.75 21h13.125c.621 0 1.125-.504 1.125-1.125v-5.25c0-.621-.504-1.125-1.125-1.125h-4.072M10.5 8.197l2.88-2.88c.438-.439 1.15-.439 1.59 0l3.712 3.713c.44.44.44 1.152 0 1.59l-2.879 2.88M6.75 17.25h.008v.008H6.75v-.008z"
-                                ></path>
-                            </svg>
-                            外观
-                        </button>
+                                <svg
+                                    class="h-4 w-4 shrink-0"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="1.5"
+                                        :d="tab.icon"
+                                    ></path>
+                                </svg>
+                                <span x-text="tab.name"></span>
+                            </button>
+                        </template>
                     </nav>
                     <!-- 选项卡内容 -->
                     <div class="flex-1 p-5 overflow-y-auto space-y-5">
-                        <div>
+                        <!-- 外观选项卡 -->
+                        <div x-show="settingsTab === 'appearance'">
                             <p class="text-sm font-medium mb-2">主题</p>
                             <div class="space-y-1">
                                 <template x-for="t in themes" :key="t.id">
@@ -2554,6 +2559,20 @@
                                 </template>
                             </div>
                         </div>
+                        <!-- 关于选项卡 -->
+                        <div x-show="settingsTab === 'about'" class="space-y-2">
+                            <p class="text-sm font-medium">砖镜 BrickMirror</p>
+                            <p class="text-sm text-muted">
+                                一款文献管理与笔记工具，以MIT许可证开源。
+                            </p>
+                            <p class="text-sm text-muted">
+                                作者: sunk3nstar
+                            </p>
+                            <p class="text-sm text-muted">
+                                版本 <span x-text="appVersion"></span>
+                            </p>
+                        </div>
+                        <!-- 未来选项卡内容将在此处添加 -->
                     </div>
                 </div>
             </div>

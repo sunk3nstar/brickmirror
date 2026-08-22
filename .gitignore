@@ -18,6 +18,8 @@ target/
 *.swp
 *.swo
 *~
+.zed/
+.opencode/
 
 # OS
 .DS_Store

@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { getVersion } from "@tauri-apps/api/app";
 
 export interface Tag {
   id: number;
@@ -256,6 +257,10 @@ export const api = {
       hint: "tiling" | "stacking";
     };
     return result.hint;
+  },
+
+  async getAppVersion(): Promise<string> {
+    return getVersion();
   },
 };
 

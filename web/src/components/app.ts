@@ -5,6 +5,12 @@ import { asAlpine, listStore } from "../stores/list-store";
 import { defaultThemeId, themes } from "../themes";
 import type { ThemeDef } from "../themes";
 
+interface SettingsTab {
+  id: string;
+  name: string;
+  icon: string;
+}
+
 interface AppState {
   modalOpen: boolean;
   tagManagerOpen: boolean;
@@ -12,6 +18,8 @@ interface AppState {
   importOpen: boolean;
   zoteroOpen: boolean;
   settingsOpen: boolean;
+  settingsTab: string;
+  settingsTabs: SettingsTab[];
   editingId: number | null;
   selectedPaperId: number | null;
   sidebarLeftOpen: boolean;
@@ -23,6 +31,7 @@ interface AppState {
   mainView: "list" | "graph";
   windowControlsHint: "tiling" | "stacking";
   isMaximized: boolean;
+  appVersion: string;
   allTags: Tag[];
   isDark: boolean;
   themeId: string;
@@ -69,6 +78,19 @@ Alpine.data("app", function (): AlpineData<AppState> {
     importOpen: false,
     zoteroOpen: false,
     settingsOpen: false,
+    settingsTab: "appearance",
+    settingsTabs: [
+      {
+        id: "appearance",
+        name: "外观",
+        icon: "M4.098 19.902a3.75 3.75 0 005.304 0l6.401-6.402M6.75 21A3.75 3.75 0 013 17.25V4.125C3 3.504 3.504 3 4.125 3h5.25c.621 0 1.125.504 1.125 1.125v4.072M6.75 21a3.75 3.75 0 003.75-3.75V8.197M6.75 21h13.125c.621 0 1.125-.504 1.125-1.125v-5.25c0-.621-.504-1.125-1.125-1.125h-4.072M10.5 8.197l2.88-2.88c.438-.439 1.15-.439 1.59 0l3.712 3.713c.44.44.44 1.152 0 1.59l-2.879 2.88M6.75 17.25h.008v.008H6.75v-.008z",
+      },
+      {
+        id: "about",
+        name: "关于",
+        icon: "M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z",
+      }
+    ],
     editingId: null,
     selectedPaperId: null as number | null,
     sidebarLeftOpen: true,
@@ -80,6 +102,7 @@ Alpine.data("app", function (): AlpineData<AppState> {
     mainView: "list" as "list" | "graph",
     windowControlsHint: "stacking" as "tiling" | "stacking",
     isMaximized: false,
+    appVersion: "",
     allTags: [] as Tag[],
     isDark: false,
     themeId: defaultThemeId,
@@ -91,10 +114,12 @@ Alpine.data("app", function (): AlpineData<AppState> {
       try {
         this.windowControlsHint = await api.getWindowControlsHint();
         this.isMaximized = await getCurrentWindow().isMaximized();
+        this.appVersion = await api.getAppVersion();
       } catch {
         // 在浏览器环境或非 Tauri 运行时静默回退
         this.windowControlsHint = "stacking";
         this.isMaximized = false;
+        this.appVersion = "开发模式";
       }
       this.sidebarLeftOpen =
         localStorage.getItem("brickmirror-sidebar-left") !== "false";
@@ -281,6 +306,7 @@ Alpine.data("app", function (): AlpineData<AppState> {
 
     openSettings() {
       this.settingsOpen = true;
+      this.settingsTab = this.settingsTabs[0]?.id ?? "appearance";
     },
 
     closeSettings() {
