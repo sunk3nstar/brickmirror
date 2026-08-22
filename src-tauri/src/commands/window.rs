@@ -12,7 +12,7 @@ const TILING_DESKTOPS: &[&str] = &[
 #[tauri::command]
 pub fn get_window_controls_hint() -> WindowControlsHint {
     // 允许通过环境变量强制指定，便于手动测试
-    if let Some(force) = env::var("LITMAN_WINDOW_CONTROLS")
+    if let Some(force) = env::var("BRICKMIRROR_WINDOW_CONTROLS")
         .ok()
         .as_deref()
         .filter(|s| !s.is_empty())

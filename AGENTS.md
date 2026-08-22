@@ -1,10 +1,10 @@
-# LitMan — Agent Notes
+# BrickMirror — Agent Notes
 
-本文档为在 LitMan 项目上工作的 AI Agent 提供快速参考。本项目的 `README.md` 面向人类贡献者，本文档面向自动化工具与 Agent。
+本文档为在 BrickMirror 项目上工作的 AI Agent 提供快速参考。本项目的 `README.md` 面向人类贡献者，本文档面向自动化工具与 Agent。
 
 ## 项目定位
 
-LitMan 是一个桌面端文献管理工具，基于 Tauri 2 构建：
+BrickMirror 是一个桌面端文献管理工具，基于 Tauri 2 构建：
 
 - **Rust** 后端 + **SQLite** 持久化
 - **HTML + Tailwind CSS + Alpine.js + TypeScript** 前端
@@ -145,7 +145,7 @@ cd web && npm run build
 - 数据库操作统一放在 `src-tauri/src/db/` 下，接收 `&Connection`。
 - 数据模型放在 `src-tauri/src/models/`，对外暴露的字段使用 `serde`。
 - 迁移脚本使用 `PRAGMA user_version` 做版本控制，启动时自动执行。
-- 数据库文件位于 `app_local_data_dir()/litman.db`，启用 WAL 和 foreign_keys。
+- 数据库文件位于 `app_local_data_dir()/brickmirror.db`，启用 WAL 和 foreign_keys。
 - 时间戳使用 RFC 3339 字符串存储。
 
 ### 前端
@@ -154,16 +154,16 @@ cd web && npm run build
 - 由于 Alpine.js 的 `this` 类型不易推导，`tsconfig.json` 关闭了 `noImplicitThis`，并通过 `asAlpine<T>()` 辅助函数（位于 `web/src/stores/list-store.ts`）进行类型转换。
 - API 调用统一封装在 `web/src/api.ts`。
 - 样式使用 Tailwind CSS 工具类；暗色模式通过 `html.dark` 切换（`@custom-variant dark` 已配置为 class 驱动）。
-- **主题系统**：界面颜色只用语义工具类（`bg-background`/`bg-surface`/`text-foreground`/`text-muted`/`border-border`/`bg-accent`/`text-accent`/`bg-success`/`bg-warning`/`bg-danger` 等），**禁止**在 `index.html` 里硬编码 `gray/blue/green/red/amber` 色值与 `dark:` 颜色变体。主题定义在 `web/src/themes/*.json`，运行时由 `app.ts` 的 `applyTheme()` 写入 `html` 的 `--litman-*` CSS 变量；`localStorage` 键为 `litman-theme`（主题 id）+ `litman-theme-mode`（`light|dark`）。
+- **主题系统**：界面颜色只用语义工具类（`bg-background`/`bg-surface`/`text-foreground`/`text-muted`/`border-border`/`bg-accent`/`text-accent`/`bg-success`/`bg-warning`/`bg-danger` 等），**禁止**在 `index.html` 里硬编码 `gray/blue/green/red/amber` 色值与 `dark:` 颜色变体。主题定义在 `web/src/themes/*.json`，运行时由 `app.ts` 的 `applyTheme()` 写入 `html` 的 `--brickmirror-*` CSS 变量；`localStorage` 键为 `brickmirror-theme`（主题 id）+ `brickmirror-theme-mode`（`light|dark`）。
 - 标签动态色（`:style` 里的 `tag.color`）与模态遮罩 `bg-black/50` 不随主题，保持不变。
 - 空数组初始化需显式标注类型，例如 `papers: [] as Paper[]`。
 - **共享状态使用 `Alpine.store()`**：文献列表、加载状态、搜索/排序/标签/阅读状态等统一放在 `Alpine.store('list')`，各组件通过 `$store.list` 读取，通过 `listStore()` 辅助函数在 TypeScript 代码中访问。
-- **跨组件动作使用 `litman:*` 窗口事件**：例如 `litman:edit-paper`、`litman:paper-saved`、`litman:refresh-list`。不要依赖 `this.$root` 访问父组件数据。
-- **选中态、视图与边栏状态在 `app.ts`**：`selectedPaperId`（单击选中，卡片/图谱节点双击才打开编辑弹窗）、`mainView`（"list" / "graph"，顶栏切换）、`sidebarLeftOpen` / `sidebarRightOpen`（持久化到 `localStorage` 键 `litman-sidebar-left` / `litman-sidebar-right`）、`sidebarRightWidth`（右栏可拖拽调宽，`app.ts` 的 `startRightResize`，持久化键 `litman-sidebar-right-width`；下限 = 文献区的 1/3 宽，上限 = 文献区仅剩滚动条）、`noteEditing` / `noteDirty`。笔记面板相关事件：`litman:select-paper`（卡片/图谱节点单击→app）、`litman:paper-selected`（app→右栏）、`litman:note-edit-state`（右栏→app 同步 editing/dirty）、`litman:note-exit-edit` / `litman:cancel-note` / `litman:save-note`（app→右栏）、`litman:paper-deleted`（编辑弹窗删除→app）。快捷键：`Ctrl+B` 左栏、`Ctrl+J` 右栏、`Ctrl+S` 保存笔记、`Esc` 编辑态优先取消笔记编辑。
+- **跨组件动作使用 `brickmirror:*` 窗口事件**：例如 `brickmirror:edit-paper`、`brickmirror:paper-saved`、`brickmirror:refresh-list`。不要依赖 `this.$root` 访问父组件数据。
+- **选中态、视图与边栏状态在 `app.ts`**：`selectedPaperId`（单击选中，卡片/图谱节点双击才打开编辑弹窗）、`mainView`（"list" / "graph"，顶栏切换）、`sidebarLeftOpen` / `sidebarRightOpen`（持久化到 `localStorage` 键 `brickmirror-sidebar-left` / `brickmirror-sidebar-right`）、`sidebarRightWidth`（右栏可拖拽调宽，`app.ts` 的 `startRightResize`，持久化键 `brickmirror-sidebar-right-width`；下限 = 文献区的 1/3 宽，上限 = 文献区仅剩滚动条）、`noteEditing` / `noteDirty`。笔记面板相关事件：`brickmirror:select-paper`（卡片/图谱节点单击→app）、`brickmirror:paper-selected`（app→右栏）、`brickmirror:note-edit-state`（右栏→app 同步 editing/dirty）、`brickmirror:note-exit-edit` / `brickmirror:cancel-note` / `brickmirror:save-note`（app→右栏）、`brickmirror:paper-deleted`（编辑弹窗删除→app）。快捷键：`Ctrl+B` 左栏、`Ctrl+J` 右栏、`Ctrl+S` 保存笔记、`Esc` 编辑态优先取消笔记编辑。
 - **CodeMirror 实例不得放入 Alpine 响应式数据**：`note-panel.ts` 用模块级变量管理 `EditorView` 生命周期（进入编辑态创建、离开即 `destroy`）。
 - **自定义标题栏**：`decorations: false` + HTML 自绘标题栏。`app.ts` 通过 `get_window_controls_hint` 命令读取 `XDG_CURRENT_DESKTOP` 判断平铺/堆叠式 WM；平铺 WM（niri/sway/i3/Hyprland 等）隐藏最小化/最大化/关闭按钮，堆叠式及 Windows/macOS 显示完整按钮。拖拽区用 `data-tauri-drag-region`，窗口控制走 `@tauri-apps/api/window` 的 `getCurrentWindow()`。
-- **标签变更需派发 `litman:load-tags`**：创建/更新/删除标签（含导入创建新标签）后，除刷新列表外还应派发 `litman:load-tags`，让左侧标签栏与编辑表单的标签选择器同步。
-- **图谱视图在 `app.ts` 的 `mainView` 状态**：列表/图谱切换按钮在顶栏，图谱模式隐藏排序控件、保留搜索；`litman:select-paper`（节点单击→app→右栏笔记）、`litman:graph-open-paper`（节点双击→app→打开编辑弹窗）。d3-force/zoom/drag 实例必须放模块级变量，退出图谱视图时 `stop()` 并清理监听器/ResizeObserver。
+- **标签变更需派发 `brickmirror:load-tags`**：创建/更新/删除标签（含导入创建新标签）后，除刷新列表外还应派发 `brickmirror:load-tags`，让左侧标签栏与编辑表单的标签选择器同步。
+- **图谱视图在 `app.ts` 的 `mainView` 状态**：列表/图谱切换按钮在顶栏，图谱模式隐藏排序控件、保留搜索；`brickmirror:select-paper`（节点单击→app→右栏笔记）、`brickmirror:graph-open-paper`（节点双击→app→打开编辑弹窗）。d3-force/zoom/drag 实例必须放模块级变量，退出图谱视图时 `stop()` 并清理监听器/ResizeObserver。
 - **关系方向**：`paper_relations.is_directed` 控制图谱箭头与弹窗标签；`cites` 类型固定有向，自定义类型可选有向（默认无向），无向关系在编辑弹窗两侧显示同一标签。
 - **列表刷新统一走 Store**：启动、`$watch` 过滤器变化、导入/保存/删除后都调用 `listStore().load()` / `refresh()`。
 

@@ -33,8 +33,8 @@ Alpine.data("importPanel", function (): AlpineData<ImportPanelState> {
           failed: res.failed,
         };
         toast(`成功导入 ${res.imported} 篇文献`);
-        window.dispatchEvent(new CustomEvent("litman:load-tags"));
-        window.dispatchEvent(new CustomEvent("litman:refresh-list"));
+        window.dispatchEvent(new CustomEvent("brickmirror:load-tags"));
+        window.dispatchEvent(new CustomEvent("brickmirror:refresh-list"));
         this.content = "";
       } catch (e) {
         toast("导入失败，请检查 BibTeX 内容：" + e, "error");

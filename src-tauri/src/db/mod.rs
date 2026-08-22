@@ -25,7 +25,7 @@ pub fn init(app_handle: &AppHandle) -> Result<()> {
     std::fs::create_dir_all(&app_dir)
         .with_context(|| format!("Failed to create app dir: {:?}", app_dir))?;
 
-    let db_path = app_dir.join("litman.db");
+    let db_path = app_dir.join("brickmirror.db");
     let manager = SqliteConnectionManager::file(&db_path);
     let pool = Pool::builder()
         .max_size(5)
@@ -33,9 +33,7 @@ pub fn init(app_handle: &AppHandle) -> Result<()> {
         .context("Failed to create database pool")?;
 
     // Initialize connection settings and run migrations
-    let conn = pool
-        .get()
-        .context("Failed to get database connection")?;
+    let conn = pool.get().context("Failed to get database connection")?;
     conn.pragma_update(None, "journal_mode", "WAL")?;
     conn.pragma_update(None, "foreign_keys", "ON")?;
 
@@ -48,9 +46,7 @@ pub fn init(app_handle: &AppHandle) -> Result<()> {
 }
 
 pub fn pool() -> Result<Arc<DbPool>> {
-    POOL.get()
-        .cloned()
-        .context("Database pool not initialized")
+    POOL.get().cloned().context("Database pool not initialized")
 }
 
 pub fn now_rfc3339() -> String {

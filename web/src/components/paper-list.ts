@@ -27,7 +27,7 @@ Alpine.data("paperList", function (): AlpineData<PaperListState> {
       this.clickTimer = setTimeout(() => {
         this.clickTimer = null;
         window.dispatchEvent(
-          new CustomEvent("litman:select-paper", { detail: id })
+          new CustomEvent("brickmirror:select-paper", { detail: id })
         );
       }, CLICK_DELAY);
     },
@@ -37,7 +37,7 @@ Alpine.data("paperList", function (): AlpineData<PaperListState> {
         clearTimeout(this.clickTimer);
         this.clickTimer = null;
       }
-      window.dispatchEvent(new CustomEvent("litman:edit-paper", { detail: id }));
+      window.dispatchEvent(new CustomEvent("brickmirror:edit-paper", { detail: id }));
     },
 
     // 空状态“清除筛选条件”：重置后由 $watch 自动刷新列表

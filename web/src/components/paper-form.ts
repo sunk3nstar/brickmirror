@@ -51,9 +51,9 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
 
     init() {
       this.loadTags();
-      window.addEventListener("litman:load-tags", () => this.loadTags());
-      window.addEventListener("litman:reset-form", () => this.reset());
-      window.addEventListener("litman:fill-form", (e: Event) => {
+      window.addEventListener("brickmirror:load-tags", () => this.loadTags());
+      window.addEventListener("brickmirror:reset-form", () => this.reset());
+      window.addEventListener("brickmirror:fill-form", (e: Event) => {
         const detail = (e as CustomEvent).detail as {
           paper: Paper;
           editingId: number | null;
@@ -188,7 +188,7 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
           await api.createPaper(this.form);
         }
         toast("已保存");
-        window.dispatchEvent(new CustomEvent("litman:paper-saved"));
+        window.dispatchEvent(new CustomEvent("brickmirror:paper-saved"));
       } catch (e) {
         toast("保存失败：" + e, "error");
       } finally {
@@ -204,7 +204,7 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
         await api.deletePaper(this.editingId);
         toast("已删除");
         window.dispatchEvent(
-          new CustomEvent("litman:paper-deleted", { detail: this.editingId })
+          new CustomEvent("brickmirror:paper-deleted", { detail: this.editingId })
         );
       } catch (e) {
         toast("删除失败：" + e, "error");

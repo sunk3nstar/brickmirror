@@ -152,8 +152,8 @@ Alpine.data("zoteroImport", function (): AlpineData<ZoteroImportState> {
           failed: res.failed,
         };
         toast(`成功导入 ${res.imported} 篇文献`);
-        window.dispatchEvent(new CustomEvent("litman:load-tags"));
-        window.dispatchEvent(new CustomEvent("litman:refresh-list"));
+        window.dispatchEvent(new CustomEvent("brickmirror:load-tags"));
+        window.dispatchEvent(new CustomEvent("brickmirror:refresh-list"));
       } catch (e) {
         toast("导入失败，请确认 Zotero 已关闭且路径正确：" + e, "error");
       } finally {

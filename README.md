@@ -3,7 +3,7 @@ This tool is mostly vibecoded and the repository owner offers no warranty.
 
 **Use it at your own risk**
 
-# LitMan
+# BrickMirror
 
 一个基于 Tauri + Rust + SQLite + Web 前端（HTML + Tailwind CSS + Alpine.js + TypeScript）的桌面端文献管理工具。
 
@@ -124,6 +124,6 @@ cargo tauri build
 
 数据库文件默认位于系统应用数据目录：
 
-- Linux: `~/.local/share/com.litman.litman/litman.db`
-- macOS: `~/Library/Application Support/com.litman.litman/litman.db`
-- Windows: `%LOCALAPPDATA%\com.litman.litman\litman.db`
+- Linux: `~/.local/share/brickmirrorbrickmirrorbrickmirrortop.turdus.brickmirror/brickmirror.db`
+- macOS: `~/Library/Application Support/top.brickmirror.brickmirror/brickmirror.db`
+- Windows: `%LOCALAPPDATA%\top.brickmirror.brickmirror\brickmirror.db`

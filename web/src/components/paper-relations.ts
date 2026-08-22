@@ -32,7 +32,7 @@ Alpine.data("paperRelations", function (): AlpineData<PaperRelationsState> {
 
     init() {
       this.loadAllPapers();
-      window.addEventListener("litman:load-relations", (e: Event) => {
+      window.addEventListener("brickmirror:load-relations", (e: Event) => {
         const id = (e as CustomEvent).detail as number;
         this.load(id);
       });
@@ -88,7 +88,7 @@ Alpine.data("paperRelations", function (): AlpineData<PaperRelationsState> {
         if (this.paperId) {
           await this.load(this.paperId);
         }
-        window.dispatchEvent(new CustomEvent("litman:refresh-list"));
+        window.dispatchEvent(new CustomEvent("brickmirror:refresh-list"));
       } catch (e) {
         toast("添加关系失败：" + e, "error");
       }
@@ -102,7 +102,7 @@ Alpine.data("paperRelations", function (): AlpineData<PaperRelationsState> {
         if (this.paperId) {
           await this.load(this.paperId);
         }
-        window.dispatchEvent(new CustomEvent("litman:refresh-list"));
+        window.dispatchEvent(new CustomEvent("brickmirror:refresh-list"));
       } catch (e) {
         toast("删除关系失败：" + e, "error");
       }

@@ -16,7 +16,7 @@ Alpine.data("filterTags", function (): AlpineData<FilterTagsState> {
 
     init() {
       this.load();
-      window.addEventListener("litman:load-tags", () => this.load());
+      window.addEventListener("brickmirror:load-tags", () => this.load());
     },
 
     async load() {
@@ -34,7 +34,7 @@ Alpine.data("filterTags", function (): AlpineData<FilterTagsState> {
     },
 
     openTagManager() {
-      window.dispatchEvent(new CustomEvent("litman:open-tag-manager"));
+      window.dispatchEvent(new CustomEvent("brickmirror:open-tag-manager"));
     },
   });
 });

@@ -36,12 +36,12 @@ let cmView: EditorView | null = null;
 // markdown-it：html:false 防 XSS，渲染结果写入预览容器 innerHTML
 const md = new MarkdownIt({ html: false });
 
-// 编辑器配色全部走 --litman-* CSS 变量，随 app.ts 的 applyTheme() 自动适配明暗
+// 编辑器配色全部走 --brickmirror-* CSS 变量，随 app.ts 的 applyTheme() 自动适配明暗
 const cmTheme = EditorView.theme({
   "&": {
     height: "100%",
-    backgroundColor: "var(--litman-surface)",
-    color: "var(--litman-text)",
+    backgroundColor: "var(--brickmirror-surface)",
+    color: "var(--brickmirror-text)",
     fontSize: "13px",
   },
   ".cm-scroller": {
@@ -52,36 +52,36 @@ const cmTheme = EditorView.theme({
   },
   ".cm-content": {
     padding: "12px 14px",
-    caretColor: "var(--litman-accent)",
+    caretColor: "var(--brickmirror-accent)",
   },
   ".cm-cursor": {
-    borderLeftColor: "var(--litman-accent)",
+    borderLeftColor: "var(--brickmirror-accent)",
   },
   "&.cm-focused": {
     outline: "none",
   },
   ".cm-selectionBackground, &.cm-focused .cm-selectionBackground": {
-    backgroundColor: "var(--litman-accent)33",
+    backgroundColor: "var(--brickmirror-accent)33",
   },
   ".cm-activeLine": {
-    backgroundColor: "var(--litman-muted)14",
+    backgroundColor: "var(--brickmirror-muted)14",
   },
 });
 
-// 语法高亮：token 颜色同样走 --litman-* 变量，随主题/明暗自动适配
+// 语法高亮：token 颜色同样走 --brickmirror-* 变量，随主题/明暗自动适配
 const cmHighlight = HighlightStyle.define([
-  { tag: tags.heading, color: "var(--litman-accent)", fontWeight: "600" },
+  { tag: tags.heading, color: "var(--brickmirror-accent)", fontWeight: "600" },
   { tag: tags.emphasis, fontStyle: "italic" },
   { tag: tags.strong, fontWeight: "700" },
   { tag: tags.strikethrough, textDecoration: "line-through" },
-  { tag: tags.link, color: "var(--litman-accent)", textDecoration: "underline" },
-  { tag: tags.url, color: "var(--litman-muted)", textDecoration: "underline" },
-  { tag: tags.quote, color: "var(--litman-muted)", fontStyle: "italic" },
-  { tag: tags.monospace, color: "var(--litman-success)" },
+  { tag: tags.link, color: "var(--brickmirror-accent)", textDecoration: "underline" },
+  { tag: tags.url, color: "var(--brickmirror-muted)", textDecoration: "underline" },
+  { tag: tags.quote, color: "var(--brickmirror-muted)", fontStyle: "italic" },
+  { tag: tags.monospace, color: "var(--brickmirror-success)" },
   // 标记符号（# * > ` - 等）与分隔符弱化，突出正文
   {
     tag: [tags.processingInstruction, tags.contentSeparator],
-    color: "var(--litman-muted)",
+    color: "var(--brickmirror-muted)",
   },
 ]);
 
@@ -104,13 +104,13 @@ Alpine.data("notePanel", function (): AlpineData<NotePanelState> {
     },
 
     init() {
-      window.addEventListener("litman:paper-selected", (e: Event) => {
+      window.addEventListener("brickmirror:paper-selected", (e: Event) => {
         this.onPaperSelected((e as CustomEvent).detail as number | null);
       });
       // app.ts 已确认放弃修改后发出的强制退出（折叠右栏）
-      window.addEventListener("litman:note-exit-edit", () => this.exitEdit());
-      window.addEventListener("litman:cancel-note", () => this.cancelEdit());
-      window.addEventListener("litman:save-note", () => {
+      window.addEventListener("brickmirror:note-exit-edit", () => this.exitEdit());
+      window.addEventListener("brickmirror:cancel-note", () => this.cancelEdit());
+      window.addEventListener("brickmirror:save-note", () => {
         void this.saveNote();
       });
     },
@@ -140,7 +140,7 @@ Alpine.data("notePanel", function (): AlpineData<NotePanelState> {
       this.mode = "edit";
       this.dirty = false;
       window.dispatchEvent(
-        new CustomEvent("litman:note-edit-state", {
+        new CustomEvent("brickmirror:note-edit-state", {
           detail: { editing: true, dirty: false },
         })
       );
@@ -163,7 +163,7 @@ Alpine.data("notePanel", function (): AlpineData<NotePanelState> {
                 if (update.docChanged && !this.dirty) {
                   this.dirty = true;
                   window.dispatchEvent(
-                    new CustomEvent("litman:note-edit-state", {
+                    new CustomEvent("brickmirror:note-edit-state", {
                       detail: { editing: true, dirty: true },
                     })
                   );
@@ -187,7 +187,7 @@ Alpine.data("notePanel", function (): AlpineData<NotePanelState> {
         this.mode = "preview";
         this.dirty = false;
         window.dispatchEvent(
-          new CustomEvent("litman:note-edit-state", {
+          new CustomEvent("brickmirror:note-edit-state", {
             detail: { editing: false, dirty: false },
           })
         );
@@ -215,7 +215,7 @@ Alpine.data("notePanel", function (): AlpineData<NotePanelState> {
       this.mode = "preview";
       this.dirty = false;
       window.dispatchEvent(
-        new CustomEvent("litman:note-edit-state", {
+        new CustomEvent("brickmirror:note-edit-state", {
           detail: { editing: false, dirty: false },
         })
       );

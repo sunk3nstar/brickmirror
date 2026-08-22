@@ -97,11 +97,11 @@ Alpine.data("app", function (): AlpineData<AppState> {
         this.isMaximized = false;
       }
       this.sidebarLeftOpen =
-        localStorage.getItem("litman-sidebar-left") !== "false";
+        localStorage.getItem("brickmirror-sidebar-left") !== "false";
       this.sidebarRightOpen =
-        localStorage.getItem("litman-sidebar-right") !== "false";
+        localStorage.getItem("brickmirror-sidebar-right") !== "false";
       const savedRightWidth = parseInt(
-        localStorage.getItem("litman-sidebar-right-width") ?? "",
+        localStorage.getItem("brickmirror-sidebar-right-width") ?? "",
         10
       );
       if (!Number.isNaN(savedRightWidth) && savedRightWidth >= 100) {
@@ -129,14 +129,14 @@ Alpine.data("app", function (): AlpineData<AppState> {
 
       listStore().load();
 
-      window.addEventListener("litman:edit-paper", (e: Event) => {
+      window.addEventListener("brickmirror:edit-paper", (e: Event) => {
         this.editPaper((e as CustomEvent).detail as number);
       });
-      window.addEventListener("litman:open-create", () => this.openCreate());
-      window.addEventListener("litman:open-tag-manager", () =>
+      window.addEventListener("brickmirror:open-create", () => this.openCreate());
+      window.addEventListener("brickmirror:open-tag-manager", () =>
         this.openTagManager()
       );
-      window.addEventListener("litman:paper-saved", () => {
+      window.addEventListener("brickmirror:paper-saved", () => {
         this.closeModal();
         // 刷新后同步右栏笔记面板头部（标题/作者/年份/摘要可能已变更）；
         // 笔记编辑态下不打扰，避免销毁未保存的编辑器
@@ -145,26 +145,26 @@ Alpine.data("app", function (): AlpineData<AppState> {
           .then(() => {
             if (this.selectedPaperId && !this.noteEditing) {
               window.dispatchEvent(
-                new CustomEvent("litman:paper-selected", {
+                new CustomEvent("brickmirror:paper-selected", {
                   detail: this.selectedPaperId,
                 })
               );
             }
           });
       });
-      window.addEventListener("litman:refresh-list", () =>
+      window.addEventListener("brickmirror:refresh-list", () =>
         listStore().refresh()
       );
-      window.addEventListener("litman:load-tags", () => this.loadTags());
-      window.addEventListener("litman:select-paper", (e: Event) => {
+      window.addEventListener("brickmirror:load-tags", () => this.loadTags());
+      window.addEventListener("brickmirror:select-paper", (e: Event) => {
         this.selectPaper((e as CustomEvent).detail as number);
       });
       // 图谱节点双击：打开元数据编辑弹窗（与列表视图的双击行为统一，不切视图）
-      window.addEventListener("litman:graph-open-paper", (e: Event) => {
+      window.addEventListener("brickmirror:graph-open-paper", (e: Event) => {
         const id = (e as CustomEvent).detail as number;
         this.editPaper(id);
       });
-      window.addEventListener("litman:note-edit-state", (e: Event) => {
+      window.addEventListener("brickmirror:note-edit-state", (e: Event) => {
         const detail = (e as CustomEvent).detail as {
           editing: boolean;
           dirty: boolean;
@@ -172,13 +172,13 @@ Alpine.data("app", function (): AlpineData<AppState> {
         this.noteEditing = detail.editing;
         this.noteDirty = detail.dirty;
       });
-      window.addEventListener("litman:paper-deleted", (e: Event) => {
+      window.addEventListener("brickmirror:paper-deleted", (e: Event) => {
         const id = (e as CustomEvent).detail as number;
         this.closeModal();
         if (this.selectedPaperId === id) {
           this.selectedPaperId = null;
           window.dispatchEvent(
-            new CustomEvent("litman:paper-selected", { detail: null })
+            new CustomEvent("brickmirror:paper-selected", { detail: null })
           );
         }
         listStore().refresh();
@@ -203,7 +203,7 @@ Alpine.data("app", function (): AlpineData<AppState> {
       this.editingId = null;
       this.modalOpen = true;
       this.$nextTick(() => {
-        window.dispatchEvent(new CustomEvent("litman:reset-form"));
+        window.dispatchEvent(new CustomEvent("brickmirror:reset-form"));
       });
     },
 
@@ -214,12 +214,12 @@ Alpine.data("app", function (): AlpineData<AppState> {
         try {
           const paper = await api.getPaper(id);
           window.dispatchEvent(
-            new CustomEvent("litman:fill-form", {
+            new CustomEvent("brickmirror:fill-form", {
               detail: { paper, editingId: id },
             })
           );
           window.dispatchEvent(
-            new CustomEvent("litman:load-relations", { detail: id })
+            new CustomEvent("brickmirror:load-relations", { detail: id })
           );
         } catch (e) {
           this.toast("加载文献失败：" + e, "error");
@@ -255,7 +255,7 @@ Alpine.data("app", function (): AlpineData<AppState> {
     openExport() {
       this.exportOpen = true;
       this.$nextTick(() => {
-        window.dispatchEvent(new CustomEvent("litman:refresh-export"));
+        window.dispatchEvent(new CustomEvent("brickmirror:refresh-export"));
       });
     },
 
@@ -302,7 +302,7 @@ Alpine.data("app", function (): AlpineData<AppState> {
       }
       this.selectedPaperId = id;
       window.dispatchEvent(
-        new CustomEvent("litman:paper-selected", { detail: id })
+        new CustomEvent("brickmirror:paper-selected", { detail: id })
       );
     },
 
@@ -310,7 +310,7 @@ Alpine.data("app", function (): AlpineData<AppState> {
       if (this.noteEditing) {
         // 切换主栏视图 = 离开笔记编辑态；有 dirty 时统一确认
         if (this.noteDirty && !confirm("放弃未保存的笔记？")) return;
-        window.dispatchEvent(new CustomEvent("litman:note-exit-edit"));
+        window.dispatchEvent(new CustomEvent("brickmirror:note-exit-edit"));
       }
       this.mainView = this.mainView === "list" ? "graph" : "list";
     },
@@ -318,7 +318,7 @@ Alpine.data("app", function (): AlpineData<AppState> {
     toggleSidebarLeft() {
       this.sidebarLeftOpen = !this.sidebarLeftOpen;
       localStorage.setItem(
-        "litman-sidebar-left",
+        "brickmirror-sidebar-left",
         String(this.sidebarLeftOpen)
       );
     },
@@ -327,11 +327,11 @@ Alpine.data("app", function (): AlpineData<AppState> {
       if (this.sidebarRightOpen && this.noteEditing) {
         // 折叠右栏 = 离开编辑态；有 dirty 时统一确认
         if (this.noteDirty && !confirm("放弃未保存的笔记？")) return;
-        window.dispatchEvent(new CustomEvent("litman:note-exit-edit"));
+        window.dispatchEvent(new CustomEvent("brickmirror:note-exit-edit"));
       }
       this.sidebarRightOpen = !this.sidebarRightOpen;
       localStorage.setItem(
-        "litman-sidebar-right",
+        "brickmirror-sidebar-right",
         String(this.sidebarRightOpen)
       );
     },
@@ -365,7 +365,7 @@ Alpine.data("app", function (): AlpineData<AppState> {
           document.body.style.userSelect = "";
           document.body.style.cursor = "";
           localStorage.setItem(
-            "litman-sidebar-right-width",
+            "brickmirror-sidebar-right-width",
             String(this.sidebarRightWidth)
           );
         },
@@ -376,7 +376,7 @@ Alpine.data("app", function (): AlpineData<AppState> {
     // 全局 Esc：笔记编辑态优先取消编辑，否则关闭所有模态
     handleEscape() {
       if (this.noteEditing) {
-        window.dispatchEvent(new CustomEvent("litman:cancel-note"));
+        window.dispatchEvent(new CustomEvent("brickmirror:cancel-note"));
         return;
       }
       this.closeAllModals();
@@ -385,20 +385,20 @@ Alpine.data("app", function (): AlpineData<AppState> {
     // Ctrl+S：仅在笔记编辑态下保存笔记
     handleSaveShortcut() {
       if (this.noteEditing) {
-        window.dispatchEvent(new CustomEvent("litman:save-note"));
+        window.dispatchEvent(new CustomEvent("brickmirror:save-note"));
       }
     },
 
     loadTheme() {
-      const savedTheme = localStorage.getItem("litman-theme");
-      const savedMode = localStorage.getItem("litman-theme-mode");
+      const savedTheme = localStorage.getItem("brickmirror-theme");
+      const savedMode = localStorage.getItem("brickmirror-theme-mode");
 
       if (savedTheme === "light" || savedTheme === "dark") {
-        // 迁移旧版语义：litman-theme 曾存 "light" | "dark"
+        // 迁移旧版语义：brickmirror-theme 曾存 "light" | "dark"
         this.isDark = savedTheme === "dark";
         this.themeId = defaultThemeId;
-        localStorage.setItem("litman-theme-mode", savedTheme);
-        localStorage.setItem("litman-theme", defaultThemeId);
+        localStorage.setItem("brickmirror-theme-mode", savedTheme);
+        localStorage.setItem("brickmirror-theme", defaultThemeId);
       } else {
         this.themeId =
           savedTheme && this.themes.some((t: ThemeDef) => t.id === savedTheme)
@@ -415,14 +415,14 @@ Alpine.data("app", function (): AlpineData<AppState> {
 
     toggleTheme() {
       this.isDark = !this.isDark;
-      localStorage.setItem("litman-theme-mode", this.isDark ? "dark" : "light");
+      localStorage.setItem("brickmirror-theme-mode", this.isDark ? "dark" : "light");
       this.applyTheme();
     },
 
     setTheme(id: string) {
       if (!this.themes.some((t: ThemeDef) => t.id === id)) return;
       this.themeId = id;
-      localStorage.setItem("litman-theme", id);
+      localStorage.setItem("brickmirror-theme", id);
       this.applyTheme();
     },
 
@@ -436,7 +436,7 @@ Alpine.data("app", function (): AlpineData<AppState> {
       const root = document.documentElement;
 
       for (const [key, value] of Object.entries(palette)) {
-        root.style.setProperty(`--litman-${key}`, value);
+        root.style.setProperty(`--brickmirror-${key}`, value);
       }
       root.classList.toggle("dark", this.isDark);
       root.dataset.theme = theme.id;

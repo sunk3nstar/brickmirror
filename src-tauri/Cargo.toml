@@ -1,8 +1,8 @@
 [package]
-name = "litman"
+name = "brickmirror"
 version = "0.1.0"
 description = "A simple literature management tool built with Tauri"
-authors = ["LitMan Contributors"]
+authors = ["BrickMirror Contributors"]
 edition = "2021"
 
 [build-dependencies]

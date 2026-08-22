@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "LitMan",
+  "productName": "BrickMirror",
   "version": "0.1.0",
-  "identifier": "com.litman.litman",
+  "identifier": "top.turdus.brickmirror",
   "build": {
     "beforeDevCommand": "cd ../web && npm run dev",
     "beforeBuildCommand": "cd ../web && npm run build",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "LitMan",
+        "title": "BrickMirror",
         "width": 1280,
         "height": 840,
         "minWidth": 900,

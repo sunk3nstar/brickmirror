@@ -64,10 +64,10 @@ let graphActive = false;
 function nodeFill(status: number): string {
   return (
     [
-      "var(--litman-muted)",
-      "var(--litman-accent)",
-      "var(--litman-success)",
-    ][status] ?? "var(--litman-muted)"
+      "var(--brickmirror-muted)",
+      "var(--brickmirror-accent)",
+      "var(--brickmirror-success)",
+    ][status] ?? "var(--brickmirror-muted)"
   );
 }
 
@@ -94,7 +94,7 @@ function ensureSvg(host: HTMLElement) {
   const marker = svgSel
     .append("defs")
     .append("marker")
-    .attr("id", "litman-graph-arrow")
+    .attr("id", "brickmirror-graph-arrow")
     .attr("viewBox", "0 -5 10 10")
     .attr("refX", 10)
     .attr("refY", 0)
@@ -104,7 +104,7 @@ function ensureSvg(host: HTMLElement) {
   marker
     .append("path")
     .attr("d", "M0,-5L10,0L0,5")
-    .attr("fill", "var(--litman-muted)");
+    .attr("fill", "var(--brickmirror-muted)");
 
   viewportSel = svgSel.append("g").attr("class", "viewport");
   viewportSel.append("g").attr("class", "edges");
@@ -152,7 +152,7 @@ function applyEmphasis() {
   nodeSel
     .select("circle")
     .attr("stroke", (d) =>
-      d.id === selectedId ? "var(--litman-accent)" : "none"
+      d.id === selectedId ? "var(--brickmirror-accent)" : "none"
     )
     .attr("stroke-width", 2.5);
   edgeSel
@@ -163,12 +163,12 @@ function applyEmphasis() {
       return s === hoverId || t === hoverId ? 1 : 0.08;
     })
     .attr("stroke", (d) => {
-      if (hoverId === null) return "var(--litman-muted)";
+      if (hoverId === null) return "var(--brickmirror-muted)";
       const s = (d.source as GraphNode).id;
       const t = (d.target as GraphNode).id;
       return s === hoverId || t === hoverId
-        ? "var(--litman-accent)"
-        : "var(--litman-muted)";
+        ? "var(--brickmirror-accent)"
+        : "var(--brickmirror-muted)";
     });
 }
 
@@ -224,7 +224,7 @@ Alpine.data("graphView", function (): AlpineData<GraphViewState> {
         }
       );
       // 外部选中（列表卡片、删除后清空等）同步图谱内选中高亮
-      window.addEventListener("litman:paper-selected", (e: Event) => {
+      window.addEventListener("brickmirror:paper-selected", (e: Event) => {
         selectedId = (e as CustomEvent).detail as number | null;
         applyEmphasis();
       });
@@ -302,11 +302,11 @@ Alpine.data("graphView", function (): AlpineData<GraphViewState> {
         .selectAll<SVGLineElement, GraphEdge>("line")
         .data(edges, (d) => d.id)
         .join("line")
-        .attr("stroke", "var(--litman-muted)")
+        .attr("stroke", "var(--brickmirror-muted)")
         .attr("stroke-opacity", 0.4)
         .attr("stroke-width", 1)
         .attr("marker-end", (d) =>
-          d.directed ? "url(#litman-graph-arrow)" : null
+          d.directed ? "url(#brickmirror-graph-arrow)" : null
         );
       edgeSel.select("title").remove();
       edgeSel.append("title").text((d) => d.label);
@@ -372,7 +372,7 @@ Alpine.data("graphView", function (): AlpineData<GraphViewState> {
           clickTimer = setTimeout(() => {
             clickTimer = null;
             window.dispatchEvent(
-              new CustomEvent("litman:select-paper", { detail: d.id })
+              new CustomEvent("brickmirror:select-paper", { detail: d.id })
             );
           }, CLICK_DELAY);
         })
@@ -383,7 +383,7 @@ Alpine.data("graphView", function (): AlpineData<GraphViewState> {
             clickTimer = null;
           }
           window.dispatchEvent(
-            new CustomEvent("litman:graph-open-paper", { detail: d.id })
+            new CustomEvent("brickmirror:graph-open-paper", { detail: d.id })
           );
         })
         .on("mouseenter", (_event: MouseEvent, d) => {

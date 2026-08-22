@@ -91,8 +91,8 @@ Alpine.data("tagManager", function (): AlpineData<TagManagerState> {
     },
 
     notifyTagChange() {
-      window.dispatchEvent(new CustomEvent("litman:load-tags"));
-      window.dispatchEvent(new CustomEvent("litman:refresh-list"));
+      window.dispatchEvent(new CustomEvent("brickmirror:load-tags"));
+      window.dispatchEvent(new CustomEvent("brickmirror:refresh-list"));
     },
   });
 });

@@ -19,7 +19,7 @@ Alpine.data("exportPanel", function (): AlpineData<ExportPanelState> {
     selectAll: false,
 
     init() {
-      window.addEventListener("litman:refresh-export", () => this.refresh());
+      window.addEventListener("brickmirror:refresh-export", () => this.refresh());
       this.$watch("format", () => this.refresh());
     },
 
