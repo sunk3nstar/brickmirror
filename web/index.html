@@ -1924,7 +1924,7 @@
         >
             <div
                 @click.away="closeTagManager"
-                class="bg-surface rounded-2xl shadow-xl w-full max-w-md max-h-[80vh] flex flex-col"
+                class="bg-surface rounded-2xl shadow-xl w-full max-w-md h-[26rem] max-h-[80vh] flex flex-col"
             >
                 <div
                     class="px-6 py-4 border-b border-border flex items-center justify-between shrink-0"
@@ -2486,7 +2486,7 @@
         >
             <div
                 @click.away="closeSettings"
-                class="bg-surface rounded-2xl shadow-xl w-full max-w-lg max-h-[80vh] flex flex-col"
+                class="bg-surface rounded-2xl shadow-xl w-full max-w-lg h-[26rem] max-h-[80vh] flex flex-col"
             >
                 <div
                     class="px-6 py-4 border-b border-border flex items-center justify-between shrink-0"
@@ -2543,7 +2543,12 @@
                     <!-- 选项卡内容 -->
                     <div class="flex-1 p-5 overflow-y-auto space-y-5">
                         <!-- 外观选项卡 -->
-                        <div x-show="settingsTab === 'appearance'">
+                        <div
+                            x-show="settingsTab === 'appearance'"
+                            x-transition:enter="transition ease-out duration-150"
+                            x-transition:enter-start="opacity-0 translate-y-1"
+                            x-transition:enter-end="opacity-100 translate-y-0"
+                        >
                             <p class="text-sm font-medium mb-2">主题</p>
                             <div class="space-y-1">
                                 <template x-for="t in themes" :key="t.id">
@@ -2554,13 +2559,35 @@
                                         :class="themeId === t.id ? 'border-accent bg-accent/10 text-accent' : 'border-border hover:bg-muted/10'"
                                     >
                                         <span x-text="t.name"></span>
-                                        <span x-show="themeId === t.id">✓</span>
+                                        <span class="flex items-center gap-1.5">
+                                            <span class="flex items-center gap-0.5">
+                                                <span
+                                                    class="h-2 w-2 rounded-full ring-1 ring-inset ring-black/10"
+                                                    :style="`background-color: ${(isDark ? t.dark : t.light).background}`"
+                                                ></span>
+                                                <span
+                                                    class="h-2 w-2 rounded-full ring-1 ring-inset ring-black/10"
+                                                    :style="`background-color: ${(isDark ? t.dark : t.light).accent}`"
+                                                ></span>
+                                                <span
+                                                    class="h-2 w-2 rounded-full ring-1 ring-inset ring-black/10"
+                                                    :style="`background-color: ${(isDark ? t.dark : t.light).text}`"
+                                                ></span>
+                                            </span>
+                                            <span x-show="themeId === t.id">✓</span>
+                                        </span>
                                     </button>
                                 </template>
                             </div>
                         </div>
                         <!-- 存储选项卡 -->
-                        <div x-show="settingsTab === 'storage'" class="space-y-4">
+                        <div
+                            x-show="settingsTab === 'storage'"
+                            x-transition:enter="transition ease-out duration-150"
+                            x-transition:enter-start="opacity-0 translate-y-1"
+                            x-transition:enter-end="opacity-100 translate-y-0"
+                            class="space-y-5"
+                        >
                             <div>
                                 <div class="flex items-center gap-2 mb-2">
                                     <p class="text-sm font-medium">数据目录</p>
@@ -2620,17 +2647,29 @@
                             </p>
                         </div>
                         <!-- 关于选项卡 -->
-                        <div x-show="settingsTab === 'about'" class="space-y-2">
-                            <p class="text-sm font-medium">砖镜 BrickMirror</p>
-                            <p class="text-sm text-muted">
-                                一款文献管理与笔记工具，以MIT许可证开源。
-                            </p>
-                            <p class="text-sm text-muted">
-                                作者: sunk3nstar
-                            </p>
-                            <p class="text-sm text-muted">
-                                版本 <span x-text="appVersion"></span>
-                            </p>
+                        <div
+                            x-show="settingsTab === 'about'"
+                            x-transition:enter="transition ease-out duration-150"
+                            x-transition:enter-start="opacity-0 translate-y-1"
+                            x-transition:enter-end="opacity-100 translate-y-0"
+                            class="space-y-5"
+                        >
+                            <div>
+                                <p class="text-sm font-medium mb-2">砖镜 BrickMirror</p>
+                                <p class="text-sm text-muted">
+                                    一款文献管理与笔记工具，以 MIT 许可证开源。
+                                </p>
+                            </div>
+                            <div class="space-y-1 text-sm">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-muted">作者</span>
+                                    <span>sunk3nstar</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-muted">版本</span>
+                                    <span x-text="appVersion"></span>
+                                </div>
+                            </div>
                         </div>
                         <!-- 未来选项卡内容将在此处添加 -->
                     </div>
