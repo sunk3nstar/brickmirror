@@ -55,7 +55,6 @@ cargo tauri build
 .
 ├── Cargo.toml                 # Cargo workspace 根
 ├── AGENTS.md                  # Agent 快速参考
-├── docs/                      # 规格与交接文档
 ├── src-tauri/                 # Rust 后端
 │   ├── src/
 │   │   ├── main.rs
@@ -66,10 +65,13 @@ cargo tauri build
 │   │   │   ├── paper.rs       # 文献 CRUD
 │   │   │   ├── relation.rs    # 文献关系命令
 │   │   │   ├── search.rs      # 搜索命令
+│   │   │   ├── storage.rs     # 数据目录查询/校验/切换/打开
 │   │   │   ├── tag.rs         # 标签 CRUD
+│   │   │   ├── window.rs      # 窗口控制提示（平铺/堆叠 WM 检测）
 │   │   │   └── zotero.rs      # Zotero 导入命令
 │   │   ├── db/                # 数据库连接、迁移、表操作
-│   │   │   ├── mod.rs         # 连接池初始化
+│   │   │   ├── mod.rs         # 连接池初始化（数据目录解析 + 启动降级）
+│   │   │   ├── config.rs      # settings.json 引导配置（数据目录持久化）
 │   │   │   ├── migrations.rs  # 版本化迁移
 │   │   │   ├── paper.rs       # papers 表查询
 │   │   │   ├── paper_tag.rs   # 关联表
@@ -101,13 +103,14 @@ cargo tauri build
 │   ├── tsconfig.json
 │   └── src/
 │       ├── api.ts             # Tauri invoke 封装
-│       ├── themes/            # 内置主题（JSON）
+│       ├── themes/            # 内置主题（JSON + 注册表）
 │       ├── types/
 │       │   └── alpine.d.ts
 │       ├── stores/
 │       │   └── list-store.ts  # 共享状态管理
 │       └── components/
 │           ├── app.ts
+│           ├── custom-select.ts   # 自绘下拉组件（替代原生 select）
 │           ├── paper-list.ts
 │           ├── paper-form.ts
 │           ├── paper-relations.ts
@@ -128,6 +131,8 @@ cargo tauri build
 
 数据库文件默认位于系统应用数据目录：
 
-- Linux: `~/.local/share/brickmirrorbrickmirrorbrickmirrortop.turdus.brickmirror/brickmirror.db`
+- Linux: `~/.local/share/top.brickmirror.brickmirror/brickmirror.db`
 - macOS: `~/Library/Application Support/top.brickmirror.brickmirror/brickmirror.db`
 - Windows: `%LOCALAPPDATA%\top.brickmirror.brickmirror\brickmirror.db`
+
+数据目录可在「设置 → 存储」中更改为任意位置。配置文件 `settings.json` 始终位于默认应用数据目录，不随数据目录迁移。

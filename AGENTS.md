@@ -63,12 +63,6 @@ project_dog/
 ├── Cargo.toml                 # Cargo workspace 根，包含 release profile 配置
 ├── README.md
 ├── AGENTS.md                  # 本文件
-├── docs/                      # 规格与交接文档
-│   ├── dock-notes-spec.md     # 四区 dock 布局 + 笔记强化规格
-│   ├── graph-view-spec.md     # 知识图谱可视化规格
-│   ├── handoff.md             # 交接文档
-│   ├── theme-system-spec.md   # 主题系统规格
-│   └── zotero-import-spec.md  # Zotero 导入规格
 ├── examples/                  # 示例数据，仅用于开发与测试
 │   └── bibtex/
 │       └── reference.bib
@@ -90,6 +84,7 @@ project_dog/
 │   │   │   ├── search.rs      # 搜索命令
 │   │   │   ├── storage.rs     # 数据目录查询/校验/切换/打开
 │   │   │   ├── tag.rs         # 标签 CRUD
+│   │   │   ├── window.rs      # 窗口控制提示（平铺/堆叠 WM 检测）
 │   │   │   └── zotero.rs      # Zotero 导入命令
 │   │   ├── db/                # 数据库连接、迁移、表操作
 │   │   │   ├── mod.rs         # 连接池初始化（数据目录解析 + 启动降级）
@@ -134,6 +129,7 @@ project_dog/
         │   └── list-store.ts  # Alpine.store('list') + asAlpine + listStore + toast
         └── components/
             ├── app.ts         # app() — 全局状态 / 主题 / 快捷键 / 模态开关
+            ├── custom-select.ts   # customSelect() — 自绘下拉组件（替代原生 select）
             ├── paper-list.ts  # paperList() — 列表展示 / 删除
             ├── paper-form.ts  # paperForm() — 表单编辑 / 标签选择 / 保存
             ├── paper-relations.ts  # paperRelations() — 文献关系双向管理
@@ -282,7 +278,7 @@ cd web && npm run build
 - 构建时可能出现 `__TAURI_BUNDLE_TYPE variable not found` 警告，不影响打包，与 Tauri CLI/库版本有关。
 - `vite build` 会提示 chunk 超过 500 kB 的警告（CodeMirror 6 + markdown-it + d3 全部打在单 chunk），桌面端从本地磁盘加载、无网络瓶颈，属预期现象，无需处理；如需静默可调高 `web/vite.config.ts` 的 `build.chunkSizeWarningLimit`。
 - 示例文件 `examples/bibtex/reference.bib` 通过 `include_str!` 嵌入二进制，用于前端“加载示例”功能；修改后需重新构建。
-- 原生 `<select>` 的展开选项弹层由 OS/WebKitGTK 渲染，无法用 CSS 主题化；闭合字段已用 `appearance: none` 适配主题，彻底统一需自绘下拉组件。
+- 原生 `<select>` 的展开选项弹层由 OS/WebKitGTK 渲染，无法用 CSS 主题化；闭合字段已用 `appearance: none` 适配主题，彻底统一需自绘下拉组件。`custom-select.ts` 提供了自绘下拉组件 `customSelect()`，支持 `x-modelable` 双向绑定，可完全主题化。
 
 
 ## 环境要求
