@@ -88,10 +88,12 @@ project_dog/
 │   │   │   ├── paper.rs       # 文献 CRUD
 │   │   │   ├── relation.rs    # 文献关系命令
 │   │   │   ├── search.rs      # 搜索命令
+│   │   │   ├── storage.rs     # 数据目录查询/校验/切换/打开
 │   │   │   ├── tag.rs         # 标签 CRUD
 │   │   │   └── zotero.rs      # Zotero 导入命令
 │   │   ├── db/                # 数据库连接、迁移、表操作
-│   │   │   ├── mod.rs         # 连接池初始化
+│   │   │   ├── mod.rs         # 连接池初始化（数据目录解析 + 启动降级）
+│   │   │   ├── config.rs      # settings.json 引导配置（数据目录持久化）
 │   │   │   ├── migrations.rs  # 版本化迁移
 │   │   │   ├── paper.rs       # papers 表查询
 │   │   │   ├── paper_tag.rs   # 关联表
@@ -174,7 +176,10 @@ cd web && npm run build
 - 数据库操作统一放在 `src-tauri/src/db/` 下，接收 `&Connection`。
 - 数据模型放在 `src-tauri/src/models/`，对外暴露的字段使用 `serde`。
 - 迁移脚本使用 `PRAGMA user_version` 做版本控制，启动时自动执行。
-- 数据库文件位于 `app_local_data_dir()/brickmirror.db`，启用 WAL 和 foreign_keys。
+- 数据库文件位于数据目录下的 `brickmirror.db`，启用 WAL 和 foreign_keys。数据目录默认为 `app_local_data_dir()`，可由用户在「设置 → 存储」中更改为任意位置（解决 Windows C 盘空间问题）。
+- **存储配置引导机制**：`db/config.rs` 的 `StorageConfig { data_dir }` 持久化在固定位置的 `app_local_data_dir()/settings.json`（不随数据目录迁移，否则换目录后无法定位配置）；文件缺失或损坏时回退默认值。
+- **启动降级**：自定义数据目录不可用时（盘符移除等），启动回退默认目录并记录警告（`db::take_storage_warning()`），前端 `initApp` 拉取后强弹模态提示（不响应 Esc/点击遮罩，必须显式确认），保证界面可用、用户可在设置中改选有效位置。默认目录也失败才 panic。
+- **数据目录切换**：`commands/storage.rs` 提供 `check_data_dir` 预检（同目录/已有库合法性/可写性）与 `set_data_dir` 切换；迁移现有数据用 `VACUUM INTO`（安全复制、规避 WAL 边界），目标已有合法 SQLite 库则直接使用、非 SQLite 文件一律拒绝（绝不覆盖）；重启后生效，旧目录文件不自动删除。
 - 时间戳使用 RFC 3339 字符串存储。
 
 ### 前端
@@ -217,6 +222,8 @@ cd web && npm run build
   - 列表查询：关键词、标签 any/all、阅读状态、排序、分页、无上限（limit <= 0 返回全部）
   - 文献关系：双向列表、唯一约束、级联删除、方向标志 `is_directed`、`cites` 强制有向、全量边查询
   - Zotero 解析：8 种类型、字段映射、creators、集合递归、独立笔记识别
+  - 存储配置：settings.json 解析 roundtrip、损坏/类型错误回退默认
+  - 数据目录切换：SQLite 合法性校验、目录可写性探测、`VACUUM INTO` 迁移往返（行数一致）、拒绝已存在目标且不破坏原文件
   - 笔记功能：预览/编辑模式切换、快捷键保存、状态同步（通过 GUI 交互测试验证）
 - GUI 交互测试由于LLM能力限制较难执行，应当交给用户；若LLM具备图像读取功能，可运行程序并调用截图检验前端界面是否实现正确而不告知用户；核心逻辑应通过 Rust 单元测试验证。
 

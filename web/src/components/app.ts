@@ -1,6 +1,7 @@
 import Alpine from "alpinejs";
+import { open } from "@tauri-apps/plugin-dialog";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { api, Tag } from "../api";
+import { api, StorageInfo, Tag } from "../api";
 import { asAlpine, listStore } from "../stores/list-store";
 import { defaultThemeId, themes } from "../themes";
 import type { ThemeDef } from "../themes";
@@ -36,6 +37,10 @@ interface AppState {
   isDark: boolean;
   themeId: string;
   themes: ThemeDef[];
+  storageInfo: StorageInfo | null;
+  migrateOnSwitch: boolean;
+  storageWarning: string | null;
+  storageWarningOpen: boolean;
   initApp(): void;
   loadTags(): Promise<void>;
   openCreate(): void;
@@ -67,6 +72,12 @@ interface AppState {
   toggleTheme(): void;
   setTheme(id: string): void;
   applyTheme(): void;
+  loadStorageInfo(): Promise<void>;
+  pickDataDir(): Promise<void>;
+  resetDataDir(): Promise<void>;
+  openDataDir(): Promise<void>;
+  dismissStorageWarning(): void;
+  goStorageSettings(): void;
   toast(message: string, type?: "info" | "error"): void;
 }
 
@@ -84,6 +95,11 @@ Alpine.data("app", function (): AlpineData<AppState> {
         id: "appearance",
         name: "外观",
         icon: "M4.098 19.902a3.75 3.75 0 005.304 0l6.401-6.402M6.75 21A3.75 3.75 0 013 17.25V4.125C3 3.504 3.504 3 4.125 3h5.25c.621 0 1.125.504 1.125 1.125v4.072M6.75 21a3.75 3.75 0 003.75-3.75V8.197M6.75 21h13.125c.621 0 1.125-.504 1.125-1.125v-5.25c0-.621-.504-1.125-1.125-1.125h-4.072M10.5 8.197l2.88-2.88c.438-.439 1.15-.439 1.59 0l3.712 3.713c.44.44.44 1.152 0 1.59l-2.879 2.88M6.75 17.25h.008v.008H6.75v-.008z",
+      },
+      {
+        id: "storage",
+        name: "存储",
+        icon: "M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 5.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125",
       },
       {
         id: "about",
@@ -107,6 +123,10 @@ Alpine.data("app", function (): AlpineData<AppState> {
     isDark: false,
     themeId: defaultThemeId,
     themes,
+    storageInfo: null,
+    migrateOnSwitch: true,
+    storageWarning: null as string | null,
+    storageWarningOpen: false,
 
     async initApp() {
       this.loadTheme();
@@ -115,6 +135,12 @@ Alpine.data("app", function (): AlpineData<AppState> {
         this.windowControlsHint = await api.getWindowControlsHint();
         this.isMaximized = await getCurrentWindow().isMaximized();
         this.appVersion = await api.getAppVersion();
+        // 启动降级警告：自定义数据目录不可用已回退默认时强弹提示
+        const warning = await api.getStorageWarning();
+        if (warning) {
+          this.storageWarning = warning;
+          this.storageWarningOpen = true;
+        }
       } catch {
         // 在浏览器环境或非 Tauri 运行时静默回退
         this.windowControlsHint = "stacking";
@@ -307,6 +333,7 @@ Alpine.data("app", function (): AlpineData<AppState> {
     openSettings() {
       this.settingsOpen = true;
       this.settingsTab = this.settingsTabs[0]?.id ?? "appearance";
+      void this.loadStorageInfo();
     },
 
     closeSettings() {
@@ -399,12 +426,13 @@ Alpine.data("app", function (): AlpineData<AppState> {
       );
     },
 
-    // 全局 Esc：笔记编辑态优先取消编辑，否则关闭所有模态
+    // 全局 Esc：笔记编辑态优先取消编辑，存储警告次之（强制显式确认），否则关闭所有模态
     handleEscape() {
       if (this.noteEditing) {
         window.dispatchEvent(new CustomEvent("brickmirror:cancel-note"));
         return;
       }
+      if (this.storageWarningOpen) return;
       this.closeAllModals();
     },
 
@@ -466,6 +494,93 @@ Alpine.data("app", function (): AlpineData<AppState> {
       }
       root.classList.toggle("dark", this.isDark);
       root.dataset.theme = theme.id;
+    },
+
+    async loadStorageInfo() {
+      try {
+        this.storageInfo = await api.getStorageInfo();
+      } catch {
+        // 非 Tauri 运行时静默回退
+      }
+    },
+
+    async pickDataDir() {
+      try {
+        const selected = await open({
+          directory: true,
+          title: "选择数据目录",
+          multiple: false,
+        });
+        if (!selected || typeof selected !== "string") return;
+
+        const check = await api.checkDataDir(selected);
+        if (check.same_as_current) {
+          this.toast("新目录与当前数据目录相同，无需更改", "error");
+          return;
+        }
+        if (!check.creatable) {
+          this.toast("目录不可创建或不可写", "error");
+          return;
+        }
+
+        let proceed = false;
+        if (check.has_db && check.db_valid) {
+          proceed = confirm(
+            "目标位置已存在数据库，切换后将直接使用它（不会覆盖任何文件）。\n\n" +
+              selected +
+              "\n\n重启应用后生效。确认更改？"
+          );
+        } else if (this.migrateOnSwitch) {
+          proceed = confirm(
+            "将把现有数据迁移到新目录（原目录文件保留）。\n\n" +
+              selected +
+              "\n\n重启应用后生效。确认更改？"
+          );
+        } else {
+          proceed = confirm(
+            "将在新目录创建空数据库（不迁移现有数据）。\n\n" +
+              selected +
+              "\n\n重启应用后生效。确认更改？"
+          );
+        }
+        if (!proceed) return;
+
+        await api.setDataDir(selected, this.migrateOnSwitch && !check.has_db);
+        this.toast("数据目录已更新，重启应用后生效", "info");
+        await this.loadStorageInfo();
+      } catch (e) {
+        this.toast("更改数据目录失败：" + e, "error");
+      }
+    },
+
+    async resetDataDir() {
+      try {
+        await api.setDataDir(null, false);
+        this.toast("已恢复默认数据目录，重启应用后生效", "info");
+        await this.loadStorageInfo();
+      } catch (e) {
+        this.toast("恢复默认失败：" + e, "error");
+      }
+    },
+
+    async openDataDir() {
+      try {
+        await api.openDataDir();
+      } catch (e) {
+        this.toast("打开数据目录失败：" + e, "error");
+      }
+    },
+
+    dismissStorageWarning() {
+      this.storageWarningOpen = false;
+    },
+
+    goStorageSettings() {
+      this.storageWarningOpen = false;
+      this.settingsOpen = true;
+      const storageTab = this.settingsTabs.find((t: { id: string }) => t.id === "storage");
+      this.settingsTab = storageTab?.id ?? this.settingsTabs[0]?.id ?? "appearance";
+      void this.loadStorageInfo();
     },
 
     async minimizeWindow() {

@@ -8,6 +8,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let app_handle = app.handle();
             db::init(&app_handle)?;
@@ -28,6 +29,11 @@ pub fn run() {
             commands::tag::update_tag,
             commands::tag::delete_tag,
             commands::window::get_window_controls_hint,
+            commands::storage::get_storage_info,
+            commands::storage::get_storage_warning,
+            commands::storage::check_data_dir,
+            commands::storage::set_data_dir,
+            commands::storage::open_data_dir,
             commands::search::search_papers,
             commands::export::export_papers,
             commands::import::import_bibtex,

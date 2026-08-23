@@ -69,6 +69,19 @@ export interface RelationView {
   incoming: PaperRelation[];
 }
 
+export interface StorageInfo {
+  data_dir: string;
+  db_path: string;
+  is_custom: boolean;
+}
+
+export interface DataDirCheck {
+  same_as_current: boolean;
+  has_db: boolean;
+  db_valid: boolean;
+  creatable: boolean;
+}
+
 export interface PaperFormData {
   title: string;
   authors: string;
@@ -261,6 +274,26 @@ export const api = {
 
   async getAppVersion(): Promise<string> {
     return getVersion();
+  },
+
+  async getStorageInfo(): Promise<StorageInfo> {
+    return invoke("get_storage_info");
+  },
+
+  async getStorageWarning(): Promise<string | null> {
+    return invoke("get_storage_warning");
+  },
+
+  async checkDataDir(path: string): Promise<DataDirCheck> {
+    return invoke("check_data_dir", { path });
+  },
+
+  async setDataDir(path: string | null, migrate: boolean): Promise<void> {
+    return invoke("set_data_dir", { path, migrate });
+  },
+
+  async openDataDir(): Promise<void> {
+    return invoke("open_data_dir", {});
   },
 };
 
