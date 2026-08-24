@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="brickGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C95734"/>
+      <stop offset="1" stop-color="#A84425"/>
+    </linearGradient>
+    <linearGradient id="mirrorGrad" gradientUnits="userSpaceOnUse" x1="250" y1="800" x2="850" y2="200">
+      <stop offset="0" stop-color="#7E9EBE"/>
+      <stop offset="0.55" stop-color="#B4CFE4"/>
+      <stop offset="1" stop-color="#E2EFFA"/>
+    </linearGradient>
+    <clipPath id="brickClip">
+      <rect x="32" y="32" width="960" height="960" rx="200"/>
+    </clipPath>
+    <clipPath id="mirrorClip">
+      <polygon points="32,32 992,32 992,992"/>
+    </clipPath>
+  </defs>
+
+  <!-- 砖体：全出血圆角方 -->
+  <rect x="32" y="32" width="960" height="960" rx="200" fill="url(#brickGrad)"/>
+
+  <!-- 灰缝：顺砌砖纹，被镜面斜切"磨断" -->
+  <g clip-path="url(#brickClip)" stroke="#8F3519" stroke-width="26" stroke-linecap="square">
+    <line x1="32" y1="352" x2="992" y2="352"/>
+    <line x1="32" y1="672" x2="992" y2="672"/>
+    <line x1="512" y1="32" x2="512" y2="352"/>
+    <line x1="272" y1="352" x2="272" y2="672"/>
+    <line x1="752" y1="352" x2="752" y2="672"/>
+    <line x1="512" y1="672" x2="512" y2="992"/>
+  </g>
+
+  <g clip-path="url(#brickClip)">
+    <!-- 镜面：对角线右上，偏蓝的钢色渐变 -->
+    <polygon points="32,32 992,32 992,992" fill="url(#mirrorGrad)"/>
+
+    <!-- 镜中残影：砖纹仍隐约映在镜里 -->
+    <g clip-path="url(#mirrorClip)" stroke="#4E6A85" stroke-width="20" opacity="0.18">
+      <line x1="272" y1="32" x2="272" y2="992"/>
+      <line x1="512" y1="32" x2="512" y2="992"/>
+      <line x1="752" y1="32" x2="752" y2="992"/>
+    </g>
+
+    <!-- 抛光白痕 -->
+    <g clip-path="url(#mirrorClip)" fill="#FFFFFF">
+      <polygon points="620,32 780,32 320,992 160,992" opacity="0.34"/>
+      <polygon points="830,32 880,32 420,992 370,992" opacity="0.22"/>
+    </g>
+
+    <!-- 对角线抛光亮边 -->
+    <line x1="32" y1="32" x2="992" y2="992" stroke="#FFFFFF" stroke-width="8" opacity="0.5"/>
+  </g>
+
+  <!-- 星芒 -->
+  <path fill="#FFFFFF" d="M 660 240 C 670 330 685 345 775 355 C 685 365 670 380 660 470 C 650 380 635 365 545 355 C 635 345 650 330 660 240 Z"/>
+
+  <!-- 边缘暗部：随材质渐变（砖侧深陶土 → 镜侧深钢蓝），轻微柔化 -->
+  <linearGradient id="edgeGrad" gradientUnits="userSpaceOnUse" x1="150" y1="900" x2="900" y2="150">
+    <stop offset="0" stop-color="#7E3216"/>
+    <stop offset="1" stop-color="#46617E"/>
+  </linearGradient>
+  <filter id="edgeSoft" x="-5%" y="-5%" width="110%" height="110%">
+    <feGaussianBlur stdDeviation="3"/>
+  </filter>
+  <rect x="32" y="32" width="960" height="960" rx="200" fill="none" stroke="url(#edgeGrad)" stroke-width="16" opacity="0.55" filter="url(#edgeSoft)"/>
+</svg>
