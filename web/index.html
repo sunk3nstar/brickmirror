@@ -120,403 +120,169 @@
             </div>
         </div>
         <div class="flex flex-col flex-1 min-h-0 w-full">
-        <div class="flex flex-1 min-h-0 w-full">
-            <!-- Section: Sidebar -->
-            <aside
-                class="shrink-0 overflow-hidden transition-[width] duration-200 ease-in-out"
-                :class="sidebarLeftOpen ? 'w-64 border-r border-border' : 'w-0'"
-            >
-                <div class="w-64 h-full bg-surface flex flex-col">
-
-                <div class="flex-1 overflow-y-auto p-4 space-y-6">
-                    <!-- Sidebar: Read Status Filter -->
-                    <div x-data="filterStatus()" x-init="init">
-                        <h3
-                            class="text-xs font-semibold uppercase tracking-wider text-muted mb-2"
-                        >
-                            阅读状态
-                        </h3>
-                        <div class="space-y-1">
-                            <button
-                                @click="setFilter(null)"
-                                :class="$store.list.readStatus === null ? 'bg-accent/10 text-accent' : 'hover:bg-muted/10'"
-                                class="w-full text-left px-3 py-2 rounded-md text-sm flex items-center justify-between transition-colors"
-                            >
-                                <span>全部</span>
-                                <span
-                                    class="text-xs text-muted"
-                                    x-text="counts.total"
-                                ></span>
-                            </button>
-                            <button
-                                @click="setFilter(0)"
-                                :class="$store.list.readStatus === 0 ? 'bg-accent/10 text-accent' : 'hover:bg-muted/10'"
-                                class="w-full text-left px-3 py-2 rounded-md text-sm flex items-center justify-between transition-colors"
-                            >
-                                <span>未读</span>
-                                <span
-                                    class="text-xs text-muted"
-                                    x-text="counts.unread"
-                                ></span>
-                            </button>
-                            <button
-                                @click="setFilter(1)"
-                                :class="$store.list.readStatus === 1 ? 'bg-accent/10 text-accent' : 'hover:bg-muted/10'"
-                                class="w-full text-left px-3 py-2 rounded-md text-sm flex items-center justify-between transition-colors"
-                            >
-                                <span>在读</span>
-                                <span
-                                    class="text-xs text-muted"
-                                    x-text="counts.reading"
-                                ></span>
-                            </button>
-                            <button
-                                @click="setFilter(2)"
-                                :class="$store.list.readStatus === 2 ? 'bg-accent/10 text-accent' : 'hover:bg-muted/10'"
-                                class="w-full text-left px-3 py-2 rounded-md text-sm flex items-center justify-between transition-colors"
-                            >
-                                <span>已读</span>
-                                <span
-                                    class="text-xs text-muted"
-                                    x-text="counts.read"
-                                ></span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Sidebar: Tags Filter -->
-                    <div x-data="filterTags()" x-init="init">
-                        <div class="flex items-center justify-between mb-2">
-                            <h3
-                                class="text-xs font-semibold uppercase tracking-wider text-muted"
-                            >
-                                标签
-                            </h3>
-                            <button
-                                @click="openTagManager"
-                                class="text-xs text-accent hover:text-accent"
-                            >
-                                管理
-                            </button>
-                        </div>
-                        <div class="flex items-center mb-2 p-0.5 rounded-lg bg-muted/10">
-                            <button
-                                type="button"
-                                @click="$store.list.tagMode = 'any'"
-                                :class="$store.list.tagMode === 'any' ? 'bg-surface text-foreground shadow-sm' : 'text-muted hover:text-foreground'"
-                                title="匹配任一选中标签"
-                                class="flex-1 px-2 py-1 rounded-md text-xs font-medium transition-colors"
-                            >
-                                任意
-                            </button>
-                            <button
-                                type="button"
-                                @click="$store.list.tagMode = 'all'"
-                                :class="$store.list.tagMode === 'all' ? 'bg-surface text-foreground shadow-sm' : 'text-muted hover:text-foreground'"
-                                title="匹配全部选中标签"
-                                class="flex-1 px-2 py-1 rounded-md text-xs font-medium transition-colors"
-                            >
-                                全部
-                            </button>
-                        </div>
-                        <div class="space-y-1 max-h-64 overflow-y-auto">
-                            <template x-for="tag in tags" :key="tag.id">
-                                <button
-                                    @click="toggleTag(tag.id)"
-                                    :class="$store.list.selectedTags.includes(tag.id) ? 'bg-accent/10' : 'hover:bg-muted/10'"
-                                    class="w-full text-left px-3 py-2 rounded-md text-sm flex items-center gap-2 transition-colors"
-                                >
-                                    <span
-                                        class="h-2.5 w-2.5 rounded-full"
-                                        :style="`background-color: ${tag.color}`"
-                                    ></span>
-                                    <span x-text="tag.name"></span>
-                                </button>
-                            </template>
-                            <div
-                                x-show="tags.length === 0"
-                                class="text-xs text-muted px-3 py-2"
-                            >
-                                暂无标签
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                </div>
-            </aside>
-
-            <!-- Section: Main Content -->
-            <main
-                class="flex-1 flex flex-col min-w-0 bg-background"
-            >
-                <!-- Main: Top Bar (Search / Sort / New) -->
-                <header
-                    class="border-b border-border bg-surface px-6 py-3 flex items-center justify-between gap-4"
+            <div class="flex flex-1 min-h-0 w-full">
+                <!-- Section: Sidebar -->
+                <aside
+                    class="shrink-0 overflow-hidden transition-[width] duration-200 ease-in-out"
+                    :class="sidebarLeftOpen ? 'w-64 border-r border-border' : 'w-0'"
                 >
-                    <div class="flex-1 max-w-xl">
-                        <div class="relative">
-                            <input
-                                x-ref="searchInput"
-                                x-model="$store.list.keyword"
-                                type="text"
-                                placeholder="搜索标题、作者、期刊、DOI... (Ctrl+K)"
-                                @keydown.escape.stop="$store.list.keyword = ''"
-                                class="w-full pl-10 pr-9 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-accent"
-                            />
-                            <svg
-                                x-show="!$store.list.keyword"
-                                class="absolute left-3 top-2.5 h-4 w-4 text-muted"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                                ></path>
-                            </svg>
-                            <button
-                                x-show="$store.list.keyword"
-                                @click="$store.list.keyword = ''"
-                                class="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-muted hover:text-foreground hover:bg-muted/10 transition-colors"
-                                title="清空搜索"
-                            >
-                                <svg
-                                    class="h-4 w-4"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
+                    <div class="w-64 h-full bg-surface flex flex-col">
+                        <div class="flex-1 overflow-y-auto p-4 space-y-6">
+                            <!-- Sidebar: Read Status Filter -->
+                            <div x-data="filterStatus()" x-init="init">
+                                <h3
+                                    class="text-xs font-semibold uppercase tracking-wider text-muted mb-2"
                                 >
-                                    <path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        stroke-width="2"
-                                        d="M6 18L18 6M6 6l12 12"
-                                    ></path>
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="flex items-center gap-2">
-                        <!-- 图谱模式下排序无意义，隐藏排序字段与升降序 -->
-                        <div class="flex items-center gap-1.5" x-show="mainView === 'list'">
-                            <div
-                                x-data="customSelect({ options: [
-                                    { value: 'updated_at', label: '最近更新' },
-                                    { value: 'created_at', label: '最近创建' },
-                                    { value: 'year', label: '发表年份' },
-                                    { value: 'title', label: '标题' },
-                                ] })"
-                                x-model="$store.list.sortBy"
-                                x-modelable="value"
-                                class="relative w-36 shrink-0"
-                                @keydown.escape.window="close"
-                            >
-                                <button
-                                    type="button"
-                                    @click="toggle"
-                                    class="w-full flex items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
-                                >
-                                    <span
-                                        class="truncate"
-                                        x-text="label() || '排序'"
-                                    ></span>
-                                    <svg
-                                        class="h-4 w-4 text-muted shrink-0 absolute right-2.5"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
+                                    阅读状态
+                                </h3>
+                                <div class="space-y-1">
+                                    <button
+                                        @click="setFilter(null)"
+                                        :class="$store.list.readStatus === null ? 'bg-accent/10 text-accent' : 'hover:bg-muted/10'"
+                                        class="w-full text-left px-3 py-2 rounded-md text-sm flex items-center justify-between transition-colors"
                                     >
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            stroke-width="2"
-                                            d="M19.5 8.25l-7.5 7.5-7.5-7.5"
-                                        ></path>
-                                    </svg>
-                                </button>
-                                <div
-                                    x-show="open"
-                                    x-transition.opacity.duration.100ms
-                                    @click.outside="close"
-                                    class="absolute z-30 mt-1 w-full rounded-lg border border-border bg-surface shadow-lg py-1"
-                                >
-                                    <template
-                                        x-for="opt in options"
-                                        :key="opt.value"
+                                        <span>全部</span>
+                                        <span
+                                            class="text-xs text-muted"
+                                            x-text="counts.total"
+                                        ></span>
+                                    </button>
+                                    <button
+                                        @click="setFilter(0)"
+                                        :class="$store.list.readStatus === 0 ? 'bg-accent/10 text-accent' : 'hover:bg-muted/10'"
+                                        class="w-full text-left px-3 py-2 rounded-md text-sm flex items-center justify-between transition-colors"
                                     >
-                                        <button
-                                            type="button"
-                                            @click="select(opt.value)"
-                                            :class="value === opt.value ? 'bg-accent/10 text-accent' : 'hover:bg-muted/10 text-foreground'"
-                                            class="w-full text-left px-3 py-1.5 text-sm transition-colors"
-                                            x-text="opt.label"
-                                        ></button>
-                                    </template>
+                                        <span>未读</span>
+                                        <span
+                                            class="text-xs text-muted"
+                                            x-text="counts.unread"
+                                        ></span>
+                                    </button>
+                                    <button
+                                        @click="setFilter(1)"
+                                        :class="$store.list.readStatus === 1 ? 'bg-accent/10 text-accent' : 'hover:bg-muted/10'"
+                                        class="w-full text-left px-3 py-2 rounded-md text-sm flex items-center justify-between transition-colors"
+                                    >
+                                        <span>在读</span>
+                                        <span
+                                            class="text-xs text-muted"
+                                            x-text="counts.reading"
+                                        ></span>
+                                    </button>
+                                    <button
+                                        @click="setFilter(2)"
+                                        :class="$store.list.readStatus === 2 ? 'bg-accent/10 text-accent' : 'hover:bg-muted/10'"
+                                        class="w-full text-left px-3 py-2 rounded-md text-sm flex items-center justify-between transition-colors"
+                                    >
+                                        <span>已读</span>
+                                        <span
+                                            class="text-xs text-muted"
+                                            x-text="counts.read"
+                                        ></span>
+                                    </button>
                                 </div>
                             </div>
-                            <button
-                                @click="$store.list.sortOrder = $store.list.sortOrder === 'asc' ? 'desc' : 'asc'"
-                                :title="$store.list.sortOrder === 'desc' ? '当前降序，点击切换为升序' : '当前升序，点击切换为降序'"
-                                class="h-9 w-9 shrink-0 flex items-center justify-center rounded-lg border border-border bg-surface text-muted hover:text-accent transition-colors"
-                            >
-                                <svg
-                                    x-show="$store.list.sortOrder === 'desc'"
-                                    class="h-4 w-4"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
+
+                            <!-- Sidebar: Tags Filter -->
+                            <div x-data="filterTags()" x-init="init">
+                                <div
+                                    class="flex items-center justify-between mb-2"
                                 >
-                                    <path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        stroke-width="2"
-                                        d="M19.5 8.25l-7.5 7.5-7.5-7.5"
-                                    ></path>
-                                </svg>
-                                <svg
-                                    x-show="$store.list.sortOrder === 'asc'"
-                                    class="h-4 w-4"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
+                                    <h3
+                                        class="text-xs font-semibold uppercase tracking-wider text-muted"
+                                    >
+                                        标签
+                                    </h3>
+                                    <button
+                                        @click="openTagManager"
+                                        class="text-xs text-accent hover:text-accent"
+                                    >
+                                        管理
+                                    </button>
+                                </div>
+                                <div
+                                    class="flex items-center mb-2 p-0.5 rounded-lg bg-muted/10"
                                 >
-                                    <path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        stroke-width="2"
-                                        d="M19.5 15.75l-7.5-7.5-7.5 7.5"
-                                    ></path>
-                                </svg>
-                            </button>
+                                    <button
+                                        type="button"
+                                        @click="$store.list.tagMode = 'any'"
+                                        :class="$store.list.tagMode === 'any' ? 'bg-surface text-foreground shadow-sm' : 'text-muted hover:text-foreground'"
+                                        title="匹配任一选中标签"
+                                        class="flex-1 px-2 py-1 rounded-md text-xs font-medium transition-colors"
+                                    >
+                                        任意
+                                    </button>
+                                    <button
+                                        type="button"
+                                        @click="$store.list.tagMode = 'all'"
+                                        :class="$store.list.tagMode === 'all' ? 'bg-surface text-foreground shadow-sm' : 'text-muted hover:text-foreground'"
+                                        title="匹配全部选中标签"
+                                        class="flex-1 px-2 py-1 rounded-md text-xs font-medium transition-colors"
+                                    >
+                                        全部
+                                    </button>
+                                </div>
+                                <div class="space-y-1 max-h-64 overflow-y-auto">
+                                    <template x-for="tag in tags" :key="tag.id">
+                                        <button
+                                            @click="toggleTag(tag.id)"
+                                            :class="$store.list.selectedTags.includes(tag.id) ? 'bg-accent/10' : 'hover:bg-muted/10'"
+                                            class="w-full text-left px-3 py-2 rounded-md text-sm flex items-center gap-2 transition-colors"
+                                        >
+                                            <span
+                                                class="h-2.5 w-2.5 rounded-full"
+                                                :style="`background-color: ${tag.color}`"
+                                            ></span>
+                                            <span x-text="tag.name"></span>
+                                        </button>
+                                    </template>
+                                    <div
+                                        x-show="tags.length === 0"
+                                        class="text-xs text-muted px-3 py-2"
+                                    >
+                                        暂无标签
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                        <button
-                            @click="toggleMainView"
-                            :title="mainView === 'list' ? '切换到图谱视图' : '切换到列表视图'"
-                            :class="mainView === 'graph' ? 'text-accent border-accent bg-accent/10' : 'text-muted hover:text-accent'"
-                            class="h-9 w-9 shrink-0 flex items-center justify-center rounded-lg border border-border bg-surface transition-colors"
-                        >
-                            <svg
-                                x-show="mainView === 'list'"
-                                class="h-4 w-4"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <circle cx="6" cy="6" r="2.25"></circle>
-                                <circle cx="18" cy="7.5" r="2.25"></circle>
-                                <circle cx="12" cy="18" r="2.25"></circle>
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M8.2 6.4l7.5 1M7 8.2l4 7.6M17 9.6l-3.9 6.4"
-                                ></path>
-                            </svg>
-                            <svg
-                                x-show="mainView === 'graph'"
-                                class="h-4 w-4"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"
-                                ></path>
-                            </svg>
-                        </button>
-                        <button
-                            @click="openCreate"
-                            class="px-4 py-2 bg-accent hover:bg-accent-hover text-accent-contrast text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
-                        >
-                            <svg
-                                class="h-4 w-4"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M12 4v16m8-8H4"
-                                ></path>
-                            </svg>
-                            新建
-                        </button>
                     </div>
-                </header>
+                </aside>
 
-                <!-- Main: Paper List -->
-                <div
-                    class="flex-1 overflow-y-auto p-6"
-                    x-data="paperList()"
-                    x-show="mainView === 'list'"
-                >
-                    <div
-                        x-show="$store.list.loading"
-                        class="flex items-center justify-center h-32 text-muted"
+                <!-- Section: Main Content -->
+                <main class="flex-1 flex flex-col min-w-0 bg-background">
+                    <!-- Main: Top Bar (Search / Sort / New) -->
+                    <header
+                        class="border-b border-border bg-surface px-6 py-3 flex items-center justify-between gap-4"
                     >
-                        <svg
-                            class="animate-spin h-5 w-5 mr-2"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                        >
-                            <circle
-                                class="opacity-25"
-                                cx="12"
-                                cy="12"
-                                r="10"
-                                stroke="currentColor"
-                                stroke-width="4"
-                            ></circle>
-                            <path
-                                class="opacity-75"
-                                fill="currentColor"
-                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                            ></path>
-                        </svg>
-                        加载中...
-                    </div>
-
-                    <div
-                        x-show="!$store.list.loading && $store.list.papers.length === 0"
-                        class="flex flex-col items-center justify-center h-64 text-muted"
-                    >
-                        <!-- 空库：邀请行动 -->
-                        <div
-                            x-show="!$store.list.keyword && $store.list.selectedTags.length === 0 && $store.list.readStatus === null"
-                            class="flex flex-col items-center text-center"
-                        >
-                            <svg
-                                class="h-12 w-12 mb-3 text-muted/60"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="1.5"
-                                    d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                                ></path>
-                            </svg>
-                            <p class="text-sm font-medium text-foreground">
-                                文献库还是空的
-                            </p>
-                            <p class="text-xs mt-1">
-                                新建一篇文献，或从 BibTeX / Zotero 导入
-                            </p>
-                            <div class="flex items-center gap-3 mt-5">
+                        <div class="flex-1 max-w-xl">
+                            <div class="relative">
+                                <input
+                                    x-ref="searchInput"
+                                    x-model="$store.list.keyword"
+                                    type="text"
+                                    placeholder="搜索标题、作者、期刊、DOI... (Ctrl+K)"
+                                    @keydown.escape.stop="$store.list.keyword = ''"
+                                    class="w-full pl-10 pr-9 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+                                />
+                                <svg
+                                    x-show="!$store.list.keyword"
+                                    class="absolute left-3 top-2.5 h-4 w-4 text-muted"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                                    ></path>
+                                </svg>
                                 <button
-                                    @click="openCreate"
-                                    class="px-4 py-2 bg-accent hover:bg-accent-hover text-accent-contrast text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
+                                    x-show="$store.list.keyword"
+                                    @click="$store.list.keyword = ''"
+                                    class="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-muted hover:text-foreground hover:bg-muted/10 transition-colors"
+                                    title="清空搜索"
                                 >
                                     <svg
                                         class="h-4 w-4"
@@ -528,247 +294,82 @@
                                             stroke-linecap="round"
                                             stroke-linejoin="round"
                                             stroke-width="2"
-                                            d="M12 4v16m8-8H4"
+                                            d="M6 18L18 6M6 6l12 12"
                                         ></path>
                                     </svg>
-                                    新建第一篇文献
-                                </button>
-                                <button
-                                    @click="openImport"
-                                    class="px-4 py-2 text-sm font-medium rounded-lg border border-border hover:bg-muted/10 transition-colors"
-                                >
-                                    导入 BibTeX
                                 </button>
                             </div>
                         </div>
 
-                        <!-- 筛选无结果：给出方向 -->
-                        <div
-                            x-show="$store.list.keyword || $store.list.selectedTags.length > 0 || $store.list.readStatus !== null"
-                            class="flex flex-col items-center text-center"
-                        >
-                            <svg
-                                class="h-12 w-12 mb-3 text-muted/60"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="1.5"
-                                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                                ></path>
-                            </svg>
-                            <p class="text-sm font-medium text-foreground">
-                                没有匹配的文献
-                            </p>
-                            <p class="text-xs mt-1">试试调整关键词或筛选条件</p>
-                            <button
-                                @click="clearFilters"
-                                class="mt-5 px-4 py-2 text-sm font-medium rounded-lg border border-border hover:bg-muted/10 transition-colors"
-                            >
-                                清除筛选条件
-                            </button>
-                        </div>
-                    </div>
-
-                    <div
-                        x-show="!$store.list.loading && $store.list.papers.length > 0"
-                        class="divide-y divide-border"
-                    >
-                        <template
-                            x-for="paper in $store.list.papers"
-                            :key="paper.id"
-                        >
+                        <div class="flex items-center gap-2">
+                            <!-- 图谱模式下排序无意义，隐藏排序字段与升降序 -->
                             <div
-                                @click="onCardClick(paper.id)"
-                                @dblclick="onCardDblClick(paper.id)"
-                                class="group flex items-stretch cursor-pointer transition-colors"
-                                :class="selectedPaperId === paper.id ? 'bg-accent/10' : 'hover:bg-muted/5'"
-                                title="单击选中查看笔记，双击编辑元数据"
+                                class="flex items-center gap-1.5"
+                                x-show="mainView === 'list'"
                             >
-                                <!-- Reading-status margin mark (signature)；选中时左缘 accent 边注加粗 -->
                                 <div
-                                    class="flex flex-col items-center shrink-0 w-5 self-stretch pt-2.5"
+                                    x-data="customSelect({ options: [
+                                    { value: 'updated_at', label: '最近更新' },
+                                    { value: 'created_at', label: '最近创建' },
+                                    { value: 'year', label: '发表年份' },
+                                    { value: 'title', label: '标题' },
+                                ] })"
+                                    x-model="$store.list.sortBy"
+                                    x-modelable="value"
+                                    class="relative w-36 shrink-0"
+                                    @keydown.escape.window="close"
                                 >
-                                    <span
-                                        class="h-2 w-2 rounded-full"
-                                        :class="statusDotClass(paper.read_status)"
-                                    ></span>
-                                    <span
-                                        class="mt-1 flex-1 rounded-full transition-all"
-                                        :class="selectedPaperId === paper.id ? 'w-1 bg-accent' : 'w-px ' + statusBarClass(paper.read_status)"
-                                    ></span>
-                                </div>
-
-                                <div
-                                    class="flex-1 min-w-0 py-3.5 flex items-start justify-between gap-4"
-                                >
-                                    <div class="flex-1 min-w-0">
-                                        <h3
-                                            class="font-title text-base font-medium truncate"
-                                            :class="paper.read_status === 2 ? 'text-foreground/60' : 'text-foreground'"
-                                            x-text="paper.title"
-                                        ></h3>
-                                        <p
-                                            class="text-sm text-muted mt-0.5 truncate"
+                                    <button
+                                        type="button"
+                                        @click="toggle"
+                                        class="w-full flex items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+                                    >
+                                        <span
+                                            class="truncate"
+                                            x-text="label() || '排序'"
+                                        ></span>
+                                        <svg
+                                            class="h-4 w-4 text-muted shrink-0 absolute right-2.5"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            viewBox="0 0 24 24"
                                         >
-                                            <span
-                                                x-text="paper.authors || '未知作者'"
-                                            ></span>
-                                            <span
-                                                x-show="paper.year"
-                                                class="ml-2 tabular-nums"
-                                                x-text="`(${paper.year})`"
-                                            ></span>
-                                            <span
-                                                x-show="paper.container_title"
-                                                class="ml-2"
-                                                x-text="paper.container_title"
-                                            ></span>
-                                        </p>
-                                        <div
-                                            class="flex items-center gap-2 mt-2.5 flex-wrap"
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                stroke-width="2"
+                                                d="M19.5 8.25l-7.5 7.5-7.5-7.5"
+                                            ></path>
+                                        </svg>
+                                    </button>
+                                    <div
+                                        x-show="open"
+                                        x-transition.opacity.duration.100ms
+                                        @click.outside="close"
+                                        class="absolute z-30 mt-1 w-full rounded-lg border border-border bg-surface shadow-lg py-1"
+                                    >
+                                        <template
+                                            x-for="opt in options"
+                                            :key="opt.value"
                                         >
-                                            <template
-                                                x-for="tag in paper.tags"
-                                                :key="tag.id"
-                                            >
-                                                <span
-                                                    class="px-2 py-0.5 rounded-full text-xs font-medium text-white"
-                                                    :style="`background-color: ${tag.color}`"
-                                                    x-text="tag.name"
-                                                ></span>
-                                            </template>
-                                        </div>
+                                            <button
+                                                type="button"
+                                                @click="select(opt.value)"
+                                                :class="value === opt.value ? 'bg-accent/10 text-accent' : 'hover:bg-muted/10 text-foreground'"
+                                                class="w-full text-left px-3 py-1.5 text-sm transition-colors"
+                                                x-text="opt.label"
+                                            ></button>
+                                        </template>
                                     </div>
                                 </div>
-                            </div>
-                        </template>
-                    </div>
-                </div>
-                <!-- Main: Graph View（与列表共存于 DOM，x-show 切换；SVG 由组件自绘） -->
-                <div
-                    x-show="mainView === 'graph'"
-                    x-data="graphView()"
-                    x-init="init"
-                    class="flex-1 min-h-0 relative overflow-hidden"
-                >
-                    <div x-ref="graphHost" class="absolute inset-0"></div>
-                    <!-- 空态：无文献时引导 -->
-                    <div
-                        x-show="$store.list.papers.length === 0"
-                        class="absolute inset-0 flex flex-col items-center justify-center text-muted text-center pointer-events-none"
-                    >
-                        <svg
-                            class="h-12 w-12 mb-3 text-muted/60"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <circle cx="6" cy="6" r="2.25"></circle>
-                            <circle cx="18" cy="7.5" r="2.25"></circle>
-                            <circle cx="12" cy="18" r="2.25"></circle>
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="1.5"
-                                d="M8.2 6.4l7.5 1M7 8.2l4 7.6M17 9.6l-3.9 6.4"
-                            ></path>
-                        </svg>
-                        <p class="text-sm font-medium text-foreground">
-                            暂无可显示的文献
-                        </p>
-                        <p class="text-xs mt-1">
-                            新建或导入文献后，在这里查看知识图谱
-                        </p>
-                    </div>
-                </div>
-            </main>
-
-            <!-- Section: Note Panel (Right Dock) -->
-            <aside
-                class="relative shrink-0 overflow-hidden"
-                :class="[
-                    sidebarRightOpen ? 'border-l border-border' : '',
-                    rightResizing ? '' : 'transition-[width] duration-200 ease-in-out',
-                ]"
-                :style="{ width: sidebarRightOpen ? sidebarRightWidth + 'px' : '0px' }"
-            >
-                <!-- 拖拽手柄：按住左缘分割线调整右栏宽度 -->
-                <div
-                    x-show="sidebarRightOpen"
-                    @pointerdown.prevent="startRightResize"
-                    class="absolute left-0 top-0 z-10 h-full w-1.5 cursor-col-resize hover:bg-accent/40"
-                    :class="rightResizing ? 'bg-accent/40' : ''"
-                    title="拖拽调整笔记栏宽度"
-                ></div>
-                <div
-                    class="h-full bg-surface"
-                    :style="{ width: sidebarRightWidth + 'px' }"
-                    x-data="notePanel()"
-                    x-init="init"
-                >
-                    <!-- 未选中：引导提示 -->
-                    <div
-                        x-show="!paper"
-                        class="h-full flex flex-col items-center justify-center text-muted p-6 text-center"
-                    >
-                        <svg
-                            class="h-10 w-10 mb-3 text-muted/60"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="1.5"
-                                d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"
-                            ></path>
-                        </svg>
-                        <p class="text-sm">单击左侧文献卡片</p>
-                        <p class="text-xs mt-1">在这里预览与编辑阅读笔记</p>
-                    </div>
-
-                    <template x-if="paper">
-                        <div class="h-full flex flex-col relative">
-                            <!-- 头部：标题 + 元信息 -->
-                            <div
-                                class="px-4 py-3 border-b border-border shrink-0"
-                            >
-                                <h2
-                                    class="font-title text-sm font-semibold leading-snug truncate h-9.5 flex items-center"
-                                    :title="paper.title"
-                                    x-text="paper.title"
-                                ></h2>
-                                <p class="text-xs text-muted mt-1.5 truncate">
-                                    <span
-                                        x-text="paper.authors || '未知作者'"
-                                    ></span>
-                                    <span
-                                        x-show="paper.year"
-                                        class="tabular-nums"
-                                        x-text="` · ${paper.year}`"
-                                    ></span>
-                                </p>
-                            </div>
-                            <!-- 可折叠摘要参考：独立横条，不占用头部高度 -->
-                            <div
-                                x-show="paper.abstract_text"
-                                x-data="{ open: false }"
-                                class="px-4 py-2 border-b border-border shrink-0"
-                            >
                                 <button
-                                    type="button"
-                                    @click="open = !open"
-                                    class="text-xs text-accent flex items-center gap-1"
+                                    @click="$store.list.sortOrder = $store.list.sortOrder === 'asc' ? 'desc' : 'asc'"
+                                    :title="$store.list.sortOrder === 'desc' ? '当前降序，点击切换为升序' : '当前升序，点击切换为降序'"
+                                    class="h-9 w-9 shrink-0 flex items-center justify-center rounded-lg border border-border bg-surface text-muted hover:text-accent transition-colors"
                                 >
-                                    <span>摘要参考</span>
                                     <svg
-                                        class="h-3 w-3 transition-transform duration-200"
-                                        :class="{ 'rotate-180': open }"
+                                        x-show="$store.list.sortOrder === 'desc'"
+                                        class="h-4 w-4"
                                         fill="none"
                                         stroke="currentColor"
                                         viewBox="0 0 24 24"
@@ -777,83 +378,128 @@
                                             stroke-linecap="round"
                                             stroke-linejoin="round"
                                             stroke-width="2"
-                                            d="M19 9l-7 7-7-7"
+                                            d="M19.5 8.25l-7.5 7.5-7.5-7.5"
+                                        ></path>
+                                    </svg>
+                                    <svg
+                                        x-show="$store.list.sortOrder === 'asc'"
+                                        class="h-4 w-4"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <path
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            stroke-width="2"
+                                            d="M19.5 15.75l-7.5-7.5-7.5 7.5"
                                         ></path>
                                     </svg>
                                 </button>
-                                <p
-                                    x-show="open"
-                                    style="display: none"
-                                    class="text-xs text-muted mt-1.5 max-h-40 overflow-y-auto whitespace-pre-wrap leading-relaxed"
-                                    x-text="paper.abstract_text"
-                                ></p>
                             </div>
-
-                            <!-- 预览态：markdown 渲染 / 空状态 -->
-                            <div
-                                x-show="mode === 'preview'"
-                                class="flex-1 min-h-0 overflow-y-auto px-4 py-3"
-                            >
-                                <div
-                                    x-show="hasNotes"
-                                    x-ref="preview"
-                                    class="prose prose-sm max-w-none"
-                                ></div>
-                                <div
-                                    x-show="!hasNotes"
-                                    class="h-full flex flex-col items-center justify-center text-muted text-center"
-                                >
-                                    <p class="text-sm">还没有笔记</p>
-                                    <p class="text-xs mt-1">
-                                        点击右下角按钮开始记录
-                                    </p>
-                                </div>
-                            </div>
-
-                            <!-- 编辑态：CodeMirror + 底部操作栏 -->
-                            <div
-                                x-show="mode === 'edit'"
-                                style="display: none"
-                                class="flex-1 min-h-0 flex flex-col"
-                            >
-                                <div
-                                    x-ref="editor"
-                                    class="flex-1 min-h-0 overflow-hidden"
-                                ></div>
-                                <div
-                                    class="shrink-0 border-t border-border px-3 py-2 flex items-center justify-between gap-2"
-                                >
-                                    <span class="text-xs text-muted"
-                                        >Markdown · Ctrl+S 保存</span
-                                    >
-                                    <div class="flex items-center gap-2">
-                                        <button
-                                            type="button"
-                                            @click="cancelEdit"
-                                            class="px-3 py-1.5 text-xs font-medium rounded-md border border-border hover:bg-muted/10 transition-colors"
-                                        >
-                                            取消
-                                        </button>
-                                        <button
-                                            type="button"
-                                            @click="saveNote"
-                                            :disabled="saving"
-                                            class="px-3 py-1.5 text-xs font-medium rounded-md bg-accent hover:bg-accent-hover text-accent-contrast disabled:opacity-70 transition-colors"
-                                            x-text="saving ? '保存中...' : '保存'"
-                                        ></button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- FAB：进入编辑 -->
                             <button
-                                x-show="mode === 'preview'"
-                                @click="enterEdit"
-                                title="编辑笔记"
-                                class="absolute bottom-4 right-4 h-10 w-10 rounded-full bg-accent hover:bg-accent-hover text-accent-contrast shadow-lg flex items-center justify-center transition-colors"
+                                @click="toggleMainView"
+                                :title="mainView === 'list' ? '切换到图谱视图' : '切换到列表视图'"
+                                :class="mainView === 'graph' ? 'text-accent border-accent bg-accent/10' : 'text-muted hover:text-accent'"
+                                class="h-9 w-9 shrink-0 flex items-center justify-center rounded-lg border border-border bg-surface transition-colors"
                             >
                                 <svg
-                                    class="h-4.5 w-4.5"
+                                    x-show="mainView === 'list'"
+                                    class="h-4 w-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <circle cx="6" cy="6" r="2.25"></circle>
+                                    <circle cx="18" cy="7.5" r="2.25"></circle>
+                                    <circle cx="12" cy="18" r="2.25"></circle>
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M8.2 6.4l7.5 1M7 8.2l4 7.6M17 9.6l-3.9 6.4"
+                                    ></path>
+                                </svg>
+                                <svg
+                                    x-show="mainView === 'graph'"
+                                    class="h-4 w-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"
+                                    ></path>
+                                </svg>
+                            </button>
+                            <button
+                                @click="openCreate"
+                                class="px-4 py-2 bg-accent hover:bg-accent-hover text-accent-contrast text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
+                            >
+                                <svg
+                                    class="h-4 w-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M12 4v16m8-8H4"
+                                    ></path>
+                                </svg>
+                                新建
+                            </button>
+                        </div>
+                    </header>
+
+                    <!-- Main: Paper List -->
+                    <div
+                        class="flex-1 overflow-y-auto p-6"
+                        x-data="paperList()"
+                        x-show="mainView === 'list'"
+                    >
+                        <div
+                            x-show="$store.list.loading"
+                            class="flex items-center justify-center h-32 text-muted"
+                        >
+                            <svg
+                                class="animate-spin h-5 w-5 mr-2"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                            >
+                                <circle
+                                    class="opacity-25"
+                                    cx="12"
+                                    cy="12"
+                                    r="10"
+                                    stroke="currentColor"
+                                    stroke-width="4"
+                                ></circle>
+                                <path
+                                    class="opacity-75"
+                                    fill="currentColor"
+                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                ></path>
+                            </svg>
+                            加载中...
+                        </div>
+
+                        <div
+                            x-show="!$store.list.loading && $store.list.papers.length === 0"
+                            class="flex flex-col items-center justify-center h-64 text-muted"
+                        >
+                            <!-- 空库：邀请行动 -->
+                            <div
+                                x-show="!$store.list.keyword && $store.list.selectedTags.length === 0 && $store.list.readStatus === null"
+                                class="flex flex-col items-center text-center"
+                            >
+                                <svg
+                                    class="h-12 w-12 mb-3 text-muted/60"
                                     fill="none"
                                     stroke="currentColor"
                                     viewBox="0 0 24 24"
@@ -862,199 +508,561 @@
                                         stroke-linecap="round"
                                         stroke-linejoin="round"
                                         stroke-width="1.5"
-                                        d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125"
+                                        d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
                                     ></path>
                                 </svg>
-                            </button>
+                                <p class="text-sm font-medium text-foreground">
+                                    文献库还是空的
+                                </p>
+                                <p class="text-xs mt-1">
+                                    新建一篇文献，或从 BibTeX / Zotero 导入
+                                </p>
+                                <div class="flex items-center gap-3 mt-5">
+                                    <button
+                                        @click="openCreate"
+                                        class="px-4 py-2 bg-accent hover:bg-accent-hover text-accent-contrast text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
+                                    >
+                                        <svg
+                                            class="h-4 w-4"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            viewBox="0 0 24 24"
+                                        >
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                stroke-width="2"
+                                                d="M12 4v16m8-8H4"
+                                            ></path>
+                                        </svg>
+                                        新建第一篇文献
+                                    </button>
+                                    <button
+                                        @click="openImport"
+                                        class="px-4 py-2 text-sm font-medium rounded-lg border border-border hover:bg-muted/10 transition-colors"
+                                    >
+                                        导入 BibTeX
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 筛选无结果：给出方向 -->
+                            <div
+                                x-show="$store.list.keyword || $store.list.selectedTags.length > 0 || $store.list.readStatus !== null"
+                                class="flex flex-col items-center text-center"
+                            >
+                                <svg
+                                    class="h-12 w-12 mb-3 text-muted/60"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="1.5"
+                                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                                    ></path>
+                                </svg>
+                                <p class="text-sm font-medium text-foreground">
+                                    没有匹配的文献
+                                </p>
+                                <p class="text-xs mt-1">
+                                    试试调整关键词或筛选条件
+                                </p>
+                                <button
+                                    @click="clearFilters"
+                                    class="mt-5 px-4 py-2 text-sm font-medium rounded-lg border border-border hover:bg-muted/10 transition-colors"
+                                >
+                                    清除筛选条件
+                                </button>
+                            </div>
                         </div>
-                    </template>
-                </div>
-            </aside>
-        </div>
 
-        <!-- Section: Status Bar -->
-        <footer
-            x-data="statusBar()"
-            class="h-9 shrink-0 border-t border-border bg-surface flex items-center gap-1 px-2 text-xs"
-        >
-            <!-- 左端：筛选栏切换 + 低频操作入口 -->
-            <button
-                @click="toggleSidebarLeft"
-                :title="sidebarLeftOpen ? '隐藏筛选栏 (Ctrl+B)' : '显示筛选栏 (Ctrl+B)'"
-                :class="sidebarLeftOpen ? 'text-accent bg-accent/10' : 'text-muted'"
-                class="h-7 w-7 flex items-center justify-center rounded-md hover:bg-muted/10 transition-colors"
-            >
-                <svg
-                    class="h-4 w-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                >
-                    <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.5"
-                        d="M3.75 5.25h16.5v13.5H3.75zM9.75 5.25v13.5"
-                    ></path>
-                </svg>
-            </button>
-            <span class="mx-1 h-4 w-px bg-border"></span>
-            <button
-                @click="openImport"
-                title="导入 BibTeX"
-                class="h-7 w-7 flex items-center justify-center rounded-md text-muted hover:text-foreground hover:bg-muted/10 transition-colors"
-            >
-                <svg
-                    class="h-4 w-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                >
-                    <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.5"
-                        d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"
-                    ></path>
-                </svg>
-            </button>
-            <button
-                @click="openZotero"
-                title="导入 Zotero"
-                class="h-7 w-7 flex items-center justify-center rounded-md text-muted hover:text-foreground hover:bg-muted/10 transition-colors"
-            >
-                <svg
-                    class="h-4 w-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                >
-                    <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.5"
-                        d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"
-                    ></path>
-                </svg>
-            </button>
-            <button
-                @click="openExport"
-                title="导出文献"
-                class="h-7 w-7 flex items-center justify-center rounded-md text-muted hover:text-foreground hover:bg-muted/10 transition-colors"
-            >
-                <svg
-                    class="h-4 w-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                >
-                    <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.5"
-                        d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"
-                    ></path>
-                </svg>
-            </button>
+                        <div
+                            x-show="!$store.list.loading && $store.list.papers.length > 0"
+                            class="divide-y divide-border"
+                        >
+                            <template
+                                x-for="paper in $store.list.papers"
+                                :key="paper.id"
+                            >
+                                <div
+                                    @click="onCardClick(paper.id)"
+                                    @dblclick="onCardDblClick(paper.id)"
+                                    class="group flex items-stretch cursor-pointer transition-colors"
+                                    :class="selectedPaperId === paper.id ? 'bg-accent/10' : 'hover:bg-muted/5'"
+                                    title="单击选中查看笔记，双击编辑元数据"
+                                >
+                                    <!-- Reading-status margin mark (signature)；选中时左缘 accent 边注加粗 -->
+                                    <div
+                                        class="flex flex-col items-center shrink-0 w-5 self-stretch pt-2.5"
+                                    >
+                                        <span
+                                            class="h-2 w-2 rounded-full"
+                                            :class="statusDotClass(paper.read_status)"
+                                        ></span>
+                                        <span
+                                            class="mt-1 flex-1 rounded-full transition-all"
+                                            :class="selectedPaperId === paper.id ? 'w-1 bg-accent' : 'w-px ' + statusBarClass(paper.read_status)"
+                                        ></span>
+                                    </div>
 
-            <!-- 中间：选中文献标题 + 文献总数 -->
-            <div
-                class="flex-1 min-w-0 flex items-center justify-center gap-2 text-muted"
-            >
-                <span
-                    x-show="selectedTitle"
-                    class="truncate max-w-md"
-                    x-text="selectedTitle"
-                ></span>
-                <span x-show="selectedTitle" class="shrink-0">·</span>
-                <span
-                    class="shrink-0 tabular-nums"
-                    x-text="`共 ${totalCount} 篇`"
-                ></span>
+                                    <div
+                                        class="flex-1 min-w-0 py-3.5 flex items-start justify-between gap-4"
+                                    >
+                                        <div class="flex-1 min-w-0">
+                                            <h3
+                                                class="font-title text-base font-medium truncate"
+                                                :class="paper.read_status === 2 ? 'text-foreground/60' : 'text-foreground'"
+                                                x-text="paper.title"
+                                            ></h3>
+                                            <p
+                                                class="text-sm text-muted mt-0.5 truncate"
+                                            >
+                                                <span
+                                                    x-text="paper.authors || '未知作者'"
+                                                ></span>
+                                                <span
+                                                    x-show="paper.year"
+                                                    class="ml-2 tabular-nums"
+                                                    x-text="`(${paper.year})`"
+                                                ></span>
+                                                <span
+                                                    x-show="paper.container_title"
+                                                    class="ml-2"
+                                                    x-text="paper.container_title"
+                                                ></span>
+                                            </p>
+                                            <div
+                                                class="flex items-center gap-2 mt-2.5 flex-wrap"
+                                            >
+                                                <template
+                                                    x-for="tag in paper.tags"
+                                                    :key="tag.id"
+                                                >
+                                                    <span
+                                                        class="px-2 py-0.5 rounded-full text-xs font-medium text-white"
+                                                        :style="`background-color: ${tag.color}`"
+                                                        x-text="tag.name"
+                                                    ></span>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                    <!-- Main: Graph View（与列表共存于 DOM，x-show 切换；SVG 由组件自绘） -->
+                    <div
+                        x-show="mainView === 'graph'"
+                        x-data="graphView()"
+                        x-init="init"
+                        class="flex-1 min-h-0 relative overflow-hidden"
+                    >
+                        <div x-ref="graphHost" class="absolute inset-0"></div>
+                        <!-- 空态：无文献时引导 -->
+                        <div
+                            x-show="$store.list.papers.length === 0"
+                            class="absolute inset-0 flex flex-col items-center justify-center text-muted text-center pointer-events-none"
+                        >
+                            <svg
+                                class="h-12 w-12 mb-3 text-muted/60"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <circle cx="6" cy="6" r="2.25"></circle>
+                                <circle cx="18" cy="7.5" r="2.25"></circle>
+                                <circle cx="12" cy="18" r="2.25"></circle>
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="1.5"
+                                    d="M8.2 6.4l7.5 1M7 8.2l4 7.6M17 9.6l-3.9 6.4"
+                                ></path>
+                            </svg>
+                            <p class="text-sm font-medium text-foreground">
+                                暂无可显示的文献
+                            </p>
+                            <p class="text-xs mt-1">
+                                新建或导入文献后，在这里查看知识图谱
+                            </p>
+                        </div>
+                    </div>
+                </main>
+
+                <!-- Section: Note Panel (Right Dock) -->
+                <aside
+                    class="relative shrink-0 overflow-hidden"
+                    :class="[
+                    sidebarRightOpen ? 'border-l border-border' : '',
+                    rightResizing ? '' : 'transition-[width] duration-200 ease-in-out',
+                ]"
+                    :style="{ width: sidebarRightOpen ? sidebarRightWidth + 'px' : '0px' }"
+                >
+                    <!-- 拖拽手柄：按住左缘分割线调整右栏宽度 -->
+                    <div
+                        x-show="sidebarRightOpen"
+                        @pointerdown.prevent="startRightResize"
+                        class="absolute left-0 top-0 z-10 h-full w-1.5 cursor-col-resize hover:bg-accent/40"
+                        :class="rightResizing ? 'bg-accent/40' : ''"
+                        title="拖拽调整笔记栏宽度"
+                    ></div>
+                    <div
+                        class="h-full bg-surface"
+                        :style="{ width: sidebarRightWidth + 'px' }"
+                        x-data="notePanel()"
+                        x-init="init"
+                    >
+                        <!-- 未选中：引导提示 -->
+                        <div
+                            x-show="!paper"
+                            class="h-full flex flex-col items-center justify-center text-muted p-6 text-center"
+                        >
+                            <svg
+                                class="h-10 w-10 mb-3 text-muted/60"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="1.5"
+                                    d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"
+                                ></path>
+                            </svg>
+                            <p class="text-sm">单击左侧文献卡片</p>
+                            <p class="text-xs mt-1">在这里预览与编辑阅读笔记</p>
+                        </div>
+
+                        <template x-if="paper">
+                            <div class="h-full flex flex-col relative">
+                                <!-- 头部：标题 + 元信息 -->
+                                <div
+                                    class="px-4 py-3 border-b border-border shrink-0"
+                                >
+                                    <h2
+                                        class="font-title text-sm font-semibold leading-snug truncate h-9.5 flex items-center"
+                                        :title="paper.title"
+                                        x-text="paper.title"
+                                    ></h2>
+                                    <p
+                                        class="text-xs text-muted mt-1.5 truncate"
+                                    >
+                                        <span
+                                            x-text="paper.authors || '未知作者'"
+                                        ></span>
+                                        <span
+                                            x-show="paper.year"
+                                            class="tabular-nums"
+                                            x-text="` · ${paper.year}`"
+                                        ></span>
+                                    </p>
+                                </div>
+                                <!-- 可折叠摘要参考：独立横条，不占用头部高度 -->
+                                <div
+                                    x-show="paper.abstract_text"
+                                    x-data="{ open: false }"
+                                    class="px-4 py-2 border-b border-border shrink-0"
+                                >
+                                    <button
+                                        type="button"
+                                        @click="open = !open"
+                                        class="text-xs text-accent flex items-center gap-1"
+                                    >
+                                        <span>摘要参考</span>
+                                        <svg
+                                            class="h-3 w-3 transition-transform duration-200"
+                                            :class="{ 'rotate-180': open }"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            viewBox="0 0 24 24"
+                                        >
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                stroke-width="2"
+                                                d="M19 9l-7 7-7-7"
+                                            ></path>
+                                        </svg>
+                                    </button>
+                                    <p
+                                        x-show="open"
+                                        style="display: none"
+                                        class="text-xs text-muted mt-1.5 max-h-40 overflow-y-auto whitespace-pre-wrap leading-relaxed"
+                                        x-text="paper.abstract_text"
+                                    ></p>
+                                </div>
+
+                                <!-- 预览态：markdown 渲染 / 空状态 -->
+                                <div
+                                    x-show="mode === 'preview'"
+                                    class="flex-1 min-h-0 overflow-y-auto px-4 py-3"
+                                >
+                                    <div
+                                        x-show="hasNotes"
+                                        x-ref="preview"
+                                        class="prose prose-sm max-w-none"
+                                    ></div>
+                                    <div
+                                        x-show="!hasNotes"
+                                        class="h-full flex flex-col items-center justify-center text-muted text-center"
+                                    >
+                                        <p class="text-sm">还没有笔记</p>
+                                        <p class="text-xs mt-1">
+                                            点击右下角按钮开始记录
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <!-- 编辑态：CodeMirror + 底部操作栏 -->
+                                <div
+                                    x-show="mode === 'edit'"
+                                    style="display: none"
+                                    class="flex-1 min-h-0 flex flex-col"
+                                >
+                                    <div
+                                        x-ref="editor"
+                                        class="flex-1 min-h-0 overflow-hidden"
+                                    ></div>
+                                    <div
+                                        class="shrink-0 border-t border-border px-3 py-2 flex items-center justify-between gap-2"
+                                    >
+                                        <span class="text-xs text-muted"
+                                            >Markdown · Ctrl+S 保存</span
+                                        >
+                                        <div class="flex items-center gap-2">
+                                            <button
+                                                type="button"
+                                                @click="cancelEdit"
+                                                class="px-3 py-1.5 text-xs font-medium rounded-md border border-border hover:bg-muted/10 transition-colors"
+                                            >
+                                                取消
+                                            </button>
+                                            <button
+                                                type="button"
+                                                @click="saveNote"
+                                                :disabled="saving"
+                                                class="px-3 py-1.5 text-xs font-medium rounded-md bg-accent hover:bg-accent-hover text-accent-contrast disabled:opacity-70 transition-colors"
+                                                x-text="saving ? '保存中...' : '保存'"
+                                            ></button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- FAB：进入编辑 -->
+                                <button
+                                    x-show="mode === 'preview'"
+                                    @click="enterEdit"
+                                    title="编辑笔记"
+                                    class="absolute bottom-4 right-4 h-10 w-10 rounded-full bg-accent hover:bg-accent-hover text-accent-contrast shadow-lg flex items-center justify-center transition-colors"
+                                >
+                                    <svg
+                                        class="h-4.5 w-4.5"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <path
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            stroke-width="1.5"
+                                            d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125"
+                                        ></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </template>
+                    </div>
+                </aside>
             </div>
 
-            <!-- 右端：明暗模式切换 + 设置  + 笔记栏切换 -->
-            <button
-                @click="toggleTheme"
-                :title="isDark ? '切换为浅色模式' : '切换为深色模式'"
-                class="h-7 w-7 flex items-center justify-center rounded-md text-muted hover:text-foreground hover:bg-muted/10 transition-colors"
+            <!-- Section: Status Bar -->
+            <footer
+                x-data="statusBar()"
+                class="h-9 shrink-0 border-t border-border bg-surface flex items-center gap-1 px-2 text-xs"
             >
-                <svg
-                    x-show="!isDark"
-                    class="h-4 w-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
+                <!-- 左端：筛选栏切换 + 低频操作入口 -->
+                <button
+                    @click="toggleSidebarLeft"
+                    :title="sidebarLeftOpen ? '隐藏筛选栏 (Ctrl+B)' : '显示筛选栏 (Ctrl+B)'"
+                    :class="sidebarLeftOpen ? 'text-accent bg-accent/10' : 'text-muted'"
+                    class="h-7 w-7 flex items-center justify-center rounded-md hover:bg-muted/10 transition-colors"
                 >
-                    <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.5"
-                        d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"
-                    ></path>
-                </svg>
-                <svg
-                    x-show="isDark"
-                    class="h-4 w-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
+                    <svg
+                        class="h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.5"
+                            d="M3.75 5.25h16.5v13.5H3.75zM9.75 5.25v13.5"
+                        ></path>
+                    </svg>
+                </button>
+                <span class="mx-1 h-4 w-px bg-border"></span>
+                <button
+                    @click="openImport"
+                    title="导入 BibTeX"
+                    class="h-7 w-7 flex items-center justify-center rounded-md text-muted hover:text-foreground hover:bg-muted/10 transition-colors"
                 >
-                    <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.5"
-                        d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"
-                    ></path>
-                </svg>
-            </button>
-            <button
-                @click="openSettings"
-                title="设置"
-                class="h-7 w-7 flex items-center justify-center rounded-md text-muted hover:text-foreground hover:bg-muted/10 transition-colors"
-            >
-                <svg
-                    class="h-4 w-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
+                    <svg
+                        class="h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.5"
+                            d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"
+                        ></path>
+                    </svg>
+                </button>
+                <button
+                    @click="openZotero"
+                    title="导入 Zotero"
+                    class="h-7 w-7 flex items-center justify-center rounded-md text-muted hover:text-foreground hover:bg-muted/10 transition-colors"
                 >
-                    <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.5"
-                        d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"
-                    ></path>
-                    <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.5"
-                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                    ></path>
-                </svg>
-            </button>
-            <span class="mx-1 h-4 w-px bg-border"></span>
-            <button
-                @click="toggleSidebarRight"
-                :title="sidebarRightOpen ? '隐藏笔记栏 (Ctrl+J)' : '显示笔记栏 (Ctrl+J)'"
-                :class="sidebarRightOpen ? 'text-accent bg-accent/10' : 'text-muted'"
-                class="h-7 w-7 flex items-center justify-center rounded-md hover:bg-muted/10 transition-colors"
-            >
-                <svg
-                    class="h-4 w-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
+                    <svg
+                        class="h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.5"
+                            d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"
+                        ></path>
+                    </svg>
+                </button>
+                <button
+                    @click="openExport"
+                    title="导出文献"
+                    class="h-7 w-7 flex items-center justify-center rounded-md text-muted hover:text-foreground hover:bg-muted/10 transition-colors"
                 >
-                    <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.5"
-                        d="M3.75 5.25h16.5v13.5H3.75zM14.25 5.25v13.5"
-                    ></path>
-                </svg>
-            </button>
-        </footer>
+                    <svg
+                        class="h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.5"
+                            d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"
+                        ></path>
+                    </svg>
+                </button>
+
+                <!-- 中间：选中文献标题 + 文献总数 -->
+                <div
+                    class="flex-1 min-w-0 flex items-center justify-center gap-2 text-muted"
+                >
+                    <span
+                        x-show="selectedTitle"
+                        class="truncate max-w-md"
+                        x-text="selectedTitle"
+                    ></span>
+                    <span x-show="selectedTitle" class="shrink-0">·</span>
+                    <span
+                        class="shrink-0 tabular-nums"
+                        x-text="`共 ${totalCount} 篇`"
+                    ></span>
+                </div>
+
+                <!-- 右端：明暗模式切换 + 设置  + 笔记栏切换 -->
+                <button
+                    @click="toggleTheme"
+                    :title="isDark ? '切换为浅色模式' : '切换为深色模式'"
+                    class="h-7 w-7 flex items-center justify-center rounded-md text-muted hover:text-foreground hover:bg-muted/10 transition-colors"
+                >
+                    <svg
+                        x-show="!isDark"
+                        class="h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.5"
+                            d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"
+                        ></path>
+                    </svg>
+                    <svg
+                        x-show="isDark"
+                        class="h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.5"
+                            d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"
+                        ></path>
+                    </svg>
+                </button>
+                <button
+                    @click="openSettings"
+                    title="设置"
+                    class="h-7 w-7 flex items-center justify-center rounded-md text-muted hover:text-foreground hover:bg-muted/10 transition-colors"
+                >
+                    <svg
+                        class="h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.5"
+                            d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"
+                        ></path>
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.5"
+                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                        ></path>
+                    </svg>
+                </button>
+                <span class="mx-1 h-4 w-px bg-border"></span>
+                <button
+                    @click="toggleSidebarRight"
+                    :title="sidebarRightOpen ? '隐藏笔记栏 (Ctrl+J)' : '显示笔记栏 (Ctrl+J)'"
+                    :class="sidebarRightOpen ? 'text-accent bg-accent/10' : 'text-muted'"
+                    class="h-7 w-7 flex items-center justify-center rounded-md hover:bg-muted/10 transition-colors"
+                >
+                    <svg
+                        class="h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.5"
+                            d="M3.75 5.25h16.5v13.5H3.75zM14.25 5.25v13.5"
+                        ></path>
+                    </svg>
+                </button>
+            </footer>
         </div>
 
         <!-- Section: Modal - Paper Form -->
@@ -1416,7 +1424,6 @@
                                             class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                                         />
                                     </div>
-
                                 </div>
                             </div>
                         </div>
@@ -1530,8 +1537,7 @@
                                     <div
                                         class="flex items-center justify-between mb-1"
                                     >
-                                        <label
-                                            class="block text-sm font-medium"
+                                        <label class="block text-sm font-medium"
                                             >标签</label
                                         >
                                         <div
@@ -2248,8 +2254,18 @@
                         @click="closeZotero"
                         class="p-1 -m-1 rounded-md text-muted hover:text-foreground hover:bg-muted/10 transition-colors"
                     >
-                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        <svg
+                            class="h-5 w-5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M6 18L18 6M6 6l12 12"
+                            ></path>
                         </svg>
                     </button>
                 </div>
@@ -2259,7 +2275,8 @@
                     x-init="init"
                 >
                     <p class="text-sm text-muted mb-4">
-                        导入前请先关闭 Zotero，并填写其数据库 zotero.sqlite 的路径（默认 ~/Zotero/zotero.sqlite）。
+                        导入前请先关闭 Zotero，并填写其数据库 zotero.sqlite
+                        的路径（默认 ~/Zotero/zotero.sqlite）。
                     </p>
                     <div class="flex gap-2 mb-4">
                         <input
@@ -2286,10 +2303,16 @@
 
                     <div x-show="collections.length > 0" class="mb-4">
                         <label class="flex items-center gap-2 text-sm mb-2">
-                            <input type="checkbox" x-model="recursive" class="text-accent" />
+                            <input
+                                type="checkbox"
+                                x-model="recursive"
+                                class="text-accent"
+                            />
                             包含子集合
                         </label>
-                        <div class="space-y-1 max-h-48 overflow-y-auto border border-border rounded-lg p-2">
+                        <div
+                            class="space-y-1 max-h-48 overflow-y-auto border border-border rounded-lg p-2"
+                        >
                             <template x-for="c in collections" :key="c.id">
                                 <label
                                     class="flex items-center gap-2 text-sm cursor-pointer hover:bg-muted/10 rounded px-2 py-1"
@@ -2319,27 +2342,52 @@
 
                     <div x-show="preview" class="space-y-4">
                         <p class="text-sm">
-                            共 <span class="font-semibold" x-text="preview.total"></span> 条，
-                            其中重复 <span class="font-semibold text-warning" x-text="preview.duplicates.length"></span> 条。
+                            共
+                            <span
+                                class="font-semibold"
+                                x-text="preview.total"
+                            ></span>
+                            条， 其中重复
+                            <span
+                                class="font-semibold text-warning"
+                                x-text="preview.duplicates.length"
+                            ></span>
+                            条。
                         </p>
 
                         <div x-show="preview.duplicates.length > 0">
                             <h3 class="text-sm font-semibold mb-2">重复条目</h3>
                             <div class="space-y-1 max-h-40 overflow-y-auto">
-                                <template x-for="dup in preview.duplicates" :key="dup.item.item_id">
-                                    <div class="text-xs p-2 rounded bg-warning/10 text-foreground">
+                                <template
+                                    x-for="dup in preview.duplicates"
+                                    :key="dup.item.item_id"
+                                >
+                                    <div
+                                        class="text-xs p-2 rounded bg-warning/10 text-foreground"
+                                    >
                                         <span x-text="dup.item.title"></span>
-                                        <span class="ml-2 text-warning" x-text="dup.reason === 'doi' ? 'DOI 重复' : '标题/作者/年份重复'"></span>
+                                        <span
+                                            class="ml-2 text-warning"
+                                            x-text="dup.reason === 'doi' ? 'DOI 重复' : '标题/作者/年份重复'"
+                                        ></span>
                                     </div>
                                 </template>
                             </div>
                         </div>
 
                         <div x-show="preview.standalone_notes.length > 0">
-                            <h3 class="text-sm font-semibold mb-2">未导入的独立笔记</h3>
+                            <h3 class="text-sm font-semibold mb-2">
+                                未导入的独立笔记
+                            </h3>
                             <div class="space-y-1 max-h-40 overflow-y-auto">
-                                <template x-for="note in preview.standalone_notes" :key="note">
-                                    <div class="text-xs p-2 rounded bg-background text-muted" x-text="note"></div>
+                                <template
+                                    x-for="note in preview.standalone_notes"
+                                    :key="note"
+                                >
+                                    <div
+                                        class="text-xs p-2 rounded bg-background text-muted"
+                                        x-text="note"
+                                    ></div>
                                 </template>
                             </div>
                         </div>
@@ -2369,8 +2417,15 @@
                     </div>
 
                     <div x-show="result" class="mt-4 text-sm">
-                        <span class="text-success" x-text="`成功 ${result.imported} 篇`"></span>
-                        <span x-show="result.failed > 0" class="text-danger ml-2" x-text="`失败 ${result.failed} 篇`"></span>
+                        <span
+                            class="text-success"
+                            x-text="`成功 ${result.imported} 篇`"
+                        ></span>
+                        <span
+                            x-show="result.failed > 0"
+                            class="text-danger ml-2"
+                            x-text="`失败 ${result.failed} 篇`"
+                        ></span>
                     </div>
                 </div>
             </div>
@@ -2560,7 +2615,9 @@
                                     >
                                         <span x-text="t.name"></span>
                                         <span class="flex items-center gap-1.5">
-                                            <span class="flex items-center gap-0.5">
+                                            <span
+                                                class="flex items-center gap-0.5"
+                                            >
                                                 <span
                                                     class="h-2 w-2 rounded-full ring-1 ring-inset ring-black/10"
                                                     :style="`background-color: ${(isDark ? t.dark : t.light).background}`"
@@ -2574,7 +2631,9 @@
                                                     :style="`background-color: ${(isDark ? t.dark : t.light).text}`"
                                                 ></span>
                                             </span>
-                                            <span x-show="themeId === t.id">✓</span>
+                                            <span x-show="themeId === t.id"
+                                                >✓</span
+                                            >
                                         </span>
                                     </button>
                                 </template>
@@ -2615,15 +2674,25 @@
                                 </button>
                             </div>
                             <div>
-                                <p class="text-sm font-medium mb-2">数据库文件</p>
+                                <p class="text-sm font-medium mb-2">
+                                    数据库文件
+                                </p>
                                 <p
                                     class="text-xs text-muted font-mono break-all bg-background border border-border rounded-lg px-3 py-2"
                                     x-text="storageInfo ? storageInfo.db_path : '加载中...'"
                                 ></p>
                             </div>
-                            <label class="flex items-center gap-2 text-sm cursor-pointer select-none">
-                                <input type="checkbox" x-model="migrateOnSwitch" class="text-accent" />
-                                <span>更改目录时迁移现有数据（原目录文件保留）</span>
+                            <label
+                                class="flex items-center gap-2 text-sm cursor-pointer select-none"
+                            >
+                                <input
+                                    type="checkbox"
+                                    x-model="migrateOnSwitch"
+                                    class="text-accent"
+                                />
+                                <span
+                                    >更改目录时迁移现有数据（原目录文件保留）</span
+                                >
                             </label>
                             <div class="flex items-center gap-2">
                                 <button
@@ -2655,7 +2724,9 @@
                             class="space-y-5"
                         >
                             <div>
-                                <p class="text-sm font-medium mb-2">砖镜 BrickMirror</p>
+                                <p class="text-sm font-medium mb-2">
+                                    砖镜 BrickMirror
+                                </p>
                                 <p class="text-sm text-muted">
                                     一款文献管理与笔记工具，以 MIT 许可证开源。
                                 </p>
@@ -2700,7 +2771,9 @@
                             d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"
                         ></path>
                     </svg>
-                    <h2 class="text-lg font-semibold text-danger">数据目录警告</h2>
+                    <h2 class="text-lg font-semibold text-danger">
+                        数据目录警告
+                    </h2>
                 </div>
                 <p
                     class="text-sm text-foreground whitespace-pre-line leading-relaxed break-all"
