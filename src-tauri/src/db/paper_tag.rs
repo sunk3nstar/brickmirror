@@ -61,6 +61,7 @@ mod tests {
             read_status: Some(0),
             notes: None,
             tag_ids,
+            lens_ids: vec![],
         }
     }
 

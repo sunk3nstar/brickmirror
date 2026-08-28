@@ -30,20 +30,42 @@ pub fn get_by_id(conn: &Connection, id: i64) -> Result<Tag> {
     )
 }
 
-pub fn list_all(conn: &Connection) -> Result<Vec<Tag>> {
-    let mut stmt =
-        conn.prepare("SELECT id, name, color, created_at FROM tags ORDER BY name ASC")?;
+/// 列出标签；`lens_id` 为 Some 时只返回该 lens 内文献使用的标签。
+pub fn list_all(conn: &Connection, lens_id: Option<i64>) -> Result<Vec<Tag>> {
+    let sql = if lens_id.is_some() {
+        r#"
+        SELECT t.id, t.name, t.color, t.created_at
+        FROM tags t
+        WHERE EXISTS (
+            SELECT 1 FROM paper_tags pt
+            JOIN paper_lenses pl ON pl.paper_id = pt.paper_id
+            WHERE pt.tag_id = t.id AND pl.lens_id = ?1
+        )
+        ORDER BY t.name ASC
+        "#
+    } else {
+        "SELECT id, name, color, created_at FROM tags ORDER BY name ASC"
+    };
 
-    let tags = stmt
-        .query_map([], |row| {
-            Ok(Tag {
-                id: row.get(0)?,
-                name: row.get(1)?,
-                color: row.get(2)?,
-                created_at: row.get(3)?,
-            })
-        })?
-        .collect::<Result<Vec<_>, _>>()?;
+    let mut stmt = conn.prepare(sql)?;
+
+    let tag_from_row = |row: &rusqlite::Row| {
+        Ok(Tag {
+            id: row.get(0)?,
+            name: row.get(1)?,
+            color: row.get(2)?,
+            created_at: row.get(3)?,
+        })
+    };
+
+    let tags = match lens_id {
+        Some(id) => stmt
+            .query_map([id], tag_from_row)?
+            .collect::<Result<Vec<_>, _>>()?,
+        None => stmt
+            .query_map([], tag_from_row)?
+            .collect::<Result<Vec<_>, _>>()?,
+    };
 
     Ok(tags)
 }
@@ -129,6 +151,7 @@ mod tests {
             read_status: Some(0),
             notes: None,
             tag_ids,
+            lens_ids: vec![],
         }
     }
 
@@ -175,10 +198,41 @@ mod tests {
         let conn = test_conn();
         create(&conn, &tag_payload("beta", "#000000")).unwrap();
         create(&conn, &tag_payload("alpha", "#000000")).unwrap();
-        let tags = list_all(&conn).unwrap();
+        let tags = list_all(&conn, None).unwrap();
         assert_eq!(tags.len(), 2);
         assert_eq!(tags[0].name, "alpha");
         assert_eq!(tags[1].name, "beta");
+    }
+
+    #[test]
+    fn test_list_all_filtered_by_lens() {
+        use crate::models::lens::CreateLens;
+
+        let conn = test_conn();
+        let tag_in = create(&conn, &tag_payload("in-lens", "#000000")).unwrap();
+        let tag_out = create(&conn, &tag_payload("out-lens", "#000000")).unwrap();
+        let lens = crate::db::lens::create(
+            &conn,
+            &CreateLens {
+                name: "cv".to_string(),
+                color: "#000000".to_string(),
+            },
+        )
+        .unwrap();
+
+        let mut in_payload = paper_payload("In Lens", vec![tag_in.id]);
+        in_payload.lens_ids = vec![lens.id];
+        crate::db::paper::create(&conn, &in_payload).unwrap();
+        crate::db::paper::create(&conn, &paper_payload("Out Lens", vec![tag_out.id])).unwrap();
+
+        // None 返回全部标签
+        let all = list_all(&conn, None).unwrap();
+        assert_eq!(all.len(), 2);
+
+        // Some 只返回该 lens 内文献使用的标签
+        let filtered = list_all(&conn, Some(lens.id)).unwrap();
+        assert_eq!(filtered.len(), 1);
+        assert_eq!(filtered[0].name, "in-lens");
     }
 
     #[test]

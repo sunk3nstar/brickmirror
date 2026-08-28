@@ -218,6 +218,7 @@ mod tests {
                 read_status: Some(0),
                 notes: None,
                 tag_ids: vec![],
+                lens_ids: vec![],
             },
         )
         .unwrap()

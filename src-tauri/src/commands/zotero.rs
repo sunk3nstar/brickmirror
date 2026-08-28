@@ -48,6 +48,7 @@ pub fn zotero_import(
     collection_ids: Vec<i64>,
     recursive: bool,
     skip_duplicates: bool,
+    lens_id: Option<i64>,
 ) -> Result<ImportResult, String> {
     let zconn = crate::import::zotero::open_readonly(&path)?;
     let items = crate::import::zotero::read_items(&zconn, &collection_ids, recursive)?;
@@ -70,6 +71,15 @@ pub fn zotero_import(
         match import_one(&conn, item) {
             Ok(paper) => imported.push(paper),
             Err(_) => failed += 1,
+        }
+    }
+
+    // 指定 lens 时，把导入的文献加入该 lens
+    if let Some(lens_id) = lens_id {
+        let ids: Vec<i64> = imported.iter().map(|p| p.id).collect();
+        db::lens::assign_papers_to_lens(&conn, lens_id, &ids).map_err(|e| e.to_string())?;
+        for paper in &mut imported {
+            paper.lens_ids = vec![lens_id];
         }
     }
 
@@ -148,6 +158,7 @@ fn import_one(conn: &rusqlite::Connection, item: &ZoteroItem) -> Result<Paper, S
         read_status: Some(0),
         notes,
         tag_ids,
+        lens_ids: vec![],
     };
 
     db::paper::create(conn, &payload).map_err(|e| e.to_string())

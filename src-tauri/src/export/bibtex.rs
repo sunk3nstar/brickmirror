@@ -189,6 +189,7 @@ mod tests {
             created_at: String::new(),
             updated_at: String::new(),
             tags: vec![],
+            lens_ids: vec![],
         };
 
         let output = render(&[paper]);
@@ -226,6 +227,7 @@ mod tests {
             created_at: String::new(),
             updated_at: String::new(),
             tags: vec![],
+            lens_ids: vec![],
         };
 
         let exported = render(&[paper]);
@@ -277,6 +279,7 @@ mod tests {
             created_at: String::new(),
             updated_at: String::new(),
             tags: vec![],
+            lens_ids: vec![],
         };
 
         let output = render(&[paper]);

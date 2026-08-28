@@ -83,6 +83,27 @@ ALTER TABLE paper_relations ADD COLUMN is_directed INTEGER NOT NULL DEFAULT 0;
 UPDATE paper_relations SET is_directed = 1 WHERE relation_type = 'cites';
 "#,
     ),
+    (
+        "0005_lenses",
+        r#"
+CREATE TABLE IF NOT EXISTS lenses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE,
+    color TEXT DEFAULT '#3b82f6',
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS paper_lenses (
+    paper_id INTEGER NOT NULL,
+    lens_id INTEGER NOT NULL,
+    PRIMARY KEY (paper_id, lens_id),
+    FOREIGN KEY (paper_id) REFERENCES papers(id) ON DELETE CASCADE,
+    FOREIGN KEY (lens_id) REFERENCES lenses(id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_paper_lenses_lens ON paper_lenses(lens_id);
+"#,
+    ),
 ];
 
 pub fn run(conn: &Connection) -> Result<()> {

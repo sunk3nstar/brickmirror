@@ -27,6 +27,7 @@ pub struct Paper {
     pub created_at: String,
     pub updated_at: String,
     pub tags: Vec<Tag>,
+    pub lens_ids: Vec<i64>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -51,6 +52,7 @@ pub struct CreatePaper {
     pub read_status: Option<i32>,
     pub notes: Option<String>,
     pub tag_ids: Vec<i64>,
+    pub lens_ids: Vec<i64>,
 }
 
 #[derive(Debug, Clone, Deserialize, Default)]
@@ -76,4 +78,5 @@ pub struct UpdatePaper {
     pub read_status: Option<i32>,
     pub notes: Option<String>,
     pub tag_ids: Option<Vec<i64>>,
+    pub lens_ids: Option<Vec<i64>>,
 }

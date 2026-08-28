@@ -1,5 +1,6 @@
 pub mod export;
 pub mod import;
+pub mod lens;
 pub mod paper;
 pub mod relation;
 pub mod search;

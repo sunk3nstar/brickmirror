@@ -77,8 +77,9 @@ project_dog/
 │       ├── main.rs
 │       ├── lib.rs             # Tauri 启动、插件、命令注册
 │   │   ├── commands/          # Tauri invoke 命令
-│   │   │   ├── export.rs      # 导出命令（BibTeX/RIS）
-│   │   │   ├── import.rs      # 导入命令（BibTeX）
+│   │   │   ├── export.rs      # 导出命令（BibTeX/RIS，支持 lens 过滤）
+│   │   │   ├── import.rs      # 导入命令（BibTeX，支持归入 lens）
+│   │   │   ├── lens.rs        # 透镜（Lens）CRUD
 │   │   │   ├── paper.rs       # 文献 CRUD
 │   │   │   ├── relation.rs    # 文献关系命令
 │   │   │   ├── search.rs      # 搜索命令
@@ -90,6 +91,7 @@ project_dog/
 │   │   │   ├── mod.rs         # 连接池初始化（数据目录解析 + 启动降级）
 │   │   │   ├── config.rs      # settings.json 引导配置（数据目录持久化）
 │   │   │   ├── migrations.rs  # 版本化迁移
+│   │   │   ├── lens.rs        # lenses / paper_lenses 表查询
 │   │   │   ├── paper.rs       # papers 表查询
 │   │   │   ├── paper_tag.rs   # 关联表
 │   │   │   ├── relation.rs    # paper_relations 表查询
@@ -104,6 +106,7 @@ project_dog/
 │       │   └── zotero.rs      # 只读解析 Zotero SQLite
 │       └── models/            # Serde 数据模型
 │           ├── mod.rs
+│           ├── lens.rs
 │           ├── paper.rs
 │           ├── query.rs
 │           ├── relation.rs
@@ -177,6 +180,7 @@ cd web && npm run build
 - **启动降级**：自定义数据目录不可用时（盘符移除等），启动回退默认目录并记录警告（`db::take_storage_warning()`），前端 `initApp` 拉取后强弹模态提示（不响应 Esc/点击遮罩，必须显式确认），保证界面可用、用户可在设置中改选有效位置。默认目录也失败才 panic。
 - **数据目录切换**：`commands/storage.rs` 提供 `check_data_dir` 预检（同目录/已有库合法性/可写性）与 `set_data_dir` 切换；迁移现有数据用 `VACUUM INTO`（安全复制、规避 WAL 边界），目标已有合法 SQLite 库则直接使用、非 SQLite 文件一律拒绝（绝不覆盖）；重启后生效，旧目录文件不自动删除。
 - 时间戳使用 RFC 3339 字符串存储。
+- **透镜（Lens）**：与 tag 正交的可见性过滤维度（tag 按内容分类，lens 按研究方向分类），一篇文献可属于 0..N 个 lens。表结构为 `lenses` + `paper_lenses`（迁移 `0005_lenses`，双侧 `ON DELETE CASCADE`）；名称去空白后非空、≤ 16 字符（按 chars 计）、UNIQUE 约束保证唯一。`lens_id: Option<i64>` 贯穿列表查询 / 标签列表 / 导出 / 导入命令，`None` 表示全景（不过滤），后端无特殊行；文献保存通过 `lens_ids` 全量替换成员关系（与 `tag_ids` 模式一致），`Paper` 返回值带 `lens_ids: Vec<i64>`。
 
 ### 前端
 

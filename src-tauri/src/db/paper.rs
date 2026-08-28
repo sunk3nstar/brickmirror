@@ -46,6 +46,9 @@ pub fn create(conn: &Connection, payload: &CreatePaper) -> Result<Paper> {
     if !payload.tag_ids.is_empty() {
         super::paper_tag::set_tags(conn, id, &payload.tag_ids)?;
     }
+    if !payload.lens_ids.is_empty() {
+        super::lens::set_paper_lenses(conn, id, &payload.lens_ids)?;
+    }
 
     get_by_id(conn, id)
 }
@@ -79,11 +82,12 @@ pub fn get_by_id(conn: &Connection, id: i64) -> Result<Paper> {
                 created_at: row.get(20)?,
                 updated_at: row.get(21)?,
                 tags: vec![],
+                lens_ids: vec![],
             })
         },
     )?;
 
-    Ok(attach_tags(conn, paper)?)
+    Ok(attach_details(conn, paper)?)
 }
 
 pub fn list(conn: &Connection, query: &PaperQuery) -> Result<Vec<Paper>> {
@@ -120,6 +124,12 @@ pub fn list(conn: &Connection, query: &PaperQuery) -> Result<Vec<Paper>> {
         for id in &query.tag_ids {
             params.push(Box::new(*id));
         }
+    }
+
+    if let Some(lens_id) = query.lens_id {
+        where_clauses
+            .push("id IN (SELECT paper_id FROM paper_lenses WHERE lens_id = ?)".to_string());
+        params.push(Box::new(lens_id));
     }
 
     if let Some(status) = query.read_status {
@@ -189,13 +199,14 @@ pub fn list(conn: &Connection, query: &PaperQuery) -> Result<Vec<Paper>> {
                 created_at: row.get(20)?,
                 updated_at: row.get(21)?,
                 tags: vec![],
+                lens_ids: vec![],
             })
         })?
         .collect::<Result<Vec<_>, _>>()?;
 
     let mut result = Vec::with_capacity(papers.len());
     for paper in papers {
-        result.push(attach_tags(conn, paper)?);
+        result.push(attach_details(conn, paper)?);
     }
     Ok(result)
 }
@@ -271,6 +282,9 @@ pub fn update(conn: &Connection, id: i64, payload: &UpdatePaper) -> Result<Paper
     if let Some(tag_ids) = &payload.tag_ids {
         super::paper_tag::set_tags(conn, id, tag_ids)?;
     }
+    if let Some(lens_ids) = &payload.lens_ids {
+        super::lens::set_paper_lenses(conn, id, lens_ids)?;
+    }
 
     get_by_id(conn, id)
 }
@@ -280,8 +294,9 @@ pub fn delete(conn: &Connection, id: i64) -> Result<()> {
     Ok(())
 }
 
-fn attach_tags(conn: &Connection, mut paper: Paper) -> Result<Paper> {
+fn attach_details(conn: &Connection, mut paper: Paper) -> Result<Paper> {
     paper.tags = tag::get_by_paper_id(conn, paper.id)?;
+    paper.lens_ids = super::lens::get_paper_lens_ids(conn, paper.id)?;
     Ok(paper)
 }
 
@@ -322,6 +337,7 @@ mod tests {
             read_status: Some(0),
             notes: None,
             tag_ids: vec![],
+            lens_ids: vec![],
         }
     }
 
@@ -604,5 +620,91 @@ mod tests {
         };
         let papers = list(&conn, &query).unwrap();
         assert_eq!(papers.len(), 2);
+    }
+
+    fn create_lens(conn: &Connection, name: &str) -> crate::models::lens::Lens {
+        crate::db::lens::create(
+            conn,
+            &crate::models::lens::CreateLens {
+                name: name.to_string(),
+                color: "#000000".to_string(),
+            },
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn test_list_filter_by_lens() {
+        let conn = test_conn();
+        let lens_a = create_lens(&conn, "lens-a");
+        let lens_b = create_lens(&conn, "lens-b");
+
+        let mut p1 = create_paper("In A", None);
+        p1.lens_ids = vec![lens_a.id];
+        create(&conn, &p1).unwrap();
+
+        let mut p2 = create_paper("In B", None);
+        p2.lens_ids = vec![lens_b.id];
+        create(&conn, &p2).unwrap();
+
+        // 无 lens（全景）
+        create(&conn, &create_paper("No Lens", None)).unwrap();
+
+        // None 返回全部
+        let all = list(&conn, &PaperQuery::default()).unwrap();
+        assert_eq!(all.len(), 3);
+
+        // Some 只返回该 lens 内文献
+        let filtered = list(
+            &conn,
+            &PaperQuery {
+                lens_id: Some(lens_a.id),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(filtered.len(), 1);
+        assert_eq!(filtered[0].title, "In A");
+        assert_eq!(filtered[0].lens_ids, vec![lens_a.id]);
+    }
+
+    #[test]
+    fn test_create_and_update_with_lens_ids() {
+        let conn = test_conn();
+        let lens_a = create_lens(&conn, "lens-a");
+        let lens_b = create_lens(&conn, "lens-b");
+
+        let mut payload = create_paper("Lens Paper", None);
+        payload.lens_ids = vec![lens_a.id, lens_b.id];
+        let paper = create(&conn, &payload).unwrap();
+        assert_eq!(paper.lens_ids, vec![lens_a.id, lens_b.id]);
+
+        // 更新时全量替换
+        let updated = update(
+            &conn,
+            paper.id,
+            &UpdatePaper {
+                lens_ids: Some(vec![lens_b.id]),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(updated.lens_ids, vec![lens_b.id]);
+
+        // 不传 lens_ids 保持原值
+        let untouched = update(
+            &conn,
+            paper.id,
+            &UpdatePaper {
+                title: Some("Retitled".to_string()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(untouched.lens_ids, vec![lens_b.id]);
+
+        // 详情接口同样返回 lens_ids
+        let fetched = get_by_id(&conn, paper.id).unwrap();
+        assert_eq!(fetched.lens_ids, vec![lens_b.id]);
     }
 }

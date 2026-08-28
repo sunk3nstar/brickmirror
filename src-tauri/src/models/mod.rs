@@ -1,3 +1,4 @@
+pub mod lens;
 pub mod paper;
 pub mod query;
 pub mod relation;

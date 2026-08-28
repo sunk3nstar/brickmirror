@@ -2,10 +2,10 @@ use crate::db;
 use crate::models::tag::{CreateTag, Tag, UpdateTag};
 
 #[tauri::command]
-pub fn list_tags() -> Result<Vec<Tag>, String> {
+pub fn list_tags(lens_id: Option<i64>) -> Result<Vec<Tag>, String> {
     let pool = db::pool().map_err(|e| e.to_string())?;
     let conn = pool.get().map_err(|e| e.to_string())?;
-    db::tag::list_all(&conn).map_err(|e| e.to_string())
+    db::tag::list_all(&conn, lens_id).map_err(|e| e.to_string())
 }
 
 #[tauri::command]

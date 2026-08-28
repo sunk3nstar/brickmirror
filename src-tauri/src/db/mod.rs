@@ -8,6 +8,7 @@ use r2d2_sqlite::SqliteConnectionManager;
 use tauri::{AppHandle, Manager};
 
 pub mod config;
+pub mod lens;
 pub mod migrations;
 pub mod paper;
 pub mod paper_tag;
