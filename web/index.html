@@ -23,13 +23,13 @@
         @keydown.ctrl.s.window.prevent="handleSaveShortcut"
         @keydown.meta.s.window.prevent="handleSaveShortcut"
     >
-        <!-- Section: Custom Title Bar -->
+        <!-- Section: Custom Title Bar（三段布局：左=图标标题，中=透镜挂载，右=窗口控制） -->
         <div
-            class="shrink-0 h-9 flex items-center justify-between bg-surface border-b border-border select-none"
+            class="shrink-0 h-9 flex items-center bg-surface border-b border-border select-none"
             data-tauri-drag-region
         >
             <div
-                class="flex items-center gap-2 px-3 h-full"
+                class="flex items-center gap-2 px-3 h-full shrink-0"
                 data-tauri-drag-region
             >
                 <span
@@ -38,8 +38,164 @@
                 >
                 <span class="text-sm font-semibold text-foreground">砖镜</span>
             </div>
+
+            <!-- 中段：透镜挂载 pill（pill 外的空白区保留窗口拖拽） -->
             <div
-                class="flex items-center h-full"
+                class="flex-1 min-w-0 h-full flex items-center justify-center"
+                data-tauri-drag-region
+            >
+                <div x-data="lensMount()" class="relative">
+                    <button
+                        type="button"
+                        @click="toggle"
+                        :title="`当前透镜：${activeLensName}`"
+                        class="flex items-center gap-1.5 h-6.5 max-w-56 px-2.5 rounded-full border border-border bg-background hover:bg-muted/10 transition-colors"
+                    >
+                        <svg
+                            class="h-3.5 w-3.5 shrink-0"
+                            :class="activeLensColor ? '' : 'text-muted'"
+                            :style="activeLensColor ? `color: ${activeLensColor}` : ''"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                            viewBox="0 0 24 24"
+                        >
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                d="M14.31 8L20.05 17.94M9.69 8h11.48M7.38 12l5.74-9.94M9.69 16L3.95 6.06M14.31 16H2.83M16.62 12l-5.74 9.94"
+                            ></path>
+                        </svg>
+                        <span
+                            class="text-xs font-medium truncate"
+                            x-text="activeLensName"
+                        ></span>
+                        <svg
+                            class="h-3 w-3 shrink-0 text-muted transition-transform duration-150"
+                            :class="{ 'rotate-180': open }"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                d="M19.5 8.25l-7.5 7.5-7.5-7.5"
+                            ></path>
+                        </svg>
+                    </button>
+
+                    <!-- 透镜托盘：圆形镜片项是本组件的视觉签名 -->
+                    <div
+                        x-show="open"
+                        x-transition.opacity.duration.100ms
+                        @click.outside="close"
+                        @keydown.escape.window="close"
+                        style="display: none"
+                        class="absolute left-1/2 -translate-x-1/2 z-50 mt-1.5 w-64 rounded-xl border border-border bg-surface shadow-lg py-1.5"
+                    >
+                        <!-- 全景：不过滤，显示全部文献 -->
+                        <button
+                            type="button"
+                            @click="setActiveLens(null); close()"
+                            :class="activeLensId === null ? 'bg-accent/10' : 'hover:bg-muted/10'"
+                            class="w-full flex items-center gap-3 px-3 py-2 text-sm transition-colors"
+                        >
+                            <span
+                                class="h-8 w-8 shrink-0 rounded-full border border-border bg-background flex items-center justify-center"
+                                :class="activeLensId === null ? 'text-accent' : 'text-muted'"
+                            >
+                                <svg
+                                    class="h-4 w-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"
+                                    ></path>
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                                    ></path>
+                                </svg>
+                            </span>
+                            <span
+                                class="flex-1 min-w-0 text-left truncate font-medium"
+                                :class="activeLensId === null ? 'text-accent' : 'text-foreground'"
+                                >全景</span
+                            >
+                            <span class="text-xs text-muted shrink-0"
+                                >全部文献</span
+                            >
+                        </button>
+
+                        <div
+                            x-show="lenses.length > 0"
+                            class="my-1 border-t border-border"
+                        ></div>
+
+                        <template x-for="lens in lenses" :key="lens.id">
+                            <button
+                                type="button"
+                                @click="setActiveLens(lens.id); close()"
+                                :class="activeLensId === lens.id ? 'bg-accent/10' : 'hover:bg-muted/10'"
+                                class="group w-full flex items-center gap-3 px-3 py-2 text-sm transition-colors"
+                            >
+                                <span
+                                    class="h-8 w-8 shrink-0 rounded-full flex items-center justify-center text-xs font-semibold text-white transition-transform duration-150 group-hover:scale-110"
+                                    :style="`background-color: ${lens.color}`"
+                                    x-text="lensInitial(lens.name)"
+                                ></span>
+                                <span
+                                    class="flex-1 min-w-0 text-left truncate font-medium"
+                                    :class="activeLensId === lens.id ? 'text-accent' : 'text-foreground'"
+                                    x-text="lens.name"
+                                ></span>
+                                <span
+                                    class="text-xs text-muted tabular-nums shrink-0"
+                                    x-text="`${lens.paper_count} 篇`"
+                                ></span>
+                            </button>
+                        </template>
+
+                        <div class="my-1 border-t border-border"></div>
+
+                        <button
+                            type="button"
+                            @click="openLensManager(); close()"
+                            class="w-full flex items-center gap-3 px-3 py-2 text-sm text-muted hover:text-foreground hover:bg-muted/10 transition-colors"
+                        >
+                            <span
+                                class="h-8 w-8 shrink-0 rounded-full border border-dashed border-border flex items-center justify-center"
+                            >
+                                <svg
+                                    class="h-4 w-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        d="M12 4.5v15m7.5-7.5h-15"
+                                    ></path>
+                                </svg>
+                            </span>
+                            <span class="flex-1 text-left">管理透镜…</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div
+                class="flex items-center h-full shrink-0"
                 x-show="windowControlsHint === 'stacking'"
             >
                 <button
@@ -249,7 +405,7 @@
                 </aside>
 
                 <!-- Section: Main Content -->
-                <main class="flex-1 flex flex-col min-w-0 bg-background">
+                <main class="relative flex-1 flex flex-col min-w-0 bg-background">
                     <!-- Main: Top Bar (Search / Sort / New) -->
                     <header
                         class="border-b border-border bg-surface px-6 py-3 flex items-center justify-between gap-4"
@@ -691,6 +847,13 @@
                             </p>
                         </div>
                     </div>
+                    <!-- 透镜切换对焦动效 overlay（样式在 style.css，prefers-reduced-motion 时禁用） -->
+                    <div
+                        x-show="refocusing"
+                        style="display: none"
+                        class="refocus-overlay"
+                        aria-hidden="true"
+                    ></div>
                 </main>
 
                 <!-- Section: Note Panel (Right Dock) -->
@@ -1533,7 +1696,56 @@
                                 </svg>
                             </button>
                             <div x-show="open" class="p-4 space-y-4">
+                                <!-- 透镜多选：交互对齐标签选择器；一篇文献可属于 0..N 个透镜 -->
                                 <div>
+                                    <label class="block text-sm font-medium mb-1"
+                                        >透镜</label
+                                    >
+                                    <div class="flex flex-wrap gap-2">
+                                        <template
+                                            x-for="lens in allLenses"
+                                            :key="lens.id"
+                                        >
+                                            <button
+                                                type="button"
+                                                @click="toggleLens(lens.id)"
+                                                @mouseenter="hover = true"
+                                                @mouseleave="hover = false"
+                                                x-data="{hover: false}"
+                                                class="px-3 py-1 rounded-full text-xs font-medium transition-all inline-flex items-center gap-1"
+                                                :class="(isLensSelected(lens.id) || hover) ? 'text-white' : 'bg-muted/20 text-muted'"
+                                                :style="(isLensSelected(lens.id) || hover) ? `background-color: ${lens.color}` : ''"
+                                            >
+                                                <span
+                                                    x-show="isLensSelected(lens.id)"
+                                                >
+                                                    <svg
+                                                        class="h-3 w-3"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        viewBox="0 0 24 24"
+                                                    >
+                                                        <path
+                                                            stroke-linecap="round"
+                                                            stroke-linejoin="round"
+                                                            stroke-width="3"
+                                                            d="M5 13l4 4L19 7"
+                                                        ></path>
+                                                    </svg>
+                                                </span>
+                                                <span x-text="lens.name"></span>
+                                            </button>
+                                        </template>
+                                        <div
+                                            x-show="allLenses.length === 0"
+                                            class="text-xs text-muted"
+                                        >
+                                            暂无透镜，可在标题栏透镜托盘中创建。
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="border-t border-border pt-4">
                                     <div
                                         class="flex items-center justify-between mb-1"
                                     >
@@ -2107,6 +2319,246 @@
                                                 ></path>
                                             </svg>
                                         </button>
+                                    </form>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section: Modal - Lens Manager -->
+        <div
+            x-show="lensManagerOpen"
+            x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100"
+            x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+            class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+            style="display: none"
+        >
+            <div
+                @click.away="closeLensManager"
+                class="bg-surface rounded-2xl shadow-xl w-full max-w-md h-[26rem] max-h-[80vh] flex flex-col"
+            >
+                <div
+                    class="px-6 py-4 border-b border-border flex items-center justify-between shrink-0"
+                >
+                    <h2 class="text-lg font-semibold">透镜管理</h2>
+                    <button
+                        @click="closeLensManager"
+                        class="p-1 -m-1 rounded-md text-muted hover:text-foreground hover:bg-muted/10 transition-colors"
+                    >
+                        <svg
+                            class="h-5 w-5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M6 18L18 6M6 6l12 12"
+                            ></path>
+                        </svg>
+                    </button>
+                </div>
+                <div
+                    class="p-6 overflow-y-auto"
+                    x-data="lensManager()"
+                    x-init="load"
+                >
+                    <form @submit.prevent="createLens" class="mb-4">
+                        <div class="flex gap-2">
+                            <input
+                                x-model="newLensName"
+                                type="text"
+                                placeholder="新透镜名称（≤16 字符）"
+                                class="flex-1 min-w-0 rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+                            />
+                            <button
+                                type="submit"
+                                class="px-3 py-2 bg-accent hover:bg-accent-hover text-accent-contrast rounded-lg text-sm font-medium"
+                            >
+                                添加
+                            </button>
+                        </div>
+                        <!-- 色板：预览圆片实时反映最终颜色（未选色时按名称 hash 取默认色） -->
+                        <div class="flex items-center gap-1.5 mt-2">
+                            <span
+                                class="h-6 w-6 shrink-0 rounded-full flex items-center justify-center text-[10px] font-semibold text-white"
+                                :style="`background-color: ${previewColor()}`"
+                                x-text="lensInitial(newLensName || '透镜')"
+                            ></span>
+                            <template x-for="c in palette" :key="c">
+                                <button
+                                    type="button"
+                                    @click="newLensColor = c"
+                                    :title="c"
+                                    class="h-5 w-5 shrink-0 rounded-full transition-transform hover:scale-110"
+                                    :class="newLensColor === c ? 'ring-2 ring-accent ring-offset-2 ring-offset-surface' : ''"
+                                    :style="`background-color: ${c}`"
+                                ></button>
+                            </template>
+                            <input
+                                x-model="newLensColor"
+                                type="color"
+                                title="自定义颜色"
+                                class="h-6 w-6 ml-auto rounded border border-border bg-surface"
+                            />
+                        </div>
+                    </form>
+                    <div class="space-y-2">
+                        <div
+                            x-show="lenses.length === 0"
+                            class="text-xs text-muted py-2"
+                        >
+                            暂无透镜，输入名称创建第一个
+                        </div>
+                        <template x-for="lens in lenses" :key="lens.id">
+                            <div
+                                class="flex items-center justify-between p-2 rounded-lg hover:bg-muted/10"
+                            >
+                                <!-- View mode -->
+                                <template x-if="editingId !== lens.id">
+                                    <div
+                                        class="flex items-center justify-between w-full gap-2"
+                                    >
+                                        <div
+                                            class="flex items-center gap-2 min-w-0"
+                                        >
+                                            <span
+                                                class="h-6 w-6 shrink-0 rounded-full flex items-center justify-center text-[10px] font-semibold text-white"
+                                                :style="`background-color: ${lens.color}`"
+                                                x-text="lensInitial(lens.name)"
+                                            ></span>
+                                            <span
+                                                x-text="lens.name"
+                                                class="text-sm truncate"
+                                            ></span>
+                                            <span
+                                                class="text-xs text-muted tabular-nums shrink-0"
+                                                x-text="`${lens.paper_count} 篇`"
+                                            ></span>
+                                        </div>
+                                        <div
+                                            class="flex items-center gap-1 shrink-0"
+                                        >
+                                            <button
+                                                @click="startEdit(lens)"
+                                                class="text-muted hover:text-accent p-1"
+                                                title="编辑"
+                                            >
+                                                <svg
+                                                    class="h-4 w-4"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                >
+                                                    <path
+                                                        stroke-linecap="round"
+                                                        stroke-linejoin="round"
+                                                        stroke-width="2"
+                                                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                                                    ></path>
+                                                </svg>
+                                            </button>
+                                            <button
+                                                @click="deleteLens(lens)"
+                                                class="text-muted hover:text-danger p-1"
+                                                title="删除"
+                                            >
+                                                <svg
+                                                    class="h-4 w-4"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                >
+                                                    <path
+                                                        stroke-linecap="round"
+                                                        stroke-linejoin="round"
+                                                        stroke-width="2"
+                                                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                                                    ></path>
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </template>
+
+                                <!-- Edit mode -->
+                                <template x-if="editingId === lens.id">
+                                    <form
+                                        @submit.prevent="updateLens"
+                                        class="w-full space-y-2"
+                                    >
+                                        <div class="flex items-center gap-2">
+                                            <input
+                                                x-model="editName"
+                                                type="text"
+                                                class="flex-1 min-w-0 rounded-lg border border-border bg-surface px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+                                            />
+                                            <input
+                                                x-model="editColor"
+                                                type="color"
+                                                class="h-8 w-8 rounded border border-border bg-surface shrink-0"
+                                            />
+                                            <button
+                                                type="submit"
+                                                class="text-success hover:text-success p-1 shrink-0"
+                                                title="保存"
+                                            >
+                                                <svg
+                                                    class="h-4 w-4"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                >
+                                                    <path
+                                                        stroke-linecap="round"
+                                                        stroke-linejoin="round"
+                                                        stroke-width="2"
+                                                        d="M5 13l4 4L19 7"
+                                                    ></path>
+                                                </svg>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                @click="cancelEdit"
+                                                class="text-muted hover:text-muted p-1 shrink-0"
+                                                title="取消"
+                                            >
+                                                <svg
+                                                    class="h-4 w-4"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                >
+                                                    <path
+                                                        stroke-linecap="round"
+                                                        stroke-linejoin="round"
+                                                        stroke-width="2"
+                                                        d="M6 18L18 6M6 6l12 12"
+                                                    ></path>
+                                                </svg>
+                                            </button>
+                                        </div>
+                                        <div class="flex items-center gap-1.5">
+                                            <template x-for="c in palette" :key="c">
+                                                <button
+                                                    type="button"
+                                                    @click="editColor = c"
+                                                    :title="c"
+                                                    class="h-5 w-5 shrink-0 rounded-full transition-transform hover:scale-110"
+                                                    :class="editColor === c ? 'ring-2 ring-accent ring-offset-2 ring-offset-surface' : ''"
+                                                    :style="`background-color: ${c}`"
+                                                ></button>
+                                            </template>
+                                        </div>
                                     </form>
                                 </template>
                             </div>

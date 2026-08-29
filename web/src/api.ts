@@ -8,6 +8,15 @@ export interface Tag {
   created_at: string;
 }
 
+// 透镜（Lens）：与 tag 正交的可见性过滤维度；lensId 为 null 表示「全景」（不过滤）
+export interface Lens {
+  id: number;
+  name: string;
+  color: string;
+  created_at: string;
+  paper_count: number;
+}
+
 export interface Paper {
   id: number;
   title: string;
@@ -32,12 +41,14 @@ export interface Paper {
   created_at: string;
   updated_at: string;
   tags: Tag[];
+  lens_ids: number[];
 }
 
 export interface PaperQuery {
   keyword?: string;
   tag_ids?: number[];
   tag_mode?: "any" | "all";
+  lens_id?: number | null;
   read_status?: number | null;
   sort_by?: string;
   sort_order?: string;
@@ -103,6 +114,7 @@ export interface PaperFormData {
   read_status: string;
   notes: string;
   tag_ids: number[];
+  lens_ids: number[];
 }
 
 export interface ZoteroCollection {
@@ -177,8 +189,8 @@ export const api = {
     return invoke("delete_paper", { id });
   },
 
-  async listTags(): Promise<Tag[]> {
-    return invoke("list_tags");
+  async listTags(lensId: number | null): Promise<Tag[]> {
+    return invoke("list_tags", { lensId });
   },
 
   async createTag(name: string, color: string): Promise<Tag> {
@@ -193,16 +205,39 @@ export const api = {
     return invoke("delete_tag", { id });
   },
 
-  async searchPapers(keyword: string): Promise<Paper[]> {
-    return invoke("search_papers", { keyword });
+  async listLenses(): Promise<Lens[]> {
+    return invoke("list_lenses");
   },
 
-  async exportPapers(ids: number[], format: "BibTeX" | "RIS"): Promise<string> {
-    return invoke("export_papers", { ids, format });
+  async createLens(name: string, color: string): Promise<Lens> {
+    return invoke("create_lens", { name, color });
   },
 
-  async importBibTeX(content: string): Promise<ImportResult> {
-    return invoke("import_bibtex", { content });
+  async updateLens(id: number, name: string, color: string): Promise<Lens> {
+    return invoke("update_lens", { id, name, color });
+  },
+
+  async deleteLens(id: number): Promise<void> {
+    return invoke("delete_lens", { id });
+  },
+
+  async searchPapers(keyword: string, lensId: number | null): Promise<Paper[]> {
+    return invoke("search_papers", { keyword, lensId });
+  },
+
+  async exportPapers(
+    ids: number[],
+    format: "BibTeX" | "RIS",
+    lensId: number | null
+  ): Promise<string> {
+    return invoke("export_papers", { ids, format, lensId });
+  },
+
+  async importBibTeX(
+    content: string,
+    lensId: number | null
+  ): Promise<ImportResult> {
+    return invoke("import_bibtex", { content, lensId });
   },
 
   async loadExampleBibTeX(): Promise<string> {
@@ -225,13 +260,15 @@ export const api = {
     path: string,
     collectionIds: number[],
     recursive: boolean,
-    skipDuplicates: boolean
+    skipDuplicates: boolean,
+    lensId: number | null
   ): Promise<ImportResult> {
     return invoke("zotero_import", {
       path,
       collectionIds,
       recursive,
       skipDuplicates,
+      lensId,
     });
   },
 
@@ -318,6 +355,7 @@ interface NormalizedPaperPayload {
   read_status?: number;
   notes?: string;
   tag_ids?: number[];
+  lens_ids?: number[];
 }
 
 function normalizePaper(form: Partial<PaperFormData>): NormalizedPaperPayload {
@@ -343,6 +381,7 @@ function normalizePaper(form: Partial<PaperFormData>): NormalizedPaperPayload {
     institution: form.institution,
     notes: form.notes,
     tag_ids: form.tag_ids,
+    lens_ids: form.lens_ids,
   };
 
   if (year !== undefined && !Number.isNaN(year)) {

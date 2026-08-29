@@ -1,19 +1,23 @@
 import Alpine from "alpinejs";
-import { api, Paper, Tag, PaperFormData } from "../api";
-import { asAlpine, toast } from "../stores/list-store";
+import { api, Lens, Paper, Tag, PaperFormData } from "../api";
+import { activeLensId, asAlpine, toast } from "../stores/list-store";
 
 interface PaperFormState {
   form: PaperFormData;
   editingId: number | null;
   allTags: Tag[];
+  allLenses: Lens[];
   saving: boolean;
   init(): void;
   loadTags(): Promise<void>;
+  loadLenses(): Promise<void>;
   selectedTags: number[];
   isTagSelected(id: number): boolean;
+  isLensSelected(id: number): boolean;
   reset(): void;
   fill(paper: Paper, editingId: number | null): void;
   toggleTag(id: number): void;
+  toggleLens(id: number): void;
   selectAllTags(): void;
   clearTags(): void;
   save(): Promise<void>;
@@ -44,14 +48,20 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
       read_status: "0",
       notes: "",
       tag_ids: [] as number[],
+      lens_ids: [] as number[],
     },
     editingId: null as number | null,
     allTags: [] as Tag[],
+    allLenses: [] as Lens[],
     saving: false,
 
     init() {
       this.loadTags();
+      this.loadLenses();
       window.addEventListener("brickmirror:load-tags", () => this.loadTags());
+      window.addEventListener("brickmirror:load-lenses", () =>
+        this.loadLenses()
+      );
       window.addEventListener("brickmirror:reset-form", () => this.reset());
       window.addEventListener("brickmirror:fill-form", (e: Event) => {
         const detail = (e as CustomEvent).detail as {
@@ -62,9 +72,18 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
       });
     },
 
+    // 标签是全局实体，不随透镜过滤（lensId = null 返回全部标签）
     async loadTags() {
       try {
-        this.allTags = await api.listTags();
+        this.allTags = await api.listTags(null);
+      } catch {
+        // ignore
+      }
+    },
+
+    async loadLenses() {
+      try {
+        this.allLenses = await api.listLenses();
       } catch {
         // ignore
       }
@@ -78,8 +97,14 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
       return this.form.tag_ids.includes(id);
     },
 
+    isLensSelected(id: number): boolean {
+      return this.form.lens_ids.includes(id);
+    },
+
     reset() {
       this.editingId = null;
+      // 新建文献默认归入当前活跃透镜（全景下不预设任何透镜）
+      const active = activeLensId();
       this.form = {
         title: "",
         authors: "",
@@ -101,6 +126,7 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
         read_status: "0",
         notes: "",
         tag_ids: [],
+        lens_ids: active !== null ? [active] : [],
       };
     },
 
@@ -127,6 +153,7 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
         read_status: paper.read_status?.toString() || "0",
         notes: paper.notes || "",
         tag_ids: paper.tags?.map((t) => t.id) || [],
+        lens_ids: paper.lens_ids || [],
       };
     },
 
@@ -139,6 +166,17 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
         ids.push(id);
       }
       this.form.tag_ids = [...ids];
+    },
+
+    toggleLens(id: number) {
+      const ids = this.form.lens_ids;
+      const idx = ids.indexOf(id);
+      if (idx >= 0) {
+        ids.splice(idx, 1);
+      } else {
+        ids.push(id);
+      }
+      this.form.lens_ids = [...ids];
     },
 
     selectAllTags() {
@@ -188,6 +226,8 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
           await api.createPaper(this.form);
         }
         toast("已保存");
+        // 透镜成员关系可能变化：刷新托盘中的 paper_count
+        window.dispatchEvent(new CustomEvent("brickmirror:load-lenses"));
         window.dispatchEvent(new CustomEvent("brickmirror:paper-saved"));
       } catch (e) {
         toast("保存失败：" + e, "error");
@@ -203,6 +243,7 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
       try {
         await api.deletePaper(this.editingId);
         toast("已删除");
+        window.dispatchEvent(new CustomEvent("brickmirror:load-lenses"));
         window.dispatchEvent(
           new CustomEvent("brickmirror:paper-deleted", { detail: this.editingId })
         );

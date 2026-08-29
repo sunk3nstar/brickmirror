@@ -23,6 +23,15 @@ export function listStore(): ListStore {
   return Alpine.store<ListStore>("list");
 }
 
+// 当前活跃透镜：null = 全景（不过滤）。持久化键 brickmirror-lens 由 app.ts 写入，
+// 这里直接读 localStorage，避免 store 对 app 组件状态的反向依赖。
+export function activeLensId(): number | null {
+  const raw = localStorage.getItem("brickmirror-lens");
+  if (!raw) return null;
+  const id = parseInt(raw, 10);
+  return Number.isNaN(id) ? null : id;
+}
+
 export function toast(message: string, type: "info" | "error" = "info") {
   window.dispatchEvent(
     new CustomEvent("toast", { detail: { message, type } })
@@ -46,6 +55,7 @@ Alpine.store(
         keyword: this.keyword || undefined,
         tag_ids: this.selectedTags.length ? this.selectedTags : undefined,
         tag_mode: this.tagMode,
+        lens_id: activeLensId(),
         read_status: this.readStatus ?? undefined,
         sort_by: this.sortBy,
         sort_order: this.sortOrder,

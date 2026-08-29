@@ -1,6 +1,6 @@
 import Alpine from "alpinejs";
 import { api, Tag } from "../api";
-import { asAlpine, listStore } from "../stores/list-store";
+import { activeLensId, asAlpine, listStore } from "../stores/list-store";
 
 interface FilterTagsState {
   tags: Tag[];
@@ -19,8 +19,9 @@ Alpine.data("filterTags", function (): AlpineData<FilterTagsState> {
       window.addEventListener("brickmirror:load-tags", () => this.load());
     },
 
+    // 侧边栏标签列表随当前透镜过滤（lens-changed 后由 brickmirror:load-tags 触发重载）
     async load() {
-      this.tags = await api.listTags();
+      this.tags = await api.listTags(activeLensId());
     },
 
     toggleTag(id: number) {

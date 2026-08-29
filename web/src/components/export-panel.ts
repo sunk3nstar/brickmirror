@@ -1,6 +1,6 @@
 import Alpine from "alpinejs";
 import { api, Paper } from "../api";
-import { asAlpine, listStore, toast } from "../stores/list-store";
+import { activeLensId, asAlpine, listStore, toast } from "../stores/list-store";
 
 interface ExportPanelState {
   format: "BibTeX" | "RIS";
@@ -35,7 +35,7 @@ Alpine.data("exportPanel", function (): AlpineData<ExportPanelState> {
       }
 
       try {
-        this.output = await api.exportPapers(ids, this.format);
+        this.output = await api.exportPapers(ids, this.format, activeLensId());
       } catch (e) {
         this.output = "导出失败：" + e;
       }

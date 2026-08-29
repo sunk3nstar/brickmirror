@@ -32,7 +32,8 @@ Alpine.data("tagManager", function (): AlpineData<TagManagerState> {
     },
 
     async refresh() {
-      this.tags = await api.listTags();
+      // 标签管理面向全局标签实体，不随透镜过滤
+      this.tags = await api.listTags(null);
     },
 
     async createTag() {

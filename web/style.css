@@ -135,3 +135,36 @@ button:disabled {
 .cm-editor {
   height: 100%;
 }
+
+/* 透镜切换对焦动效：光圈式圆形 mask 由中心展开遮住主区域，随即淡出
+   （app.ts 的 triggerRefocus 控制显隐，时长 260ms 与动画一致；全局仅此一处动效） */
+.refocus-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  background: var(--brickmirror-background);
+  animation: brickmirror-refocus 260ms ease-out forwards;
+}
+
+@keyframes brickmirror-refocus {
+  0% {
+    opacity: 0.9;
+    clip-path: circle(0% at 50% 42%);
+  }
+  55% {
+    opacity: 0.9;
+    clip-path: circle(75% at 50% 42%);
+  }
+  100% {
+    opacity: 0;
+    clip-path: circle(75% at 50% 42%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .refocus-overlay {
+    animation: none;
+    opacity: 0;
+  }
+}

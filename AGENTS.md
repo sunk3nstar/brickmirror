@@ -139,6 +139,8 @@ project_dog/
             ├── filter-status.ts    # filterStatus() — 阅读状态侧边栏
             ├── filter-tags.ts      # filterTags() — 标签侧边栏
             ├── tag-manager.ts      # tagManager() — 标签 CRUD
+            ├── lens-mount.ts       # lensMount() — 标题栏透镜挂载 pill + 透镜托盘 dropdown
+            ├── lens-manager.ts     # lensManager() — 透镜 CRUD（弹窗，含色板与名称 hash 默认色）
             ├── export-panel.ts     # exportPanel() — BibTeX / RIS 导出
             ├── import-panel.ts     # importPanel() — BibTeX 导入
             ├── zotero-import.ts    # zoteroImport() — Zotero 导入面板
@@ -196,7 +198,8 @@ cd web && npm run build
 - **跨组件动作使用 `brickmirror:*` 窗口事件**：例如 `brickmirror:edit-paper`、`brickmirror:paper-saved`、`brickmirror:refresh-list`。不要依赖 `this.$root` 访问父组件数据。
 - **选中态、视图与边栏状态在 `app.ts`**：`selectedPaperId`（单击选中，卡片/图谱节点双击才打开编辑弹窗）、`mainView`（"list" / "graph"，顶栏切换）、`sidebarLeftOpen` / `sidebarRightOpen`（持久化到 `localStorage` 键 `brickmirror-sidebar-left` / `brickmirror-sidebar-right`）、`sidebarRightWidth`（右栏可拖拽调宽，`app.ts` 的 `startRightResize`，持久化键 `brickmirror-sidebar-right-width`；下限 = 文献区的 1/3 宽，上限 = 文献区仅剩滚动条）、`noteEditing` / `noteDirty`。笔记面板相关事件：`brickmirror:select-paper`（卡片/图谱节点单击→app）、`brickmirror:paper-selected`（app→右栏）、`brickmirror:note-edit-state`（右栏→app 同步 editing/dirty）、`brickmirror:note-exit-edit` / `brickmirror:cancel-note` / `brickmirror:save-note`（app→右栏）、`brickmirror:paper-deleted`（编辑弹窗删除→app）。快捷键：`Ctrl+B` 左栏、`Ctrl+J` 右栏、`Ctrl+S` 保存笔记、`Esc` 编辑态优先取消笔记编辑。
 - **CodeMirror 实例管理**：`note-panel.ts` 用模块级变量管理 `EditorView` 生命周期（进入编辑态创建、离开即 `destroy`），避免 Alpine.js 响应式代理破坏编辑器内部状态。
-- **自定义标题栏**：`decorations: false` + HTML 自绘标题栏。`app.ts` 通过 `get_window_controls_hint` 命令读取 `XDG_CURRENT_DESKTOP` 判断平铺/堆叠式 WM；平铺 WM（niri/sway/i3/Hyprland 等）隐藏最小化/最大化/关闭按钮，堆叠式及 Windows/macOS 显示完整按钮。拖拽区用 `data-tauri-drag-region`，窗口控制走 `@tauri-apps/api/window` 的 `getCurrentWindow()`。
+- **自定义标题栏（三段布局）**：`decorations: false` + HTML 自绘标题栏。左 = 应用图标+标题，中 = 透镜挂载 pill（`x-data="lensMount()"`，pill 外的空白区保留 `data-tauri-drag-region`），右 = 窗口控制。`app.ts` 通过 `get_window_controls_hint` 命令读取 `XDG_CURRENT_DESKTOP` 判断平铺/堆叠式 WM；平铺 WM（niri/sway/i3/Hyprland 等）隐藏最小化/最大化/关闭按钮，堆叠式及 Windows/macOS 显示完整按钮。拖拽区用 `data-tauri-drag-region`，窗口控制走 `@tauri-apps/api/window` 的 `getCurrentWindow()`。
+- **透镜语义与全景 sentinel**：透镜（Lens）按"当前研究方向"过滤文献可见性，与 tag 正交；无过滤状态显示为「全景」，是前端 sentinel——`activeLensId === null`，invoke 时 `lensId` 传 `null`。当前透镜持久化到 `localStorage` 键 `brickmirror-lens`（`stores/list-store.ts` 的 `activeLensId()` 读取，`app.ts` 的 `setActiveLens()` 写入；持久化 id 失效即透镜已删时回退 `null`）。切换透镜由 `setActiveLens()` 统一入口：持久化 + 派发 `brickmirror:lens-changed`（刷新文献列表与标签）+ 触发对焦动效（`refocusing` 状态 + `.refocus-overlay`，光圈式圆形 mask，260ms，`prefers-reduced-motion` 禁用，仅此一处动效）。透镜 CRUD / 成员关系变化后派发 `brickmirror:load-lenses`（刷新 `app.ts` 的 `lenses` 与表单透镜多选）。透镜动态色（`:style` 里的 `lens.color`）与 `tag.color` 同例，豁免主题 token。导入/导出命令带当前 `activeLensId()`（全景传 `null`）；新建文献默认归入当前活跃透镜；表单透镜多选保存为 `lens_ids`（CreatePaper 必填）。
 - **标签变更需派发 `brickmirror:load-tags`**：创建/更新/删除标签（含导入创建新标签）后，除刷新列表外还应派发 `brickmirror:load-tags`，让左侧标签栏与编辑表单的标签选择器同步。
 - **图谱视图在 `app.ts` 的 `mainView` 状态**：列表/图谱切换按钮在顶栏，图谱模式隐藏排序控件、保留搜索；`brickmirror:select-paper`（节点单击→app→右栏笔记）、`brickmirror:graph-open-paper`（节点双击→app→打开编辑弹窗）。d3-force/zoom/drag 实例必须放模块级变量，退出图谱视图时 `stop()` 并清理监听器/ResizeObserver。
 - **关系方向**：`paper_relations.is_directed` 控制图谱箭头与弹窗标签；`cites` 类型固定有向，自定义类型可选有向（默认无向），无向关系在编辑弹窗两侧显示同一标签。

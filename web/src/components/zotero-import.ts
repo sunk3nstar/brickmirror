@@ -1,7 +1,7 @@
 import Alpine from "alpinejs";
 import { open } from "@tauri-apps/plugin-dialog";
 import { api, ZoteroCollection, ZoteroImportPreview } from "../api";
-import { asAlpine, toast } from "../stores/list-store";
+import { activeLensId, asAlpine, toast } from "../stores/list-store";
 
 interface ZoteroImportState {
   path: string;
@@ -140,11 +140,13 @@ Alpine.data("zoteroImport", function (): AlpineData<ZoteroImportState> {
       this.importing = true;
       this.closeDialogs();
       try {
+        // 导入的文献归入当前活跃透镜（全景 = null，不归入任何透镜）
         const res = await api.zoteroImport(
           this.path.trim(),
           this.selectedCollectionIds,
           this.recursive,
-          skipDuplicates
+          skipDuplicates,
+          activeLensId()
         );
         this.result = {
           total: res.total,

@@ -1,8 +1,8 @@
 import Alpine from "alpinejs";
 import { open } from "@tauri-apps/plugin-dialog";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { api, StorageInfo, Tag } from "../api";
-import { asAlpine, listStore } from "../stores/list-store";
+import { api, Lens, StorageInfo, Tag } from "../api";
+import { activeLensId, asAlpine, listStore } from "../stores/list-store";
 import { defaultThemeId, themes } from "../themes";
 import type { ThemeDef } from "../themes";
 
@@ -15,6 +15,7 @@ interface SettingsTab {
 interface AppState {
   modalOpen: boolean;
   tagManagerOpen: boolean;
+  lensManagerOpen: boolean;
   exportOpen: boolean;
   importOpen: boolean;
   zoteroOpen: boolean;
@@ -23,6 +24,12 @@ interface AppState {
   settingsTabs: SettingsTab[];
   editingId: number | null;
   selectedPaperId: number | null;
+  activeLensId: number | null;
+  lenses: Lens[];
+  activeLens: Lens | null;
+  activeLensName: string;
+  activeLensColor: string | null;
+  refocusing: boolean;
   sidebarLeftOpen: boolean;
   sidebarRightOpen: boolean;
   sidebarRightWidth: number;
@@ -43,6 +50,11 @@ interface AppState {
   storageWarningOpen: boolean;
   initApp(): void;
   loadTags(): Promise<void>;
+  loadLenses(): Promise<void>;
+  setActiveLens(id: number | null): void;
+  triggerRefocus(): void;
+  openLensManager(): void;
+  closeLensManager(): void;
   openCreate(): void;
   editPaper(id: number): void;
   closeModal(): void;
@@ -85,6 +97,7 @@ Alpine.data("app", function (): AlpineData<AppState> {
   return asAlpine({
     modalOpen: false,
     tagManagerOpen: false,
+    lensManagerOpen: false,
     exportOpen: false,
     importOpen: false,
     zoteroOpen: false,
@@ -109,6 +122,10 @@ Alpine.data("app", function (): AlpineData<AppState> {
     ],
     editingId: null,
     selectedPaperId: null as number | null,
+    // 透镜：null = 全景（不过滤）；启动时从 localStorage 恢复，loadLenses 校验是否仍存在
+    activeLensId: activeLensId(),
+    lenses: [] as Lens[],
+    refocusing: false,
     sidebarLeftOpen: true,
     sidebarRightOpen: true,
     sidebarRightWidth: 320,
@@ -127,6 +144,20 @@ Alpine.data("app", function (): AlpineData<AppState> {
     migrateOnSwitch: true,
     storageWarning: null as string | null,
     storageWarningOpen: false,
+
+    get activeLens(): Lens | null {
+      return (
+        this.lenses.find((l: Lens) => l.id === this.activeLensId) ?? null
+      );
+    },
+
+    get activeLensName(): string {
+      return this.activeLens?.name ?? "全景";
+    },
+
+    get activeLensColor(): string | null {
+      return this.activeLens?.color ?? null;
+    },
 
     async initApp() {
       this.loadTheme();
@@ -178,7 +209,22 @@ Alpine.data("app", function (): AlpineData<AppState> {
         () => listStore().load()
       );
 
+      // 透镜列表需在首次列表加载前就绪：校验持久化的 activeLensId 是否仍存在
+      await this.loadLenses();
       listStore().load();
+
+      window.addEventListener("brickmirror:load-lenses", () =>
+        this.loadLenses()
+      );
+      // 透镜切换：刷新文献列表与标签（loadTags 会顺带清理失效的已选标签）
+      window.addEventListener("brickmirror:lens-changed", () => {
+        void this.loadTags();
+        window.dispatchEvent(new CustomEvent("brickmirror:load-tags"));
+        void listStore().refresh();
+      });
+      window.addEventListener("brickmirror:open-lens-manager", () =>
+        this.openLensManager()
+      );
 
       window.addEventListener("brickmirror:edit-paper", (e: Event) => {
         this.editPaper((e as CustomEvent).detail as number);
@@ -238,7 +284,7 @@ Alpine.data("app", function (): AlpineData<AppState> {
 
     async loadTags() {
       try {
-        this.allTags = await api.listTags();
+        this.allTags = await api.listTags(this.activeLensId);
         const validIds = new Set(this.allTags.map((t: Tag) => t.id));
         const store = listStore();
         const cleaned = store.selectedTags.filter((id) => validIds.has(id));
@@ -248,6 +294,51 @@ Alpine.data("app", function (): AlpineData<AppState> {
       } catch (e) {
         this.toast("加载标签失败：" + e, "error");
       }
+    },
+
+    async loadLenses() {
+      try {
+        this.lenses = await api.listLenses();
+        // 持久化的透镜已被删除：回退全景（setActiveLens 会触发刷新）
+        if (
+          this.activeLensId !== null &&
+          !this.lenses.some((l: Lens) => l.id === this.activeLensId)
+        ) {
+          this.setActiveLens(null);
+        }
+      } catch (e) {
+        this.toast("加载透镜失败：" + e, "error");
+      }
+    },
+
+    setActiveLens(id: number | null) {
+      if (this.activeLensId === id) return;
+      this.activeLensId = id;
+      if (id === null) {
+        localStorage.removeItem("brickmirror-lens");
+      } else {
+        localStorage.setItem("brickmirror-lens", String(id));
+      }
+      window.dispatchEvent(
+        new CustomEvent("brickmirror:lens-changed", { detail: id })
+      );
+      this.triggerRefocus();
+    },
+
+    // “重新对焦”签名动效：主区域一次短暂的光圈式过渡（prefers-reduced-motion 时 CSS 侧禁用）
+    triggerRefocus() {
+      this.refocusing = true;
+      window.setTimeout(() => {
+        this.refocusing = false;
+      }, 260);
+    },
+
+    openLensManager() {
+      this.lensManagerOpen = true;
+    },
+
+    closeLensManager() {
+      this.lensManagerOpen = false;
     },
 
     openCreate() {
@@ -284,10 +375,11 @@ Alpine.data("app", function (): AlpineData<AppState> {
       this.editingId = null;
     },
 
-    // 全局 Esc：关闭所有模态（编辑 / 标签管理 / 导入导出 / 设置）
+    // 全局 Esc：关闭所有模态（编辑 / 标签 / 透镜管理 / 导入导出 / 设置）
     closeAllModals() {
       this.modalOpen = false;
       this.tagManagerOpen = false;
+      this.lensManagerOpen = false;
       this.exportOpen = false;
       this.importOpen = false;
       this.zoteroOpen = false;

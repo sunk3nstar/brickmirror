@@ -1,6 +1,6 @@
 import Alpine from "alpinejs";
 import { api } from "../api";
-import { asAlpine, toast } from "../stores/list-store";
+import { activeLensId, asAlpine, toast } from "../stores/list-store";
 
 interface ImportPanelState {
   content: string;
@@ -26,7 +26,8 @@ Alpine.data("importPanel", function (): AlpineData<ImportPanelState> {
       this.importing = true;
       this.result = null;
       try {
-        const res = await api.importBibTeX(this.content);
+        // 导入的文献归入当前活跃透镜（全景 = null，不归入任何透镜）
+        const res = await api.importBibTeX(this.content, activeLensId());
         this.result = {
           total: res.total,
           imported: res.imported,

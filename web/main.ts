@@ -8,6 +8,8 @@ import "./src/components/paper-relations";
 import "./src/components/filter-status";
 import "./src/components/filter-tags";
 import "./src/components/tag-manager";
+import "./src/components/lens-mount";
+import "./src/components/lens-manager";
 import "./src/components/export-panel";
 import "./src/components/import-panel";
 import "./src/components/zotero-import";

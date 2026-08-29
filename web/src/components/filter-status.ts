@@ -1,6 +1,6 @@
 import Alpine from "alpinejs";
 import { api } from "../api";
-import { asAlpine, listStore, toast } from "../stores/list-store";
+import { activeLensId, asAlpine, listStore, toast } from "../stores/list-store";
 
 interface FilterStatusState {
   counts: { total: number; unread: number; reading: number; read: number };
@@ -23,7 +23,12 @@ Alpine.data("filterStatus", function (): AlpineData<FilterStatusState> {
 
     async loadCounts() {
       try {
-        const papers = await api.getPapers({ limit: 0, offset: 0 }); // limit 0 = 无上限，统计全部文献
+        // 阅读状态统计随当前透镜过滤；列表数据（papers）变化时本函数会重新执行
+        const papers = await api.getPapers({
+          lens_id: activeLensId(),
+          limit: 0,
+          offset: 0,
+        }); // limit 0 = 无上限，统计当前透镜下全部文献
         this.counts = {
           total: papers.length,
           unread: papers.filter((p) => p.read_status === 0).length,
