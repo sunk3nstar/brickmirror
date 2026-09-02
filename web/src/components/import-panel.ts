@@ -35,6 +35,7 @@ Alpine.data("importPanel", function (): AlpineData<ImportPanelState> {
         };
         toast(`成功导入 ${res.imported} 篇文献`);
         window.dispatchEvent(new CustomEvent("brickmirror:load-tags"));
+        window.dispatchEvent(new CustomEvent("brickmirror:load-lenses"));
         window.dispatchEvent(new CustomEvent("brickmirror:refresh-list"));
         this.content = "";
       } catch (e) {
