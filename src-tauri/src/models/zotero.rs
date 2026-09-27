@@ -40,21 +40,3 @@ pub struct ZoteroItem {
     /// 挂在条目下的子笔记内容
     pub child_notes: Vec<String>,
 }
-
-/// 重复条目说明
-#[derive(Debug, Clone, Serialize)]
-pub struct ZoteroDuplicate {
-    pub item: ZoteroItem,
-    /// 去重依据："doi" 或 "fingerprint"
-    pub reason: String,
-}
-
-/// 导入预览结果
-#[derive(Debug, Clone, Serialize)]
-pub struct ZoteroImportPreview {
-    pub total: usize,
-    pub items: Vec<ZoteroItem>,
-    pub duplicates: Vec<ZoteroDuplicate>,
-    /// 被跳过的独立笔记标题列表
-    pub standalone_notes: Vec<String>,
-}

@@ -104,6 +104,33 @@ CREATE TABLE IF NOT EXISTS paper_lenses (
 CREATE INDEX idx_paper_lenses_lens ON paper_lenses(lens_id);
 "#,
     ),
+    (
+        "0006_ingest",
+        r#"
+-- 收录来源标记：source 标识来源通道/provider，external_id 为对端命名空间内的稳定标识，
+-- ingested_at 记录进入本地库的时间（仅当 source 非空时写入）。
+ALTER TABLE papers ADD COLUMN source TEXT;
+ALTER TABLE papers ADD COLUMN external_id TEXT;
+ALTER TABLE papers ADD COLUMN ingested_at TEXT;
+
+-- 幂等层：同一来源的同一外部标识只允许一行；手动录入/历史数据 external_id 为 NULL 不受约束。
+CREATE UNIQUE INDEX IF NOT EXISTS idx_papers_source_external_id
+    ON papers(source, external_id) WHERE external_id IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS ingest_sources (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL,
+    config TEXT NOT NULL DEFAULT '{}',
+    cursor TEXT,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    last_synced_at TEXT,
+    last_error TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+"#,
+    ),
 ];
 
 pub fn run(conn: &Connection) -> Result<()> {

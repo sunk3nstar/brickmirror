@@ -79,6 +79,8 @@ mod tests {
             institution: None,
             read_status: Some(0),
             notes: None,
+            source: None,
+            external_id: None,
             tag_ids: vec![],
             lens_ids,
         }

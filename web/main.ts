@@ -13,6 +13,7 @@ import "./src/components/lens-manager";
 import "./src/components/export-panel";
 import "./src/components/import-panel";
 import "./src/components/zotero-import";
+import "./src/components/ingest-center";
 import "./src/components/note-panel";
 import "./src/components/graph-view";
 import "./src/components/status-bar";

@@ -1,4 +1,4 @@
-use rusqlite::{params, Connection, Result};
+use rusqlite::{params, Connection, OptionalExtension, Result};
 
 use crate::models::tag::{CreateTag, Tag, UpdateTag};
 
@@ -83,6 +83,37 @@ pub fn delete(conn: &Connection, id: i64) -> Result<()> {
     Ok(())
 }
 
+/// 按名称查找标签 id，不存在则创建（收录时按名称自动创建）。
+/// 空名返回 None，不创建。
+pub fn find_or_create(conn: &Connection, name: &str, color: Option<&str>) -> Result<Option<i64>> {
+    let trimmed = name.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+
+    let existing: Option<i64> = conn
+        .query_row("SELECT id FROM tags WHERE name = ?1", [trimmed], |row| {
+            row.get(0)
+        })
+        .optional()?;
+    if let Some(id) = existing {
+        return Ok(Some(id));
+    }
+
+    let color = color
+        .map(str::trim)
+        .filter(|c| !c.is_empty())
+        .unwrap_or("#3b82f6");
+    let tag = create(
+        conn,
+        &CreateTag {
+            name: trimmed.to_string(),
+            color: color.to_string(),
+        },
+    )?;
+    Ok(Some(tag.id))
+}
+
 pub fn get_by_paper_id(conn: &Connection, paper_id: i64) -> Result<Vec<Tag>> {
     let mut stmt = conn.prepare(
         r#"
@@ -150,6 +181,8 @@ mod tests {
             institution: None,
             read_status: Some(0),
             notes: None,
+            source: None,
+            external_id: None,
             tag_ids,
             lens_ids: vec![],
         }

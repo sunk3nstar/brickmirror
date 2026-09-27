@@ -10,9 +10,11 @@ BrickMirror 是一个桌面端文献管理工具，基于 Tauri 2 构建，核�
 - **笔记系统**：为每篇文献创建 Markdown 笔记，支持实时预览和编辑
 - **知识图谱**：基于文献关系的可视化图谱，支持缩放、平移、拖拽
 - **导入导出**：BibTeX/Zotero 导入，BibTeX/RIS 导出
+- **远程收录同步**：从远程 HTTP 源（协议见 `docs/ingest-protocol-v1.md`）或本地 Zotero 库拉取条目，dry-run 预览确认后入库，`(source, external_id)` 幂等
 - **多主题支持**：三套内置主题（One/Everforest/Modus），明暗模式切换
 
 技术架构：
+
 - **Rust** 后端 + **SQLite** 持久化（WAL模式）
 - **HTML + Tailwind CSS + Alpine.js + TypeScript** 前端
 - 使用 **Cargo** 驱动构建，Vite 仅负责前端资源
@@ -22,6 +24,7 @@ BrickMirror 是一个桌面端文献管理工具，基于 Tauri 2 构建，核�
 BrickMirror 的笔记系统是核心功能之一，为每篇文献提供独立的 Markdown 笔记空间：
 
 ### 功能特点
+
 - **实时编辑**：基于 CodeMirror 6 的富文本编辑器，支持语法高亮、自动补全
 - **即时预览**：使用 markdown-it 渲染 Markdown，支持代码块、表格、列表等格式
 - **状态同步**：编辑状态实时同步到全局状态，支持未保存提醒
@@ -29,32 +32,35 @@ BrickMirror 的笔记系统是核心功能之一，为每篇文献提供独立�
 - **主题适配**：编辑器配色随主题自动切换，支持明暗模式
 
 ### 技术实现
+
 - **编辑器实例管理**：CodeMirror 6 实例放在模块级变量，避免 Alpine.js 响应式代理破坏内部状态
 - **生命周期控制**：进入编辑态创建 EditorView，离开即 destroy
 - **事件通信**：通过 `brickmirror:note-edit-state` 等事件同步编辑状态
 - **Markdown 渲染**：使用 `html: false` 防止 XSS，prose 排版走主题 token
 
 ### 相关组件
+
 - `note-panel.ts`：右栏笔记面板（预览/编辑）
 - `app.ts`：管理笔记编辑状态（`noteEditing`/`noteDirty`）
 - `list-store.ts`：全局状态中的笔记相关字段
 
 ## 技术栈与版本
 
-| 层级 | 技术 | 版本/说明 |
-|------|------|-----------|
-| 应用框架 | Tauri | v2 |
-| 后端 | Rust | Edition 2021 |
-| 数据库 | SQLite | `rusqlite` + `r2d2` 连接池 |
-| 数据库迁移 | 内置 SQL 脚本 | 见 `src-tauri/src/db/migrations.rs` |
-| 前端结构 | HTML + TypeScript | 无重型框架 |
-| 前端样式 | Tailwind CSS | v4，通过 `@tailwindcss/vite` 集成 |
-| 前端交互 | Alpine.js | v3 |
-| 笔记编辑器 | CodeMirror 6 | `@codemirror/*` 包，见 `web/src/components/note-panel.ts` |
-| Markdown 渲染 | `markdown-it` + `@tailwindcss/typography` | `html: false`；prose 排版走主题 token |
-| 图谱可视化 | d3-force / d3-zoom / d3-drag / d3-selection | 主栏 SVG 力导向图谱 |
-| 构建工具 | Cargo + Vite | `cargo tauri dev` / `cargo tauri build` |
-| BibTeX 处理 | `biblatex` crate | 导入与导出均使用 |
+| 层级          | 技术                                        | 版本/说明                                                                  |
+| ------------- | ------------------------------------------- | -------------------------------------------------------------------------- |
+| 应用框架      | Tauri                                       | v2                                                                         |
+| 后端          | Rust                                        | Edition 2021                                                               |
+| 数据库        | SQLite                                      | `rusqlite` + `r2d2` 连接池                                                 |
+| 数据库迁移    | 内置 SQL 脚本                               | 见 `src-tauri/src/db/migrations.rs`                                        |
+| 前端结构      | HTML + TypeScript                           | 无重型框架                                                                 |
+| 前端样式      | Tailwind CSS                                | v4，通过 `@tailwindcss/vite` 集成                                          |
+| 前端交互      | Alpine.js                                   | v3                                                                         |
+| 笔记编辑器    | CodeMirror 6                                | `@codemirror/*` 包，见 `web/src/components/note-panel.ts`                  |
+| Markdown 渲染 | `markdown-it` + `@tailwindcss/typography`   | `html: false`；prose 排版走主题 token                                      |
+| 图谱可视化    | d3-force / d3-zoom / d3-drag / d3-selection | 主栏 SVG 力导向图谱                                                        |
+| 构建工具      | Cargo + Vite                                | `cargo tauri dev` / `cargo tauri build`                                    |
+| BibTeX 处理   | `biblatex` crate                            | 导入与导出均使用                                                           |
+| 出站 HTTP     | `reqwest`                                   | `rustls-tls` + `json`；收录 sync 源拉取，见 `src-tauri/src/ingest/http.rs` |
 
 ## 项目结构
 
@@ -63,6 +69,8 @@ project_dog/
 ├── Cargo.toml                 # Cargo workspace 根，包含 release profile 配置
 ├── README.md
 ├── AGENTS.md                  # 本文件
+├── docs/                      # 协议与规范文档
+│   └── ingest-protocol-v1.md  # 收录协议 v1（信封契约 + HTTP/sync 绑定）
 ├── examples/                  # 示例数据，仅用于开发与测试
 │   └── bibtex/
 │       └── reference.bib
@@ -79,6 +87,7 @@ project_dog/
 │   │   ├── commands/          # Tauri invoke 命令
 │   │   │   ├── export.rs      # 导出命令（BibTeX/RIS，支持 lens 过滤）
 │   │   │   ├── import.rs      # 导入命令（BibTeX，支持归入 lens）
+│   │   │   ├── ingest.rs      # 收录命令族（源 CRUD / pull / commit / auto_pull）
 │   │   │   ├── lens.rs        # 透镜（Lens）CRUD
 │   │   │   ├── paper.rs       # 文献 CRUD
 │   │   │   ├── relation.rs    # 文献关系命令
@@ -91,11 +100,16 @@ project_dog/
 │   │   │   ├── mod.rs         # 连接池初始化（数据目录解析 + 启动降级）
 │   │   │   ├── config.rs      # settings.json 引导配置（数据目录持久化）
 │   │   │   ├── migrations.rs  # 版本化迁移
+│   │   │   ├── ingest_source.rs # ingest_sources 表 CRUD + 游标/错误状态
 │   │   │   ├── lens.rs        # lenses / paper_lenses 表查询
 │   │   │   ├── paper.rs       # papers 表查询
 │   │   │   ├── paper_tag.rs   # 关联表
 │   │   │   ├── relation.rs    # paper_relations 表查询
-│   │   │   └── tag.rs         # tags 表查询
+│       │   └── tag.rs         # tags 表查询
+│       ├── ingest/            # 收录核心（协议信封 + 判重 + 拉取）
+│       │   ├── mod.rs         # 内存暂存、dry-run 分类、提交入库
+│       │   ├── classify.rs    # 两级判重（external_id 幂等 + DOI/指纹内容级）
+│       │   └── http.rs        # HTTP/sync 传输绑定（/v1/meta + /v1/items 分页）
 │       ├── export/            # 导出格式渲染
 │       │   ├── bibtex.rs      # 使用 biblatex crate
 │       │   ├── mod.rs
@@ -104,9 +118,10 @@ project_dog/
 │       │   ├── bibtex.rs      # 使用 biblatex crate
 │       │   ├── mod.rs
 │       │   └── zotero.rs      # 只读解析 Zotero SQLite
-│       └── models/            # Serde 数据模型
-│           ├── mod.rs
-│           ├── lens.rs
+│       ├── models/            # Serde 数据模型
+│       │   ├── mod.rs
+│       │   ├── ingest.rs      # 收录源 / 协议信封 / 预览与提交结果
+│       │   ├── lens.rs
 │           ├── paper.rs
 │           ├── query.rs
 │           ├── relation.rs
@@ -143,7 +158,8 @@ project_dog/
             ├── lens-manager.ts     # lensManager() — 透镜 CRUD（弹窗，含色板与名称 hash 默认色）
             ├── export-panel.ts     # exportPanel() — BibTeX / RIS 导出
             ├── import-panel.ts     # importPanel() — BibTeX 导入
-            ├── zotero-import.ts    # zoteroImport() — Zotero 导入面板
+            ├── ingest-center.ts    # ingestCenter() — 收录中心模态（源列表 + dry-run 预览 + 提交）
+            ├── zotero-import.ts    # zoteroSourcePanel() — 收录中心内的 Zotero 子面板（集合浏览）
             ├── note-panel.ts       # notePanel() — 右栏笔记（预览/编辑，CodeMirror 6 + markdown-it）
             ├── graph-view.ts       # graphView() — 知识图谱可视化（d3 + SVG）
             ├── status-bar.ts       # statusBar() — 底栏状态栏（边栏切换/导入导出/设置/明暗）
@@ -183,6 +199,7 @@ cd web && npm run build
 - **数据目录切换**：`commands/storage.rs` 提供 `check_data_dir` 预检（同目录/已有库合法性/可写性）与 `set_data_dir` 切换；迁移现有数据用 `VACUUM INTO`（安全复制、规避 WAL 边界），目标已有合法 SQLite 库则直接使用、非 SQLite 文件一律拒绝（绝不覆盖）；重启后生效，旧目录文件不自动删除。
 - 时间戳使用 RFC 3339 字符串存储。
 - **透镜（Lens）**：与 tag 正交的可见性过滤维度（tag 按内容分类，lens 按研究方向分类），一篇文献可属于 0..N 个 lens。表结构为 `lenses` + `paper_lenses`（迁移 `0005_lenses`，双侧 `ON DELETE CASCADE`）；名称去空白后非空、≤ 16 字符（按 chars 计）、UNIQUE 约束保证唯一。`lens_id: Option<i64>` 贯穿列表查询 / 标签列表 / 导出 / 导入命令，`None` 表示全景（不过滤），后端无特殊行；文献保存通过 `lens_ids` 全量替换成员关系（与 `tag_ids` 模式一致），`Paper` 返回值带 `lens_ids: Vec<i64>`。
+- **收录（Ingest）**：`papers` 表新增 `source`/`external_id`/`ingested_at`（迁移 `0006_ingest`），并有部分唯一索引 `(source, external_id) WHERE external_id IS NOT NULL` 作为幂等层。`ingest_sources` 表存源：`kind`（`sync`｜`zotero`）、`config`（JSON）、`cursor`（仅 sync 源，提交成功才推进）、`enabled`/`last_synced_at`/`last_error`。核心在 `src-tauri/src/ingest/`：`stage_batch()` 做 dry-run 分类并把解析结果暂存**内存**（不建收件箱表，重启后重拉即可），`commit()` 才写库——新条走 `db::paper::create`，命中同一实体走 `db::paper::fill_missing`（只补空字段，绝不覆盖用户编辑，也不清空字段）。判重两级：`(source, external_id)` 与 DOI 规范化（去前缀 + 小写）精确命中 → 填充；`(title, year, authors)` 指纹命中 → 跳过并报 `duplicate_of`。写库时的 `source` 取信封的 `provider`（Zotero 固定 `zotero`，BibTeX 导入固定 `bibtex`）。
 
 ### 前端
 
@@ -200,6 +217,7 @@ cd web && npm run build
 - **CodeMirror 实例管理**：`note-panel.ts` 用模块级变量管理 `EditorView` 生命周期（进入编辑态创建、离开即 `destroy`），避免 Alpine.js 响应式代理破坏编辑器内部状态。
 - **自定义标题栏（三段布局）**：`decorations: false` + HTML 自绘标题栏。左 = 应用图标+标题，中 = 透镜挂载 pill（`x-data="lensMount()"`，pill 外的空白区保留 `data-tauri-drag-region`），右 = 窗口控制。`app.ts` 通过 `get_window_controls_hint` 命令读取 `XDG_CURRENT_DESKTOP` 判断平铺/堆叠式 WM；平铺 WM（niri/sway/i3/Hyprland 等）隐藏最小化/最大化/关闭按钮，堆叠式及 Windows/macOS 显示完整按钮。拖拽区用 `data-tauri-drag-region`，窗口控制走 `@tauri-apps/api/window` 的 `getCurrentWindow()`。
 - **透镜语义与全景 sentinel**：透镜（Lens）按"当前研究方向"过滤文献可见性，与 tag 正交；无过滤状态显示为「全景」，是前端 sentinel——`activeLensId === null`，invoke 时 `lensId` 传 `null`。当前透镜持久化到 `localStorage` 键 `brickmirror-lens`（`stores/list-store.ts` 的 `activeLensId()` 读取，`app.ts` 的 `setActiveLens()` 写入；持久化 id 失效即透镜已删时回退 `null`）。切换透镜由 `setActiveLens()` 统一入口：持久化 + 派发 `brickmirror:lens-changed`（刷新文献列表与标签）+ 触发对焦动效（`refocusing` 状态 + `.refocus-overlay`，光圈式圆形 mask，260ms，`prefers-reduced-motion` 禁用，仅此一处动效）。透镜 CRUD / 成员关系变化后派发 `brickmirror:load-lenses`（刷新 `app.ts` 的 `lenses` 与表单透镜多选）。透镜动态色（`:style` 里的 `lens.color`）与 `tag.color` 同例，豁免主题 token。导入/导出命令带当前 `activeLensId()`（全景传 `null`）；新建文献默认归入当前活跃透镜；表单透镜多选保存为 `lens_ids`（CreatePaper 必填）。
+- **收录中心与数据源**：源的静态 CRUD 在「设置 → 数据源」选项卡（`app.ts` 的 `settingsTabs` 新增 `sources`），动作/预览/提交在底栏「收录外部源」入口打开的收录中心模态（`ingest-center.ts`）；`zotero-import.ts` 是其中的 Zotero 子面板（`zoteroSourcePanel()`，集合勾选持久化到 `localStorage` 键 `brickmirror-zotero-collections-<sourceId>`）。拉取为 dry-run，候选分 `new`/`fill`/`duplicate`，默认只勾选非 duplicate；提交成功后派发 `brickmirror:load-tags`/`brickmirror:load-lenses`/`brickmirror:refresh-list`。启动后台拉取（`api.ingestAutoPull`，仅 enabled 的 HTTP 源，后端 1h 节流）产生的待确认预览由 `app.ts` 持有并广播（`brickmirror:ingest-pending`、`brickmirror:request-ingest-pending`），底栏入口显示 `ingestPendingCount` 角标。
 - **标签变更需派发 `brickmirror:load-tags`**：创建/更新/删除标签（含导入创建新标签）后，除刷新列表外还应派发 `brickmirror:load-tags`，让左侧标签栏与编辑表单的标签选择器同步。
 - **图谱视图在 `app.ts` 的 `mainView` 状态**：列表/图谱切换按钮在顶栏，图谱模式隐藏排序控件、保留搜索；`brickmirror:select-paper`（节点单击→app→右栏笔记）、`brickmirror:graph-open-paper`（节点双击→app→打开编辑弹窗）。d3-force/zoom/drag 实例必须放模块级变量，退出图谱视图时 `stop()` 并清理监听器/ResizeObserver。
 - **关系方向**：`paper_relations.is_directed` 控制图谱箭头与弹窗标签；`cites` 类型固定有向，自定义类型可选有向（默认无向），无向关系在编辑弹窗两侧显示同一标签。
@@ -227,6 +245,7 @@ cd web && npm run build
   - Zotero 解析：8 种类型、字段映射、creators、集合递归、独立笔记识别
   - 存储配置：settings.json 解析 roundtrip、损坏/类型错误回退默认
   - 数据目录切换：SQLite 合法性校验、目录可写性探测、`VACUUM INTO` 迁移往返（行数一致）、拒绝已存在目标且不破坏原文件
+  - 收录：信封解析（缺字段容忍 / 缺 title 或 external_id 拒收）、DOI 规范化、两级判重、dry-run 分类、填充式 upsert（不覆盖用户内容）、提交与游标推进（sync 源 / Zotero 源不产生游标）、`ingest_sources` CRUD 与游标/错误生命周期、1h 节流窗口
   - 笔记功能：预览/编辑模式切换、快捷键保存、状态同步（通过 GUI 交互测试验证）
 - GUI 交互测试由于LLM能力限制较难执行，应当交给用户；若LLM具备图像读取功能，可运行程序并调用截图检验前端界面是否实现正确而不告知用户；核心逻辑应通过 Rust 单元测试验证。
 
@@ -258,6 +277,12 @@ cd web && npm run build
 2. 在 `commands/import.rs` 中添加命令。
 3. 前端添加导入 UI 与 API 封装。
 
+### 添加新的收录通道
+
+1. 在 `ingest_sources.kind` 增加取值，并在 `commands/ingest.rs` 的 `validate_source` 与 `ingest_pull` 分派分支中实现取数。
+2. 把取数结果转换为 `ParsedEnvelope`，统一交给 `ingest::stage_batch`（dry-run）与 `ingest::commit`（入库）；不要绕过核心另写入库逻辑。
+3. 若通道需要新的传输绑定，在 `docs/ingest-protocol-v1.md` 增补章节，第一章的信封契约原样复用。
+
 ### 添加新主题
 
 1. 在 `web/src/themes/` 新建 JSON（`{ id, name, light: {…11 个 token…}, dark: {…} }`，键集合与现有主题一致）。
@@ -284,9 +309,9 @@ cd web && npm run build
 - `cargo tauri build` 当前仅生成 `deb` 和 `rpm`，未配置 AppImage（需要 `linuxdeploy`）。
 - 构建时可能出现 `__TAURI_BUNDLE_TYPE variable not found` 警告，不影响打包，与 Tauri CLI/库版本有关。
 - `vite build` 会提示 chunk 超过 500 kB 的警告（CodeMirror 6 + markdown-it + d3 全部打在单 chunk），桌面端从本地磁盘加载、无网络瓶颈，属预期现象，无需处理；如需静默可调高 `web/vite.config.ts` 的 `build.chunkSizeWarningLimit`。
+- 收录 sync 源要求远端实现 `docs/ingest-protocol-v1.md` 的 `/v1/meta` 与 `/v1/items`；客户端拉取前先请求 `/v1/meta` 做连通性与协议版本（当前仅支持 v1）协商。
 - 示例文件 `examples/bibtex/reference.bib` 通过 `include_str!` 嵌入二进制，用于前端“加载示例”功能；修改后需重新构建。
 - 原生 `<select>` 的展开选项弹层由 OS/WebKitGTK 渲染，无法用 CSS 主题化；闭合字段已用 `appearance: none` 适配主题，彻底统一需自绘下拉组件。`custom-select.ts` 提供了自绘下拉组件 `customSelect()`，支持 `x-modelable` 双向绑定，可完全主题化。
-
 
 ## 环境要求
 

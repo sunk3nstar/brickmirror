@@ -217,6 +217,8 @@ mod tests {
                 institution: None,
                 read_status: Some(0),
                 notes: None,
+                source: None,
+                external_id: None,
                 tag_ids: vec![],
                 lens_ids: vec![],
             },
@@ -381,7 +383,11 @@ mod tests {
 
         let all = list_all_relations(&conn).unwrap();
         assert_eq!(all.len(), 2);
-        assert!(all.iter().any(|r| r.relation_type == "cites" && r.is_directed));
-        assert!(all.iter().any(|r| r.relation_type == "custom" && !r.is_directed));
+        assert!(all
+            .iter()
+            .any(|r| r.relation_type == "cites" && r.is_directed));
+        assert!(all
+            .iter()
+            .any(|r| r.relation_type == "custom" && !r.is_directed));
     }
 }

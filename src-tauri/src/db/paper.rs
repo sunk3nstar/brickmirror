@@ -1,6 +1,6 @@
 use rusqlite::{params, Connection, Result};
 
-use crate::models::paper::{CreatePaper, Paper, UpdatePaper};
+use crate::models::paper::{CreatePaper, Paper, PaperFill, UpdatePaper};
 use crate::models::query::PaperQuery;
 
 use super::{now_rfc3339, tag};
@@ -9,13 +9,21 @@ pub fn create(conn: &Connection, payload: &CreatePaper) -> Result<Paper> {
     let now = now_rfc3339();
     let read_status = payload.read_status.unwrap_or(0);
     let item_type = payload.item_type.as_deref().unwrap_or("journalArticle");
+    // 仅当标记了来源（收录/BibTeX 导入）时才记录入库时间
+    let ingested_at = payload
+        .source
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|_| now.clone());
 
     conn.execute(
         r#"
         INSERT INTO papers (
             title, authors, editors, year, item_type, container_title, volume, issue, pages, doi, isbn, url,
-            abstract, publisher, place, edition, institution, read_status, notes, created_at, updated_at
-        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21)
+            abstract, publisher, place, edition, institution, read_status, notes,
+            source, external_id, ingested_at, created_at, updated_at
+        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24)
         "#,
         params![
             payload.title.trim(),
@@ -37,6 +45,9 @@ pub fn create(conn: &Connection, payload: &CreatePaper) -> Result<Paper> {
             payload.institution.as_deref(),
             read_status,
             payload.notes.as_deref(),
+            payload.source.as_deref(),
+            payload.external_id.as_deref(),
+            ingested_at.as_deref(),
             &now,
             &now,
         ],
@@ -55,7 +66,7 @@ pub fn create(conn: &Connection, payload: &CreatePaper) -> Result<Paper> {
 
 pub fn get_by_id(conn: &Connection, id: i64) -> Result<Paper> {
     let paper = conn.query_row(
-        "SELECT id, title, authors, editors, year, item_type, container_title, volume, issue, pages, doi, isbn, url, abstract, publisher, place, edition, institution, read_status, notes, created_at, updated_at FROM papers WHERE id = ?1",
+        "SELECT id, title, authors, editors, year, item_type, container_title, volume, issue, pages, doi, isbn, url, abstract, publisher, place, edition, institution, read_status, notes, source, external_id, ingested_at, created_at, updated_at FROM papers WHERE id = ?1",
         [id],
         |row| {
             Ok(Paper {
@@ -79,8 +90,11 @@ pub fn get_by_id(conn: &Connection, id: i64) -> Result<Paper> {
                 institution: row.get(17)?,
                 read_status: row.get(18)?,
                 notes: row.get(19)?,
-                created_at: row.get(20)?,
-                updated_at: row.get(21)?,
+                source: row.get(20)?,
+                external_id: row.get(21)?,
+                ingested_at: row.get(22)?,
+                created_at: row.get(23)?,
+                updated_at: row.get(24)?,
                 tags: vec![],
                 lens_ids: vec![],
             })
@@ -160,7 +174,7 @@ pub fn list(conn: &Connection, query: &PaperQuery) -> Result<Vec<Paper>> {
     };
 
     let sql = format!(
-        "SELECT id, title, authors, editors, year, item_type, container_title, volume, issue, pages, doi, isbn, url, abstract, publisher, place, edition, institution, read_status, notes, created_at, updated_at FROM papers {} ORDER BY {} {} LIMIT ? OFFSET ?",
+        "SELECT id, title, authors, editors, year, item_type, container_title, volume, issue, pages, doi, isbn, url, abstract, publisher, place, edition, institution, read_status, notes, source, external_id, ingested_at, created_at, updated_at FROM papers {} ORDER BY {} {} LIMIT ? OFFSET ?",
         where_sql, order_col, order_dir
     );
 
@@ -196,8 +210,11 @@ pub fn list(conn: &Connection, query: &PaperQuery) -> Result<Vec<Paper>> {
                 institution: row.get(17)?,
                 read_status: row.get(18)?,
                 notes: row.get(19)?,
-                created_at: row.get(20)?,
-                updated_at: row.get(21)?,
+                source: row.get(20)?,
+                external_id: row.get(21)?,
+                ingested_at: row.get(22)?,
+                created_at: row.get(23)?,
+                updated_at: row.get(24)?,
                 tags: vec![],
                 lens_ids: vec![],
             })
@@ -289,6 +306,152 @@ pub fn update(conn: &Connection, id: i64, payload: &UpdatePaper) -> Result<Paper
     get_by_id(conn, id)
 }
 
+/// 填充式 upsert：仅补齐目标文献中为空的字段（含来源标记），并入标签与透镜，
+/// 绝不覆盖已有内容，也不清空任何字段。返回是否发生了实际改动。
+pub fn fill_missing(conn: &Connection, id: i64, fill: &PaperFill) -> Result<bool> {
+    let existing = get_by_id(conn, id)?;
+
+    let blank = |value: &Option<String>| {
+        value
+            .as_deref()
+            .map(str::trim)
+            .map_or(true, |v| v.is_empty())
+    };
+    // 现有为空时采用来值（来值也为空则不动）
+    let pick = |current: &Option<String>, incoming: &Option<String>| {
+        if blank(current) {
+            incoming.clone().filter(|v| !v.trim().is_empty())
+        } else {
+            None
+        }
+    };
+
+    let authors = pick(&existing.authors, &fill.authors);
+    let editors = pick(&existing.editors, &fill.editors);
+    let year = if existing.year.is_none() {
+        fill.year
+    } else {
+        None
+    };
+    let container_title = pick(&existing.container_title, &fill.container_title);
+    let volume = pick(&existing.volume, &fill.volume);
+    let issue = pick(&existing.issue, &fill.issue);
+    let pages = pick(&existing.pages, &fill.pages);
+    let doi = pick(&existing.doi, &fill.doi);
+    let isbn = pick(&existing.isbn, &fill.isbn);
+    let url = pick(&existing.url, &fill.url);
+    let abstract_text = pick(&existing.abstract_text, &fill.abstract_text);
+    let publisher = pick(&existing.publisher, &fill.publisher);
+    let place = pick(&existing.place, &fill.place);
+    let edition = pick(&existing.edition, &fill.edition);
+    let institution = pick(&existing.institution, &fill.institution);
+    let notes = pick(&existing.notes, &fill.notes);
+    let source = pick(&existing.source, &fill.source);
+    let external_id = pick(&existing.external_id, &fill.external_id);
+
+    let field_changed = authors.is_some()
+        || editors.is_some()
+        || year.is_some()
+        || container_title.is_some()
+        || volume.is_some()
+        || issue.is_some()
+        || pages.is_some()
+        || doi.is_some()
+        || isbn.is_some()
+        || url.is_some()
+        || abstract_text.is_some()
+        || publisher.is_some()
+        || place.is_some()
+        || edition.is_some()
+        || institution.is_some()
+        || notes.is_some()
+        || source.is_some()
+        || external_id.is_some();
+
+    let existing_tag_ids: std::collections::HashSet<i64> =
+        existing.tags.iter().map(|t| t.id).collect();
+    let new_tags = fill
+        .tag_ids
+        .iter()
+        .any(|tag_id| !existing_tag_ids.contains(tag_id));
+    let new_lenses = fill
+        .lens_ids
+        .iter()
+        .any(|lens_id| !existing.lens_ids.contains(lens_id));
+
+    if !field_changed && !new_tags && !new_lenses {
+        return Ok(false);
+    }
+
+    let now = now_rfc3339();
+    let has_source = !blank(&existing.source) || !blank(&fill.source);
+    let has_external = !blank(&existing.external_id) || !blank(&fill.external_id);
+    let ingested_at = if blank(&existing.ingested_at) && has_source && has_external {
+        Some(now.clone())
+    } else {
+        None
+    };
+
+    conn.execute(
+        r#"
+        UPDATE papers SET
+            authors = COALESCE(NULLIF(authors, ''), ?1),
+            editors = COALESCE(NULLIF(editors, ''), ?2),
+            year = COALESCE(year, ?3),
+            container_title = COALESCE(NULLIF(container_title, ''), ?4),
+            volume = COALESCE(NULLIF(volume, ''), ?5),
+            issue = COALESCE(NULLIF(issue, ''), ?6),
+            pages = COALESCE(NULLIF(pages, ''), ?7),
+            doi = COALESCE(NULLIF(doi, ''), ?8),
+            isbn = COALESCE(NULLIF(isbn, ''), ?9),
+            url = COALESCE(NULLIF(url, ''), ?10),
+            abstract = COALESCE(NULLIF(abstract, ''), ?11),
+            publisher = COALESCE(NULLIF(publisher, ''), ?12),
+            place = COALESCE(NULLIF(place, ''), ?13),
+            edition = COALESCE(NULLIF(edition, ''), ?14),
+            institution = COALESCE(NULLIF(institution, ''), ?15),
+            notes = COALESCE(NULLIF(notes, ''), ?16),
+            source = COALESCE(NULLIF(source, ''), ?17),
+            external_id = COALESCE(NULLIF(external_id, ''), ?18),
+            ingested_at = COALESCE(NULLIF(ingested_at, ''), ?19),
+            updated_at = ?20
+        WHERE id = ?21
+        "#,
+        params![
+            authors,
+            editors,
+            year,
+            container_title,
+            volume,
+            issue,
+            pages,
+            doi,
+            isbn,
+            url,
+            abstract_text,
+            publisher,
+            place,
+            edition,
+            institution,
+            notes,
+            source,
+            external_id,
+            ingested_at,
+            now,
+            id,
+        ],
+    )?;
+
+    if new_tags {
+        super::paper_tag::add_tags(conn, id, &fill.tag_ids)?;
+    }
+    for lens_id in &fill.lens_ids {
+        super::lens::assign_papers_to_lens(conn, *lens_id, &[id])?;
+    }
+
+    Ok(true)
+}
+
 pub fn delete(conn: &Connection, id: i64) -> Result<()> {
     conn.execute("DELETE FROM papers WHERE id = ?1", [id])?;
     Ok(())
@@ -336,6 +499,8 @@ mod tests {
             institution: None,
             read_status: Some(0),
             notes: None,
+            source: None,
+            external_id: None,
             tag_ids: vec![],
             lens_ids: vec![],
         }

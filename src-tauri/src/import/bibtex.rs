@@ -145,6 +145,8 @@ fn convert_entry(entry: &biblatex::Entry) -> Result<CreatePaper, String> {
         institution,
         read_status: Some(0),
         notes,
+        source: Some("bibtex".to_string()),
+        external_id: None,
         tag_ids: vec![],
         lens_ids: vec![],
     })

@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "BrickMirror",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "identifier": "top.turdus.brickmirror",
   "build": {
     "beforeDevCommand": "cd ../web && npm run dev",
@@ -29,8 +29,6 @@
   "bundle": {
     "active": true,
     "targets": ["deb", "rpm"],
-    "icon": [
-      "icons/icon.png"
-    ]
+    "icon": ["icons/icon.png"]
   }
 }

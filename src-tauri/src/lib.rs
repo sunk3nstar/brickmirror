@@ -2,6 +2,7 @@ mod commands;
 mod db;
 mod export;
 mod import;
+mod ingest;
 mod models;
 
 pub fn run() {
@@ -43,8 +44,12 @@ pub fn run() {
             commands::import::import_bibtex,
             commands::import::load_example_bibtex,
             commands::zotero::zotero_list_collections,
-            commands::zotero::zotero_preview_import,
-            commands::zotero::zotero_import,
+            commands::ingest::ingest_list_sources,
+            commands::ingest::ingest_save_source,
+            commands::ingest::ingest_remove_source,
+            commands::ingest::ingest_pull,
+            commands::ingest::ingest_commit,
+            commands::ingest::ingest_auto_pull,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

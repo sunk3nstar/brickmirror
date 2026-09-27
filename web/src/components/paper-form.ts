@@ -23,9 +23,12 @@ interface PaperFormState {
   save(): Promise<void>;
   remove(): Promise<void>;
   filledFields: number;
+  // 只读的来源信息（外部收录入库的文献才有）；不参与提交给后端的载荷
+  sourceMeta: { source: string; ingestedAt: string } | null;
+  formatIngestedAt(iso: string): string;
 }
 
-Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
+Alpine.data("paperForm", function(): AlpineData<PaperFormState> {
   return asAlpine({
     form: {
       title: "",
@@ -54,6 +57,7 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
     allTags: [] as Tag[],
     allLenses: [] as Lens[],
     saving: false,
+    sourceMeta: null as { source: string; ingestedAt: string } | null,
 
     init() {
       this.loadTags();
@@ -103,6 +107,7 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
 
     reset() {
       this.editingId = null;
+      this.sourceMeta = null;
       // 新建文献默认归入当前活跃透镜（全景下不预设任何透镜）
       const active = activeLensId();
       this.form = {
@@ -155,6 +160,10 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
         tag_ids: paper.tags?.map((t) => t.id) || [],
         lens_ids: paper.lens_ids || [],
       };
+      // 来源信息只读展示：仅在已记录 source 时保留（ingested_at 可能缺失）
+      this.sourceMeta = paper.source
+        ? { source: paper.source, ingestedAt: paper.ingested_at || "" }
+        : null;
     },
 
     toggleTag(id: number) {
@@ -210,6 +219,12 @@ Alpine.data("paperForm", function (): AlpineData<PaperFormState> {
         const v = (this.form as Record<string, unknown>)[k];
         return v !== "" && v != null;
       }).length;
+    },
+
+    // 仅用于只读展示的日期格式化（后端存 RFC 3339）
+    formatIngestedAt(iso: string): string {
+      const date = new Date(iso);
+      return Number.isNaN(date.getTime()) ? iso : date.toLocaleString();
     },
 
     async save() {

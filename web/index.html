@@ -405,7 +405,9 @@
                 </aside>
 
                 <!-- Section: Main Content -->
-                <main class="relative flex-1 flex flex-col min-w-0 bg-background">
+                <main
+                    class="relative flex-1 flex flex-col min-w-0 bg-background"
+                >
                     <!-- Main: Top Bar (Search / Sort / New) -->
                     <header
                         class="border-b border-border bg-surface px-6 py-3 flex items-center justify-between gap-4"
@@ -1090,9 +1092,9 @@
                     </svg>
                 </button>
                 <button
-                    @click="openZotero"
-                    title="导入 Zotero"
-                    class="h-7 w-7 flex items-center justify-center rounded-md text-muted hover:text-foreground hover:bg-muted/10 transition-colors"
+                    @click="openIngest"
+                    title="收录外部源"
+                    class="relative h-7 w-7 flex items-center justify-center rounded-md text-muted hover:text-foreground hover:bg-muted/10 transition-colors"
                 >
                     <svg
                         class="h-4 w-4"
@@ -1104,9 +1106,15 @@
                             stroke-linecap="round"
                             stroke-linejoin="round"
                             stroke-width="1.5"
-                            d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"
+                            d="M12 9.75v6.75m0 0l-3-3m3 3l3-3m-8.25 6a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z"
                         ></path>
                     </svg>
+                    <!-- 待确认角标：启动后台拉取/预览后的未提交条数 -->
+                    <span
+                        x-show="ingestPendingCount > 0"
+                        x-text="ingestPendingCount > 99 ? '99+' : ingestPendingCount"
+                        class="absolute -top-0.5 -right-0.5 min-w-3.5 h-3.5 px-0.5 rounded-full bg-accent text-accent-contrast text-[10px] leading-3.5 font-medium text-center tabular-nums"
+                    ></span>
                 </button>
                 <button
                     @click="openExport"
@@ -1588,6 +1596,37 @@
                                         />
                                     </div>
                                 </div>
+
+                                <!-- 来源信息（只读）：仅外部收录入库的文献显示，不可编辑 -->
+                                <div
+                                    x-show="sourceMeta"
+                                    class="mt-4 pt-4 border-t border-border space-y-1"
+                                >
+                                    <div class="flex items-center gap-2">
+                                        <span
+                                            class="text-xs font-semibold uppercase tracking-wider text-muted"
+                                            >来源</span
+                                        >
+                                        <span
+                                            class="text-[10px] px-1.5 py-0.5 rounded border border-accent/30 bg-accent/10 text-accent"
+                                            >外部收录</span
+                                        >
+                                    </div>
+                                    <p class="text-xs text-muted">
+                                        <span>来源：</span
+                                        ><span
+                                            class="font-data"
+                                            x-text="sourceMeta ? sourceMeta.source : ''"
+                                        ></span>
+                                    </p>
+                                    <p class="text-xs text-muted">
+                                        <span>入库时间：</span
+                                        ><span
+                                            class="tabular-nums"
+                                            x-text="sourceMeta && sourceMeta.ingestedAt ? formatIngestedAt(sourceMeta.ingestedAt) : '未知'"
+                                        ></span>
+                                    </p>
+                                </div>
                             </div>
                         </div>
 
@@ -1698,7 +1737,8 @@
                             <div x-show="open" class="p-4 space-y-4">
                                 <!-- 透镜多选：交互对齐标签选择器；一篇文献可属于 0..N 个透镜 -->
                                 <div>
-                                    <label class="block text-sm font-medium mb-1"
+                                    <label
+                                        class="block text-sm font-medium mb-1"
                                         >透镜</label
                                     >
                                     <div class="flex flex-wrap gap-2">
@@ -2548,7 +2588,10 @@
                                             </button>
                                         </div>
                                         <div class="flex items-center gap-1.5">
-                                            <template x-for="c in palette" :key="c">
+                                            <template
+                                                x-for="c in palette"
+                                                :key="c"
+                                            >
                                                 <button
                                                     type="button"
                                                     @click="editColor = c"
@@ -2681,10 +2724,9 @@
                 </div>
             </div>
         </div>
-
-        <!-- Section: Modal - Zotero Import -->
+        <!-- Section: Modal - Ingest Center（收录外部源：拉取 → 预览 → 提交） -->
         <div
-            x-show="zoteroOpen"
+            x-show="ingestOpen"
             x-transition:enter="transition ease-out duration-200"
             x-transition:enter-start="opacity-0"
             x-transition:enter-end="opacity-100"
@@ -2695,15 +2737,17 @@
             style="display: none"
         >
             <div
-                @click.away="closeZotero"
-                class="bg-surface rounded-2xl shadow-xl w-full max-w-2xl max-h-[85vh] flex flex-col"
+                @click.away="closeIngest"
+                class="bg-surface rounded-2xl shadow-xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden"
+                x-data="ingestCenter()"
+                x-init="init"
             >
                 <div
                     class="px-6 py-4 border-b border-border flex items-center justify-between shrink-0"
                 >
-                    <h2 class="text-lg font-semibold">导入 Zotero</h2>
+                    <h2 class="text-lg font-semibold">收录外部源</h2>
                     <button
-                        @click="closeZotero"
+                        @click="close()"
                         class="p-1 -m-1 rounded-md text-muted hover:text-foreground hover:bg-muted/10 transition-colors"
                     >
                         <svg
@@ -2721,163 +2765,527 @@
                         </svg>
                     </button>
                 </div>
-                <div
-                    class="p-6 overflow-y-auto"
-                    x-data="zoteroImport()"
-                    x-init="init"
-                >
-                    <p class="text-sm text-muted mb-4">
-                        导入前请先关闭 Zotero，并填写其数据库 zotero.sqlite
-                        的路径（默认 ~/Zotero/zotero.sqlite）。
-                    </p>
-                    <div class="flex gap-2 mb-4">
-                        <input
-                            x-model="path"
-                            type="text"
-                            placeholder="~/Zotero/zotero.sqlite"
-                            class="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
-                        />
-                        <button
-                            @click="chooseFile"
-                            type="button"
-                            class="px-3 py-2 border border-border hover:bg-muted/10 rounded-lg text-sm font-medium"
+                <div class="flex-1 min-h-0 flex">
+                    <!-- 左栏：源列表 -->
+                    <div
+                        class="w-48 shrink-0 border-r border-border p-2 space-y-1 overflow-y-auto"
+                    >
+                        <template x-for="s in sources" :key="s.id">
+                            <button
+                                type="button"
+                                @click="selectSource(s.id)"
+                                class="w-full text-left px-3 py-2 rounded-lg transition-colors"
+                                :class="[
+                                    selectedSourceId === s.id ? 'bg-accent/10 text-accent' : 'hover:bg-muted/10 text-foreground',
+                                    s.enabled ? '' : 'opacity-50'
+                                ]"
+                            >
+                                <span class="flex items-center gap-1.5">
+                                    <span
+                                        class="truncate text-sm font-medium"
+                                        x-text="s.name"
+                                    ></span>
+                                    <!-- 待确认小圆点 -->
+                                    <span
+                                        x-show="sourceHasPending(s.id)"
+                                        class="shrink-0 h-1.5 w-1.5 rounded-full bg-accent"
+                                    ></span>
+                                </span>
+                                <span class="mt-0.5 flex items-center gap-1.5">
+                                    <span
+                                        class="text-[10px] px-1.5 py-0.5 rounded border border-border text-muted"
+                                        x-text="s.kind === 'sync' ? 'HTTP' : 'Zotero'"
+                                    ></span>
+                                    <span
+                                        x-show="!s.enabled"
+                                        class="text-[10px] text-muted"
+                                        >已停用</span
+                                    >
+                                </span>
+                            </button>
+                        </template>
+                        <p
+                            x-show="!loading && sources.length === 0"
+                            class="px-2 py-3 text-xs text-muted leading-relaxed"
                         >
-                            选择
-                        </button>
-                        <button
-                            @click="loadCollections"
-                            :disabled="loading"
-                            class="px-3 py-2 bg-accent hover:bg-accent-hover text-accent-contrast rounded-lg text-sm font-medium disabled:opacity-50"
-                        >
-                            读取集合
-                        </button>
+                            还没有数据源。在「设置 → 数据源」中添加。
+                        </p>
                     </div>
 
-                    <div x-show="collections.length > 0" class="mb-4">
-                        <label class="flex items-center gap-2 text-sm mb-2">
-                            <input
-                                type="checkbox"
-                                x-model="recursive"
-                                class="text-accent"
-                            />
-                            包含子集合
-                        </label>
-                        <div
-                            class="space-y-1 max-h-48 overflow-y-auto border border-border rounded-lg p-2"
-                        >
-                            <template x-for="c in collections" :key="c.id">
-                                <label
-                                    class="flex items-center gap-2 text-sm cursor-pointer hover:bg-muted/10 rounded px-2 py-1"
-                                    :style="`padding-left: ${collectionLevel(c.id) * 16 + 8}px`"
-                                >
-                                    <input
-                                        type="checkbox"
-                                        :checked="isSelected(c.id)"
-                                        @change="toggleCollection(c.id)"
-                                        class="text-accent"
-                                    />
-                                    <span x-text="c.name"></span>
-                                </label>
-                            </template>
-                        </div>
-                    </div>
-
-                    <div class="flex gap-3 mb-4">
-                        <button
-                            @click="previewImport"
-                            :disabled="loading || selectedCollectionIds.length === 0"
-                            class="px-4 py-2 bg-accent hover:bg-accent-hover text-accent-contrast rounded-lg text-sm font-medium disabled:opacity-50"
-                        >
-                            预览导入
-                        </button>
-                    </div>
-
-                    <div x-show="preview" class="space-y-4">
-                        <p class="text-sm">
-                            共
-                            <span
-                                class="font-semibold"
-                                x-text="preview.total"
-                            ></span>
-                            条， 其中重复
-                            <span
-                                class="font-semibold text-warning"
-                                x-text="preview.duplicates.length"
-                            ></span>
-                            条。
+                    <!-- 右栏：选中源的操作区 -->
+                    <div class="flex-1 min-w-0 overflow-y-auto p-5">
+                        <p x-show="!selectedSource" class="text-sm text-muted">
+                            请选择左侧的数据源。
                         </p>
 
-                        <div x-show="preview.duplicates.length > 0">
-                            <h3 class="text-sm font-semibold mb-2">重复条目</h3>
-                            <div class="space-y-1 max-h-40 overflow-y-auto">
-                                <template
-                                    x-for="dup in preview.duplicates"
-                                    :key="dup.item.item_id"
+                        <!-- sync 源：拉取预览 + 候选列表 + 提交 -->
+                        <div x-show="selectedKind === 'sync'" class="space-y-4">
+                            <div class="flex items-center gap-3">
+                                <button
+                                    type="button"
+                                    @click="pull()"
+                                    :disabled="pulling"
+                                    class="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-contrast text-sm font-medium disabled:opacity-50"
+                                    x-text="pulling ? '拉取中...' : '拉取预览'"
+                                ></button>
+                                <span
+                                    x-show="selectedSource?.cursor"
+                                    class="text-xs text-muted font-data"
+                                    x-text="`游标 ${selectedSource?.cursor ?? '0'}`"
+                                ></span>
+                            </div>
+
+                            <div x-show="preview" class="space-y-3">
+                                <div
+                                    class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
                                 >
-                                    <div
-                                        class="text-xs p-2 rounded bg-warning/10 text-foreground"
+                                    <span
+                                        class="text-muted"
+                                        x-text="`共 ${preview ? preview.total : 0} 条候选`"
+                                    ></span>
+                                    <span
+                                        class="px-1.5 py-0.5 rounded border border-accent/30 bg-accent/10 text-accent"
+                                        x-text="`新建 ${newCount}`"
+                                    ></span>
+                                    <span
+                                        class="px-1.5 py-0.5 rounded border border-success/30 bg-success/10 text-success"
+                                        x-text="`填充 ${fillCount}`"
+                                    ></span>
+                                    <span
+                                        class="px-1.5 py-0.5 rounded border border-warning/30 bg-warning/10 text-warning"
+                                        x-text="`疑似重复 ${duplicateCount}`"
+                                    ></span>
+                                    <span
+                                        x-show="rejectedCount > 0"
+                                        class="text-muted"
+                                        x-text="`拒收 ${rejectedCount}`"
+                                    ></span>
+                                </div>
+                                <p class="text-xs text-muted leading-relaxed">
+                                    新建 = 首次入库；填充 =
+                                    命中已有条目，只补空字段、不覆盖你的编辑；疑似重复默认跳过。
+                                </p>
+
+                                <div
+                                    class="border border-border rounded-lg divide-y divide-border max-h-72 overflow-y-auto"
+                                >
+                                    <template
+                                        x-for="c in preview ? preview.candidates : []"
+                                        :key="c.external_id"
                                     >
-                                        <span x-text="dup.item.title"></span>
+                                        <label
+                                            class="flex items-start gap-2.5 px-3 py-2 cursor-pointer hover:bg-muted/10"
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                class="mt-0.5 text-accent"
+                                                :checked="isSelected(c.external_id)"
+                                                @change="toggle(c.external_id)"
+                                            />
+                                            <span class="min-w-0 flex-1">
+                                                <span
+                                                    class="flex items-start gap-2"
+                                                >
+                                                    <span
+                                                        class="min-w-0 flex-1 text-sm leading-snug"
+                                                        x-text="c.title"
+                                                    ></span>
+                                                    <span
+                                                        class="shrink-0 text-[10px] px-1.5 py-0.5 rounded border"
+                                                        :class="statusClass(c.status)"
+                                                        x-text="statusLabel(c.status)"
+                                                    ></span>
+                                                </span>
+                                                <span
+                                                    class="mt-0.5 block text-xs text-muted truncate"
+                                                    x-text="[c.authors, c.year].filter(Boolean).join(' · ') || '—'"
+                                                ></span>
+                                                <span
+                                                    x-show="c.status === 'duplicate' && c.target_title"
+                                                    class="mt-0.5 block text-xs text-warning truncate"
+                                                    x-text="`库中疑似：${c.target_title ?? ''}`"
+                                                ></span>
+                                                <span
+                                                    x-show="c.status !== 'new' && c.reason"
+                                                    class="mt-0.5 block text-xs text-muted truncate"
+                                                    x-text="c.reason ?? ''"
+                                                ></span>
+                                            </span>
+                                        </label>
+                                    </template>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <button
+                                        type="button"
+                                        @click="commit()"
+                                        :disabled="committing || selectedCount === 0"
+                                        class="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-contrast text-sm font-medium disabled:opacity-50"
+                                        x-text="`提交选中 ${selectedCount} 条`"
+                                    ></button>
+                                    <button
+                                        type="button"
+                                        @click="commitAll()"
+                                        :disabled="committing || previewActionableCount === 0"
+                                        class="px-4 py-2 rounded-lg border border-accent text-accent hover:bg-accent/10 text-sm font-medium disabled:opacity-50"
+                                    >
+                                        提交全部
+                                    </button>
+                                    <span
+                                        x-show="committing"
+                                        class="text-xs text-muted"
+                                        >提交中...</span
+                                    >
+                                </div>
+
+                                <!-- 拒收条目（折叠） -->
+                                <div x-show="rejectedCount > 0">
+                                    <button
+                                        type="button"
+                                        @click="showRejected = !showRejected"
+                                        class="text-xs text-muted hover:text-foreground"
+                                        x-text="`${showRejected ? '收起' : '展开'}拒收的 ${rejectedCount} 条`"
+                                    ></button>
+                                    <div
+                                        x-show="showRejected"
+                                        class="mt-1.5 space-y-1"
+                                    >
+                                        <template
+                                            x-for="(r, i) in preview ? preview.rejected : []"
+                                            :key="i"
+                                        >
+                                            <div
+                                                class="text-xs px-2 py-1.5 rounded bg-warning/10"
+                                            >
+                                                <span
+                                                    x-text="r.title || r.external_id || '（无标题）'"
+                                                ></span>
+                                                <span
+                                                    class="ml-2 text-warning"
+                                                    x-text="r.reason"
+                                                ></span>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+
+                                <!-- 未关联文献的独立笔记（折叠） -->
+                                <div
+                                    x-show="preview && preview.standalone_notes.length > 0"
+                                >
+                                    <button
+                                        type="button"
+                                        @click="showStandaloneNotes = !showStandaloneNotes"
+                                        class="text-xs text-muted hover:text-foreground"
+                                        x-text="`${showStandaloneNotes ? '收起' : '展开'}未关联文献的笔记 ${preview && preview.standalone_notes ? preview.standalone_notes.length : 0} 条`"
+                                    ></button>
+                                    <div
+                                        x-show="showStandaloneNotes"
+                                        class="mt-1.5 space-y-1"
+                                    >
+                                        <template
+                                            x-for="(n, i) in preview ? preview.standalone_notes : []"
+                                            :key="i"
+                                        >
+                                            <div
+                                                class="text-xs px-2 py-1.5 rounded bg-background text-muted"
+                                                x-text="n"
+                                            ></div>
+                                        </template>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 提交结果 -->
+                            <div
+                                x-show="result"
+                                class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
+                            >
+                                <span
+                                    class="text-success"
+                                    x-text="`新增 ${result ? result.inserted : 0}`"
+                                ></span>
+                                <span
+                                    class="text-accent"
+                                    x-text="`填充 ${result ? result.filled : 0}`"
+                                ></span>
+                                <span
+                                    class="text-muted"
+                                    x-text="`跳过 ${result ? result.skipped : 0}`"
+                                ></span>
+                                <span
+                                    x-show="result && result.failed > 0"
+                                    class="text-danger"
+                                    x-text="`失败 ${result ? result.failed : 0}`"
+                                ></span>
+                            </div>
+                        </div>
+
+                        <!-- zotero 源：内嵌子面板（集合树 + 拉取预览 + 提交） -->
+                        <template
+                            x-if="selectedKind === 'zotero' && selectedSource"
+                        >
+                            <div
+                                x-data="zoteroSourcePanel(zoteroInfo(selectedSource))"
+                                x-init="init"
+                                class="space-y-3"
+                            >
+                                <p class="text-xs text-muted leading-relaxed">
+                                    从本地 Zotero 库读取条目。读取前请先关闭
+                                    Zotero，避免数据库被独占。
+                                </p>
+                                <p
+                                    class="text-xs font-data break-all bg-background border border-border rounded-lg px-3 py-2 text-muted"
+                                    x-text="path || '（未配置数据库路径，请在「设置 → 数据源」中填写）'"
+                                ></p>
+                                <div class="flex items-center gap-3">
+                                    <button
+                                        type="button"
+                                        @click="loadCollections()"
+                                        :disabled="loading || !path.trim()"
+                                        class="px-3 py-2 border border-border hover:bg-muted/10 rounded-lg text-sm font-medium disabled:opacity-50"
+                                        x-text="loading ? '读取中...' : '读取集合'"
+                                    ></button>
+                                    <label
+                                        class="flex items-center gap-2 text-sm cursor-pointer select-none"
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            x-model="recursive"
+                                            class="text-accent"
+                                        />
+                                        包含子集合
+                                    </label>
+                                </div>
+
+                                <div
+                                    x-show="collections.length > 0"
+                                    class="space-y-1 max-h-56 overflow-y-auto border border-border rounded-lg p-2"
+                                >
+                                    <template
+                                        x-for="c in collections"
+                                        :key="c.id"
+                                    >
+                                        <label
+                                            class="flex items-center gap-2 text-sm cursor-pointer hover:bg-muted/10 rounded px-2 py-1"
+                                            :style="`padding-left: ${collectionLevel(c.id) * 16 + 8}px`"
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                class="text-accent"
+                                                :checked="isSelected(c.id)"
+                                                @change="toggleCollection(c.id)"
+                                            />
+                                            <span x-text="c.name"></span>
+                                        </label>
+                                    </template>
+                                </div>
+                                <p
+                                    x-show="!loading && collections.length === 0"
+                                    class="text-xs text-muted"
+                                >
+                                    尚未读取集合。点击「读取集合」加载当前库的集合树。
+                                </p>
+
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <button
+                                        type="button"
+                                        @click="pull()"
+                                        :disabled="pulling || selectedCollectionIds.length === 0"
+                                        class="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-contrast text-sm font-medium disabled:opacity-50"
+                                        x-text="pulling ? '拉取中...' : '拉取预览'"
+                                    ></button>
+                                    <span
+                                        class="text-xs text-muted"
+                                        x-text="`已选 ${selectedCollectionIds.length} 个集合`"
+                                    ></span>
+                                </div>
+
+                                <div x-show="preview" class="space-y-3">
+                                    <div
+                                        class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
+                                    >
                                         <span
-                                            class="ml-2 text-warning"
-                                            x-text="dup.reason === 'doi' ? 'DOI 重复' : '标题/作者/年份重复'"
+                                            class="text-muted"
+                                            x-text="`共 ${preview ? preview.total : 0} 条候选`"
+                                        ></span>
+                                        <span
+                                            class="px-1.5 py-0.5 rounded border border-accent/30 bg-accent/10 text-accent"
+                                            x-text="`新建 ${newCount}`"
+                                        ></span>
+                                        <span
+                                            class="px-1.5 py-0.5 rounded border border-success/30 bg-success/10 text-success"
+                                            x-text="`填充 ${fillCount}`"
+                                        ></span>
+                                        <span
+                                            class="px-1.5 py-0.5 rounded border border-warning/30 bg-warning/10 text-warning"
+                                            x-text="`疑似重复 ${duplicateCount}`"
+                                        ></span>
+                                        <span
+                                            x-show="rejectedCount > 0"
+                                            class="text-muted"
+                                            x-text="`拒收 ${rejectedCount}`"
                                         ></span>
                                     </div>
-                                </template>
-                            </div>
-                        </div>
+                                    <p
+                                        class="text-xs text-muted leading-relaxed"
+                                    >
+                                        新建 = 首次入库；填充 =
+                                        命中已有条目，只补空字段、不覆盖你的编辑；疑似重复默认跳过。
+                                    </p>
 
-                        <div x-show="preview.standalone_notes.length > 0">
-                            <h3 class="text-sm font-semibold mb-2">
-                                未导入的独立笔记
-                            </h3>
-                            <div class="space-y-1 max-h-40 overflow-y-auto">
-                                <template
-                                    x-for="note in preview.standalone_notes"
-                                    :key="note"
-                                >
                                     <div
-                                        class="text-xs p-2 rounded bg-background text-muted"
-                                        x-text="note"
-                                    ></div>
-                                </template>
+                                        class="border border-border rounded-lg divide-y divide-border max-h-72 overflow-y-auto"
+                                    >
+                                        <template
+                                            x-for="c in preview ? preview.candidates : []"
+                                            :key="c.external_id"
+                                        >
+                                            <label
+                                                class="flex items-start gap-2.5 px-3 py-2 cursor-pointer hover:bg-muted/10"
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    class="mt-0.5 text-accent"
+                                                    :checked="isCandidateSelected(c.external_id)"
+                                                    @change="toggleCandidate(c.external_id)"
+                                                />
+                                                <span class="min-w-0 flex-1">
+                                                    <span
+                                                        class="flex items-start gap-2"
+                                                    >
+                                                        <span
+                                                            class="min-w-0 flex-1 text-sm leading-snug"
+                                                            x-text="c.title"
+                                                        ></span>
+                                                        <span
+                                                            class="shrink-0 text-[10px] px-1.5 py-0.5 rounded border"
+                                                            :class="statusClass(c.status)"
+                                                            x-text="statusLabel(c.status)"
+                                                        ></span>
+                                                    </span>
+                                                    <span
+                                                        class="mt-0.5 block text-xs text-muted truncate"
+                                                        x-text="[c.authors, c.year].filter(Boolean).join(' · ') || '—'"
+                                                    ></span>
+                                                    <span
+                                                        x-show="c.status === 'duplicate' && c.target_title"
+                                                        class="mt-0.5 block text-xs text-warning truncate"
+                                                        x-text="`库中疑似：${c.target_title ?? ''}`"
+                                                    ></span>
+                                                    <span
+                                                        x-show="c.status !== 'new' && c.reason"
+                                                        class="mt-0.5 block text-xs text-muted truncate"
+                                                        x-text="c.reason ?? ''"
+                                                    ></span>
+                                                </span>
+                                            </label>
+                                        </template>
+                                    </div>
+
+                                    <div
+                                        class="flex flex-wrap items-center gap-3"
+                                    >
+                                        <button
+                                            type="button"
+                                            @click="commit()"
+                                            :disabled="committing || selectedCount === 0"
+                                            class="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-contrast text-sm font-medium disabled:opacity-50"
+                                            x-text="`提交选中 ${selectedCount} 条`"
+                                        ></button>
+                                        <button
+                                            type="button"
+                                            @click="commitAll()"
+                                            :disabled="committing || previewActionableCount === 0"
+                                            class="px-4 py-2 rounded-lg border border-accent text-accent hover:bg-accent/10 text-sm font-medium disabled:opacity-50"
+                                        >
+                                            提交全部
+                                        </button>
+                                        <span
+                                            x-show="committing"
+                                            class="text-xs text-muted"
+                                            >提交中...</span
+                                        >
+                                    </div>
+
+                                    <div x-show="rejectedCount > 0">
+                                        <button
+                                            type="button"
+                                            @click="showRejected = !showRejected"
+                                            class="text-xs text-muted hover:text-foreground"
+                                            x-text="`${showRejected ? '收起' : '展开'}拒收的 ${rejectedCount} 条`"
+                                        ></button>
+                                        <div
+                                            x-show="showRejected"
+                                            class="mt-1.5 space-y-1"
+                                        >
+                                            <template
+                                                x-for="(r, i) in preview ? preview.rejected : []"
+                                                :key="i"
+                                            >
+                                                <div
+                                                    class="text-xs px-2 py-1.5 rounded bg-warning/10"
+                                                >
+                                                    <span
+                                                        x-text="r.title || r.external_id || '（无标题）'"
+                                                    ></span>
+                                                    <span
+                                                        class="ml-2 text-warning"
+                                                        x-text="r.reason"
+                                                    ></span>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
+
+                                    <div x-show="standaloneNoteCount > 0">
+                                        <button
+                                            type="button"
+                                            @click="showStandaloneNotes = !showStandaloneNotes"
+                                            class="text-xs text-muted hover:text-foreground"
+                                            x-text="`${showStandaloneNotes ? '收起' : '展开'}未关联文献的笔记 ${standaloneNoteCount} 条`"
+                                        ></button>
+                                        <div
+                                            x-show="showStandaloneNotes"
+                                            class="mt-1.5 space-y-1"
+                                        >
+                                            <template
+                                                x-for="(n, i) in preview ? preview.standalone_notes : []"
+                                                :key="i"
+                                            >
+                                                <div
+                                                    class="text-xs px-2 py-1.5 rounded bg-background text-muted"
+                                                    x-text="n"
+                                                ></div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div
+                                    x-show="result"
+                                    class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
+                                >
+                                    <span
+                                        class="text-success"
+                                        x-text="`新增 ${result ? result.inserted : 0}`"
+                                    ></span>
+                                    <span
+                                        class="text-accent"
+                                        x-text="`填充 ${result ? result.filled : 0}`"
+                                    ></span>
+                                    <span
+                                        class="text-muted"
+                                        x-text="`跳过 ${result ? result.skipped : 0}`"
+                                    ></span>
+                                    <span
+                                        x-show="result && result.failed > 0"
+                                        class="text-danger"
+                                        x-text="`失败 ${result ? result.failed : 0}`"
+                                    ></span>
+                                </div>
                             </div>
-                        </div>
-
-                        <div class="flex gap-3 pt-2">
-                            <button
-                                @click="closeZotero"
-                                class="px-4 py-2 text-sm font-medium rounded-lg border border-border hover:bg-muted/10"
-                            >
-                                取消
-                            </button>
-                            <button
-                                @click="doImport(true)"
-                                :disabled="importing"
-                                class="px-4 py-2 text-sm font-medium rounded-lg bg-accent hover:bg-accent-hover text-accent-contrast disabled:opacity-70"
-                            >
-                                导入（跳过重复）
-                            </button>
-                            <button
-                                @click="doImport(false)"
-                                :disabled="importing"
-                                class="px-4 py-2 text-sm font-medium rounded-lg border border-accent text-accent hover:bg-accent/10 disabled:opacity-70"
-                            >
-                                导入全部
-                            </button>
-                        </div>
-                    </div>
-
-                    <div x-show="result" class="mt-4 text-sm">
-                        <span
-                            class="text-success"
-                            x-text="`成功 ${result.imported} 篇`"
-                        ></span>
-                        <span
-                            x-show="result.failed > 0"
-                            class="text-danger ml-2"
-                            x-text="`失败 ${result.failed} 篇`"
-                        ></span>
+                        </template>
                     </div>
                 </div>
             </div>
@@ -3191,6 +3599,238 @@
                                 <div class="flex items-center justify-between">
                                     <span class="text-muted">版本</span>
                                     <span x-text="appVersion"></span>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- 数据源选项卡 -->
+                        <div
+                            x-show="settingsTab === 'sources'"
+                            x-transition:enter="transition ease-out duration-150"
+                            x-transition:enter-start="opacity-0 translate-y-1"
+                            x-transition:enter-end="opacity-100 translate-y-0"
+                            class="space-y-4"
+                        >
+                            <div class="flex items-center justify-between">
+                                <p class="text-sm font-medium">外部数据源</p>
+                                <button
+                                    type="button"
+                                    @click="newSourceDraft()"
+                                    class="text-xs text-accent hover:underline"
+                                >
+                                    新建源
+                                </button>
+                            </div>
+                            <p class="text-xs text-muted leading-relaxed">
+                                HTTP 源按游标增量拉取远程条目；Zotero 源读取本地
+                                zotero.sqlite。收录始终先预览、确认后才入库。
+                            </p>
+
+                            <!-- 源列表 -->
+                            <div
+                                x-show="ingestSources.length > 0"
+                                class="space-y-2"
+                            >
+                                <template
+                                    x-for="s in ingestSources"
+                                    :key="s.id"
+                                >
+                                    <div
+                                        class="border border-border rounded-lg p-3 space-y-1.5"
+                                        :class="s.enabled ? '' : 'opacity-60'"
+                                    >
+                                        <div class="flex items-center gap-2">
+                                            <span
+                                                class="text-sm font-medium truncate"
+                                                x-text="s.name"
+                                            ></span>
+                                            <span
+                                                class="shrink-0 text-[10px] px-1.5 py-0.5 rounded border border-border text-muted"
+                                                x-text="s.kind === 'sync' ? 'HTTP' : 'Zotero'"
+                                            ></span>
+                                            <span
+                                                x-show="!s.enabled"
+                                                class="shrink-0 text-[10px] text-muted"
+                                                >已停用</span
+                                            >
+                                            <span class="flex-1"></span>
+                                            <button
+                                                type="button"
+                                                @click="editSourceDraft(s)"
+                                                class="text-xs text-accent hover:underline"
+                                            >
+                                                编辑
+                                            </button>
+                                            <button
+                                                type="button"
+                                                @click="removeSource(s)"
+                                                class="text-xs text-danger hover:underline"
+                                            >
+                                                删除
+                                            </button>
+                                        </div>
+                                        <p
+                                            class="text-xs text-muted font-data break-all"
+                                            x-text="sourceSummary(s)"
+                                        ></p>
+                                        <p class="text-xs text-muted">
+                                            <span
+                                                x-text="s.last_synced_at ? `最近同步：${formatTime(s.last_synced_at)}` : '尚未同步'"
+                                            ></span>
+                                            <span
+                                                x-show="s.cursor"
+                                                x-text="` · 游标 ${s.cursor ?? ''}`"
+                                            ></span>
+                                        </p>
+                                        <p
+                                            x-show="s.last_error"
+                                            class="text-xs text-danger truncate"
+                                            x-text="`最近错误：${s.last_error ?? ''}`"
+                                        ></p>
+                                    </div>
+                                </template>
+                            </div>
+                            <p
+                                x-show="ingestSources.length === 0"
+                                class="text-xs text-muted border border-dashed border-border rounded-lg px-3 py-4 text-center leading-relaxed"
+                            >
+                                还没有数据源。点击「新建源」接入一个 HTTP
+                                收录端点或本地 Zotero 库。
+                            </p>
+
+                            <!-- 新建 / 编辑表单 -->
+                            <div
+                                x-show="sourceDraftOpen"
+                                class="border border-border rounded-lg p-3 space-y-3 bg-background"
+                            >
+                                <div class="flex items-center justify-between">
+                                    <p
+                                        class="text-sm font-medium"
+                                        x-text="sourceDraft.id ? '编辑数据源' : '新建数据源'"
+                                    ></p>
+                                    <button
+                                        type="button"
+                                        @click="sourceDraftOpen = false"
+                                        class="text-xs text-muted hover:text-foreground"
+                                    >
+                                        取消
+                                    </button>
+                                </div>
+                                <div>
+                                    <label
+                                        class="block text-xs font-medium mb-1"
+                                        >名称</label
+                                    >
+                                    <input
+                                        x-model="sourceDraft.name"
+                                        type="text"
+                                        placeholder="例如：arXiv 每日"
+                                        class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+                                    />
+                                </div>
+                                <div class="flex gap-4">
+                                    <label
+                                        class="flex items-center gap-2 text-sm cursor-pointer select-none"
+                                    >
+                                        <input
+                                            type="radio"
+                                            x-model="sourceDraft.kind"
+                                            value="sync"
+                                            class="text-accent"
+                                        />
+                                        HTTP 同步
+                                    </label>
+                                    <label
+                                        class="flex items-center gap-2 text-sm cursor-pointer select-none"
+                                    >
+                                        <input
+                                            type="radio"
+                                            x-model="sourceDraft.kind"
+                                            value="zotero"
+                                            class="text-accent"
+                                        />
+                                        Zotero 库
+                                    </label>
+                                </div>
+                                <template x-if="sourceDraft.kind === 'sync'">
+                                    <div class="space-y-3">
+                                        <div>
+                                            <label
+                                                class="block text-xs font-medium mb-1"
+                                                >服务地址</label
+                                            >
+                                            <input
+                                                x-model="sourceDraft.baseUrl"
+                                                type="text"
+                                                placeholder="http://127.0.0.1:8787"
+                                                class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm font-data focus:outline-none focus:ring-2 focus:ring-accent"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label
+                                                class="block text-xs font-medium mb-1"
+                                                >令牌（可选）</label
+                                            >
+                                            <input
+                                                x-model="sourceDraft.token"
+                                                type="text"
+                                                placeholder="留空则不发送 Authorization 头"
+                                                class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm font-data focus:outline-none focus:ring-2 focus:ring-accent"
+                                            />
+                                        </div>
+                                    </div>
+                                </template>
+                                <template x-if="sourceDraft.kind === 'zotero'">
+                                    <div>
+                                        <label
+                                            class="block text-xs font-medium mb-1"
+                                            >Zotero 数据库文件</label
+                                        >
+                                        <div class="flex gap-2">
+                                            <input
+                                                x-model="sourceDraft.path"
+                                                type="text"
+                                                placeholder="~/Zotero/zotero.sqlite"
+                                                class="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-data focus:outline-none focus:ring-2 focus:ring-accent"
+                                            />
+                                            <button
+                                                type="button"
+                                                @click="chooseSourceZoteroDb()"
+                                                class="px-3 py-2 border border-border hover:bg-muted/10 rounded-lg text-sm font-medium"
+                                            >
+                                                选择
+                                            </button>
+                                        </div>
+                                        <p class="mt-1 text-xs text-muted">
+                                            读取前请先关闭
+                                            Zotero（数据库独占）。
+                                        </p>
+                                    </div>
+                                </template>
+                                <label
+                                    class="flex items-center gap-2 text-sm cursor-pointer select-none"
+                                >
+                                    <input
+                                        type="checkbox"
+                                        x-model="sourceDraft.enabled"
+                                        class="text-accent"
+                                    />
+                                    启用（HTTP 源启用后参与启动时的后台拉取）
+                                </label>
+                                <div class="flex justify-end gap-2">
+                                    <button
+                                        type="button"
+                                        @click="sourceDraftOpen = false"
+                                        class="px-3 py-1.5 text-sm font-medium rounded-lg border border-border hover:bg-muted/10"
+                                    >
+                                        取消
+                                    </button>
+                                    <button
+                                        type="button"
+                                        @click="saveSource()"
+                                        :disabled="savingSource"
+                                        class="px-3 py-1.5 text-sm font-medium rounded-lg bg-accent hover:bg-accent-hover text-accent-contrast disabled:opacity-50"
+                                        x-text="savingSource ? '保存中...' : '保存'"
+                                    ></button>
                                 </div>
                             </div>
                         </div>

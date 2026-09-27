@@ -38,6 +38,9 @@ export interface Paper {
   institution: string | null;
   read_status: number;
   notes: string | null;
+  source: string | null;
+  external_id: string | null;
+  ingested_at: string | null;
   created_at: string;
   updated_at: string;
   tags: Tag[];
@@ -123,44 +126,67 @@ export interface ZoteroCollection {
   parent_id: number | null;
 }
 
-export interface ZoteroTag {
+// 收录来源（数据源）：kind 决定通道，config 为通道私有配置
+export interface IngestSource {
+  id: number;
   name: string;
-  color: string | null;
+  kind: "sync" | "zotero";
+  config: Record<string, unknown>;
+  cursor: string | null;
+  enabled: boolean;
+  last_synced_at: string | null;
+  last_error: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
-export interface ZoteroItem {
-  item_id: number;
-  item_type: string;
+export interface SaveIngestSource {
+  id?: number | null;
+  name: string;
+  kind: "sync" | "zotero";
+  config: Record<string, unknown>;
+  enabled: boolean;
+}
+
+// dry-run 逐条判定：new = 新建；fill = 命中同一实体、将填充缺失字段；
+// duplicate = 指纹疑似重复（可能是 preprint/正式版两版），默认跳过
+export type IngestStatus = "new" | "fill" | "duplicate";
+
+export interface IngestCandidate {
+  external_id: string;
   title: string;
   authors: string | null;
-  editors: string | null;
   year: number | null;
-  container_title: string | null;
-  volume: string | null;
-  issue: string | null;
-  pages: string | null;
-  doi: string | null;
-  isbn: string | null;
-  url: string | null;
-  abstract_text: string | null;
-  publisher: string | null;
-  place: string | null;
-  edition: string | null;
-  institution: string | null;
-  tags: ZoteroTag[];
-  child_notes: string[];
+  status: IngestStatus;
+  reason: string | null;
+  target_paper_id: number | null;
+  target_title: string | null;
 }
 
-export interface ZoteroDuplicate {
-  item: ZoteroItem;
+export interface RejectedItem {
+  external_id: string | null;
+  title: string | null;
   reason: string;
 }
 
-export interface ZoteroImportPreview {
+export interface IngestPreview {
+  source_id: number;
+  source_name: string;
+  provider: string;
   total: number;
-  items: ZoteroItem[];
-  duplicates: ZoteroDuplicate[];
+  candidates: IngestCandidate[];
+  rejected: RejectedItem[];
   standalone_notes: string[];
+}
+
+export interface IngestCommitResult {
+  source_id: number;
+  inserted: number;
+  filled: number;
+  skipped: number;
+  failed: number;
+  papers: Paper[];
+  cursor: string | null;
 }
 
 export const api = {
@@ -248,28 +274,46 @@ export const api = {
     return invoke("zotero_list_collections", { path });
   },
 
-  async zoteroPreviewImport(
-    path: string,
-    collectionIds: number[],
-    recursive: boolean
-  ): Promise<ZoteroImportPreview> {
-    return invoke("zotero_preview_import", { path, collectionIds, recursive });
+  async ingestListSources(): Promise<IngestSource[]> {
+    return invoke("ingest_list_sources");
   },
 
-  async zoteroImport(
-    path: string,
-    collectionIds: number[],
-    recursive: boolean,
-    skipDuplicates: boolean,
-    lensId: number | null
-  ): Promise<ImportResult> {
-    return invoke("zotero_import", {
-      path,
-      collectionIds,
-      recursive,
-      skipDuplicates,
-      lensId,
+  async ingestSaveSource(payload: SaveIngestSource): Promise<IngestSource> {
+    return invoke("ingest_save_source", { payload });
+  },
+
+  async ingestRemoveSource(id: number): Promise<void> {
+    return invoke("ingest_remove_source", { id });
+  },
+
+  // dry-run 预览（不写库）；collectionIds/recursive 仅对 zotero 源有效
+  async ingestPull(
+    sourceId: number,
+    options: {
+      collectionIds?: number[];
+      recursive?: boolean;
+      lensId: number | null;
+    }
+  ): Promise<IngestPreview> {
+    return invoke("ingest_pull", {
+      sourceId,
+      collectionIds: options.collectionIds ?? null,
+      recursive: options.recursive ?? null,
+      lensId: options.lensId,
     });
+  },
+
+  // 提交入库；selection 为空表示提交全部非重复候选
+  async ingestCommit(
+    sourceId: number,
+    selection: string[]
+  ): Promise<IngestCommitResult> {
+    return invoke("ingest_commit", { sourceId, selection });
+  },
+
+  // 启动时的后台拉取（仅 enabled 的 HTTP 源，1h 节流）；返回有可提交条目的源预览
+  async ingestAutoPull(lensId: number | null): Promise<IngestPreview[]> {
+    return invoke("ingest_auto_pull", { lensId });
   },
 
   async getRelations(paperId: number): Promise<RelationView> {

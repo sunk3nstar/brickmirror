@@ -13,6 +13,19 @@ pub fn set_tags(conn: &Connection, paper_id: i64, tag_ids: &[i64]) -> Result<()>
     Ok(())
 }
 
+/// 并入标签（只增不删），已存在的关联忽略。返回是否新增了关联。
+pub fn add_tags(conn: &Connection, paper_id: i64, tag_ids: &[i64]) -> Result<bool> {
+    let mut changed = false;
+    for tag_id in tag_ids {
+        let inserted = conn.execute(
+            "INSERT OR IGNORE INTO paper_tags (paper_id, tag_id) VALUES (?1, ?2)",
+            [paper_id, *tag_id],
+        )?;
+        changed |= inserted > 0;
+    }
+    Ok(changed)
+}
+
 #[cfg(test)]
 mod tests {
     use crate::db::migrations;
@@ -60,6 +73,8 @@ mod tests {
             institution: None,
             read_status: Some(0),
             notes: None,
+            source: None,
+            external_id: None,
             tag_ids,
             lens_ids: vec![],
         }

@@ -1,8 +1,9 @@
 import Alpine from "alpinejs";
 import { open } from "@tauri-apps/plugin-dialog";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { api, Lens, StorageInfo, Tag } from "../api";
+import { api, IngestPreview, IngestSource, Lens, StorageInfo, Tag } from "../api";
 import { activeLensId, asAlpine, listStore } from "../stores/list-store";
+import { actionableCount } from "./ingest-center";
 import { defaultThemeId, themes } from "../themes";
 import type { ThemeDef } from "../themes";
 
@@ -12,13 +13,24 @@ interface SettingsTab {
   icon: string;
 }
 
+// 「设置 → 数据源」新建/编辑表单的草稿（kind 决定哪些字段生效）
+interface SourceDraft {
+  id: number | null;
+  name: string;
+  kind: "sync" | "zotero";
+  baseUrl: string;
+  token: string;
+  path: string;
+  enabled: boolean;
+}
+
 interface AppState {
   modalOpen: boolean;
   tagManagerOpen: boolean;
   lensManagerOpen: boolean;
   exportOpen: boolean;
   importOpen: boolean;
-  zoteroOpen: boolean;
+  ingestOpen: boolean;
   settingsOpen: boolean;
   settingsTab: string;
   settingsTabs: SettingsTab[];
@@ -48,6 +60,14 @@ interface AppState {
   migrateOnSwitch: boolean;
   storageWarning: string | null;
   storageWarningOpen: boolean;
+  // 收录：源列表 + 启动后台拉取产生的待确认预览 + 底栏角标
+  ingestSources: IngestSource[];
+  pendingPreviews: IngestPreview[];
+  ingestPendingCount: number;
+  loadingSources: boolean;
+  sourceDraft: SourceDraft;
+  sourceDraftOpen: boolean;
+  savingSource: boolean;
   initApp(): void;
   loadTags(): Promise<void>;
   loadLenses(): Promise<void>;
@@ -65,8 +85,18 @@ interface AppState {
   closeExport(): void;
   openImport(): void;
   closeImport(): void;
-  openZotero(): void;
-  closeZotero(): void;
+  openIngest(): void;
+  closeIngest(): void;
+  loadIngestSources(): Promise<void>;
+  broadcastPendingPreviews(): void;
+  ingestPendingChanged(count: number): void;
+  newSourceDraft(): void;
+  editSourceDraft(source: IngestSource): void;
+  saveSource(): Promise<void>;
+  removeSource(source: IngestSource): Promise<void>;
+  chooseSourceZoteroDb(): Promise<void>;
+  sourceSummary(source: IngestSource): string;
+  formatTime(iso: string | null): string;
   openSettings(): void;
   closeSettings(): void;
   focusSearch(): void;
@@ -93,14 +123,14 @@ interface AppState {
   toast(message: string, type?: "info" | "error"): void;
 }
 
-Alpine.data("app", function (): AlpineData<AppState> {
+Alpine.data("app", function(): AlpineData<AppState> {
   return asAlpine({
     modalOpen: false,
     tagManagerOpen: false,
     lensManagerOpen: false,
     exportOpen: false,
     importOpen: false,
-    zoteroOpen: false,
+    ingestOpen: false,
     settingsOpen: false,
     settingsTab: "appearance",
     settingsTabs: [
@@ -108,6 +138,11 @@ Alpine.data("app", function (): AlpineData<AppState> {
         id: "appearance",
         name: "外观",
         icon: "M4.098 19.902a3.75 3.75 0 005.304 0l6.401-6.402M6.75 21A3.75 3.75 0 013 17.25V4.125C3 3.504 3.504 3 4.125 3h5.25c.621 0 1.125.504 1.125 1.125v4.072M6.75 21a3.75 3.75 0 003.75-3.75V8.197M6.75 21h13.125c.621 0 1.125-.504 1.125-1.125v-5.25c0-.621-.504-1.125-1.125-1.125h-4.072M10.5 8.197l2.88-2.88c.438-.439 1.15-.439 1.59 0l3.712 3.713c.44.44.44 1.152 0 1.59l-2.879 2.88M6.75 17.25h.008v.008H6.75v-.008z",
+      },
+      {
+        id: "sources",
+        name: "数据源",
+        icon: "M12 9.75v6.75m0 0l-3-3m3 3l3-3m-8.25 6a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z",
       },
       {
         id: "storage",
@@ -144,6 +179,21 @@ Alpine.data("app", function (): AlpineData<AppState> {
     migrateOnSwitch: true,
     storageWarning: null as string | null,
     storageWarningOpen: false,
+    ingestSources: [] as IngestSource[],
+    pendingPreviews: [] as IngestPreview[],
+    ingestPendingCount: 0,
+    loadingSources: false,
+    sourceDraft: {
+      id: null,
+      name: "",
+      kind: "sync" as "sync" | "zotero",
+      baseUrl: "",
+      token: "",
+      path: "",
+      enabled: true,
+    },
+    sourceDraftOpen: false,
+    savingSource: false,
 
     get activeLens(): Lens | null {
       return (
@@ -213,6 +263,20 @@ Alpine.data("app", function (): AlpineData<AppState> {
       await this.loadLenses();
       listStore().load();
 
+      // 数据源列表（设置页展示用）与启动后台拉取：均不阻塞首屏
+      void this.loadIngestSources();
+      // 后端对 HTTP 源有 1h 节流；失败静默，只在底栏留下待确认角标
+      void api
+        .ingestAutoPull(this.activeLensId)
+        .then((previews: IngestPreview[]) => {
+          this.pendingPreviews = previews;
+          this.ingestPendingCount = actionableCount(previews);
+          this.broadcastPendingPreviews();
+        })
+        .catch(() => {
+          // 后台拉取失败不打扰用户
+        });
+
       window.addEventListener("brickmirror:load-lenses", () =>
         this.loadLenses()
       );
@@ -280,6 +344,50 @@ Alpine.data("app", function (): AlpineData<AppState> {
         }
         listStore().refresh();
       });
+      // 收录：打开收录中心 / 关闭 / 刷新源列表 / 待确认角标同步
+      window.addEventListener("brickmirror:open-ingest", () =>
+        this.openIngest()
+      );
+      window.addEventListener("brickmirror:close-ingest", () =>
+        this.closeIngest()
+      );
+      window.addEventListener("brickmirror:load-sources", () => {
+        void this.loadIngestSources();
+      });
+      // 收录中心或 zotero 子面板拉取出新预览（dry-run）：并入待确认列表并重算角标
+      window.addEventListener("brickmirror:ingest-preview", (e: Event) => {
+        const preview = (e as CustomEvent).detail as IngestPreview;
+        const others = this.pendingPreviews.filter(
+          (p: IngestPreview) => p.source_id !== preview.source_id
+        );
+        this.pendingPreviews = [...others, preview];
+        this.ingestPendingCount = actionableCount(this.pendingPreviews);
+        this.broadcastPendingPreviews();
+      });
+      // 收录中心或 zotero 子面板提交后：移除该源的待确认预览，重算角标并广播
+      window.addEventListener("brickmirror:ingest-committed", (e: Event) => {
+        const sourceId = (e as CustomEvent).detail as number;
+        this.pendingPreviews = this.pendingPreviews.filter(
+          (p: IngestPreview) => p.source_id !== sourceId
+        );
+        this.ingestPendingCount = actionableCount(this.pendingPreviews);
+        window.dispatchEvent(
+          new CustomEvent("brickmirror:ingest-pending-changed", {
+            detail: this.ingestPendingCount,
+          })
+        );
+        this.broadcastPendingPreviews();
+      });
+      window.addEventListener(
+        "brickmirror:ingest-pending-changed",
+        (e: Event) => {
+          this.ingestPendingChanged((e as CustomEvent).detail as number);
+        }
+      );
+      // 收录中心/zotero 子面板主动索取当前待确认预览（同步回广播，避免时序竞态）
+      window.addEventListener("brickmirror:request-ingest-pending", () =>
+        this.broadcastPendingPreviews()
+      );
     },
 
     async loadTags() {
@@ -382,7 +490,7 @@ Alpine.data("app", function (): AlpineData<AppState> {
       this.lensManagerOpen = false;
       this.exportOpen = false;
       this.importOpen = false;
-      this.zoteroOpen = false;
+      this.ingestOpen = false;
       this.settingsOpen = false;
       this.editingId = null;
     },
@@ -414,18 +522,167 @@ Alpine.data("app", function (): AlpineData<AppState> {
       this.importOpen = false;
     },
 
-    openZotero() {
-      this.zoteroOpen = true;
+    openIngest() {
+      this.ingestOpen = true;
+      // 通知收录中心刷新源列表、默认选中有待确认预览的源
+      window.dispatchEvent(new CustomEvent("brickmirror:ingest-opened"));
     },
 
-    closeZotero() {
-      this.zoteroOpen = false;
+    closeIngest() {
+      this.ingestOpen = false;
+    },
+
+    async loadIngestSources() {
+      this.loadingSources = true;
+      try {
+        this.ingestSources = await api.ingestListSources();
+      } catch {
+        // 非 Tauri 运行时 / 数据库未就绪时静默，不阻断启动与设置页
+        this.ingestSources = [];
+      } finally {
+        this.loadingSources = false;
+      }
+    },
+
+    // 把 app 持有的待确认预览广播给收录中心与 zotero 子面板
+    broadcastPendingPreviews() {
+      window.dispatchEvent(
+        new CustomEvent("brickmirror:ingest-pending", {
+          detail: this.pendingPreviews,
+        })
+      );
+    },
+
+    ingestPendingChanged(count: number) {
+      this.ingestPendingCount = Number.isFinite(count) ? count : 0;
+    },
+
+    newSourceDraft() {
+      this.sourceDraft = {
+        id: null,
+        name: "",
+        kind: "sync",
+        baseUrl: "",
+        token: "",
+        path: "",
+        enabled: true,
+      };
+      this.sourceDraftOpen = true;
+    },
+
+    editSourceDraft(source: IngestSource) {
+      const cfg = source.config ?? {};
+      this.sourceDraft = {
+        id: source.id,
+        name: source.name,
+        kind: source.kind,
+        baseUrl: typeof cfg.base_url === "string" ? cfg.base_url : "",
+        token: typeof cfg.token === "string" ? cfg.token : "",
+        path: typeof cfg.path === "string" ? cfg.path : "",
+        enabled: source.enabled,
+      };
+      this.sourceDraftOpen = true;
+    },
+
+    async saveSource() {
+      const draft = this.sourceDraft;
+      if (!draft.name.trim()) {
+        this.toast("请填写数据源名称", "error");
+        return;
+      }
+      if (draft.kind === "sync" && !draft.baseUrl.trim()) {
+        this.toast("请填写服务地址", "error");
+        return;
+      }
+      if (draft.kind === "zotero" && !draft.path.trim()) {
+        this.toast("请选择 Zotero 数据库文件", "error");
+        return;
+      }
+      const config: Record<string, unknown> =
+        draft.kind === "sync"
+          ? {
+            base_url: draft.baseUrl.trim(),
+            ...(draft.token.trim() ? { token: draft.token.trim() } : {}),
+          }
+          : { path: draft.path.trim() };
+
+      this.savingSource = true;
+      try {
+        await api.ingestSaveSource({
+          id: draft.id,
+          name: draft.name.trim(),
+          kind: draft.kind,
+          config,
+          enabled: draft.enabled,
+        });
+        this.toast("已保存数据源");
+        this.sourceDraftOpen = false;
+        // 派发后由 app 自身与收录中心各自的监听器刷新源列表
+        window.dispatchEvent(new CustomEvent("brickmirror:load-sources"));
+      } catch (e) {
+        this.toast("保存数据源失败：" + e, "error");
+      } finally {
+        this.savingSource = false;
+      }
+    },
+
+    async removeSource(source: IngestSource) {
+      if (
+        !confirm(
+          `确定删除数据源「${source.name}」？已入库的文献不受影响。`
+        )
+      ) {
+        return;
+      }
+      try {
+        await api.ingestRemoveSource(source.id);
+        this.toast("已删除数据源");
+        if (this.sourceDraft.id === source.id) {
+          this.sourceDraftOpen = false;
+        }
+        window.dispatchEvent(new CustomEvent("brickmirror:load-sources"));
+      } catch (e) {
+        this.toast("删除数据源失败：" + e, "error");
+      }
+    },
+
+    async chooseSourceZoteroDb() {
+      try {
+        const selected = await open({
+          multiple: false,
+          directory: false,
+          filters: [{ name: "SQLite", extensions: ["sqlite"] }],
+        });
+        if (selected && typeof selected === "string") {
+          this.sourceDraft.path = selected;
+        }
+      } catch (e) {
+        this.toast("选择文件失败：" + e, "error");
+      }
+    },
+
+    // 源配置摘要（设置页只读展示）：HTTP 取 base_url，Zotero 取库文件路径
+    sourceSummary(source: IngestSource): string {
+      const cfg = source.config ?? {};
+      if (source.kind === "sync") {
+        return typeof cfg.base_url === "string"
+          ? cfg.base_url
+          : "（未配置服务地址）";
+      }
+      return typeof cfg.path === "string" ? cfg.path : "（未配置数据库路径）";
+    },
+
+    formatTime(iso: string | null): string {
+      if (!iso) return "未知";
+      const date = new Date(iso);
+      return Number.isNaN(date.getTime()) ? iso : date.toLocaleString();
     },
 
     openSettings() {
       this.settingsOpen = true;
       this.settingsTab = this.settingsTabs[0]?.id ?? "appearance";
       void this.loadStorageInfo();
+      void this.loadIngestSources();
     },
 
     closeSettings() {
@@ -619,20 +876,20 @@ Alpine.data("app", function (): AlpineData<AppState> {
         if (check.has_db && check.db_valid) {
           proceed = confirm(
             "目标位置已存在数据库，切换后将直接使用它（不会覆盖任何文件）。\n\n" +
-              selected +
-              "\n\n重启应用后生效。确认更改？"
+            selected +
+            "\n\n重启应用后生效。确认更改？"
           );
         } else if (this.migrateOnSwitch) {
           proceed = confirm(
             "将把现有数据迁移到新目录（原目录文件保留）。\n\n" +
-              selected +
-              "\n\n重启应用后生效。确认更改？"
+            selected +
+            "\n\n重启应用后生效。确认更改？"
           );
         } else {
           proceed = confirm(
             "将在新目录创建空数据库（不迁移现有数据）。\n\n" +
-              selected +
-              "\n\n重启应用后生效。确认更改？"
+            selected +
+            "\n\n重启应用后生效。确认更改？"
           );
         }
         if (!proceed) return;
