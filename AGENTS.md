@@ -312,6 +312,7 @@ cd web && npm run build
 - 收录 sync 源要求远端实现 `docs/ingest-protocol-v1.md` 的 `/v1/meta` 与 `/v1/items`；客户端拉取前先请求 `/v1/meta` 做连通性与协议版本（当前仅支持 v1）协商。
 - 示例文件 `examples/bibtex/reference.bib` 通过 `include_str!` 嵌入二进制，用于前端“加载示例”功能；修改后需重新构建。
 - 原生 `<select>` 的展开选项弹层由 OS/WebKitGTK 渲染，无法用 CSS 主题化；闭合字段已用 `appearance: none` 适配主题，彻底统一需自绘下拉组件。`custom-select.ts` 提供了自绘下拉组件 `customSelect()`，支持 `x-modelable` 双向绑定，可完全主题化。
+- 进行较大代码改动之后如有`clean-code`技能可供调用，请使用这一技能清理代码。
 
 ## 环境要求
 

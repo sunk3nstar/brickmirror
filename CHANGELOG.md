@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- 状态栏「导入 BibTeX」按钮图标由下载托盘（arrow-down-tray）更换为文档下载（document-arrow-down），与相邻「收录外部源」的云下载图标形成明确的本地文件 / 远程来源视觉区分
+
 ## [0.3.1] - 2026-10-01
 
 ### Fixed

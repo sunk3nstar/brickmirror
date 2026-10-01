@@ -12,3 +12,5 @@
 - 实现一个术语库，用于文献中各类术语的定义
 
 ## 已完成
+
+- 2026-10-01：状态栏「导入 BibTeX」按钮图标由 arrow-down-tray 更换为 document-arrow-down（文档页内向下箭头），与「收录外部源」的 cloud-arrow-down 形成本地文件 / 远程来源的剪影区分（web/index.html 状态栏）
