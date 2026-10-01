@@ -10,6 +10,7 @@
 ### Changed
 
 - 状态栏「导入 BibTeX」按钮图标由下载托盘（arrow-down-tray）更换为文档下载（document-arrow-down），与相邻「收录外部源」的云下载图标形成明确的本地文件 / 远程来源视觉区分
+- 添加了一个远程 HTTP 源的TypeScript参考实现（`examples/ingest-daemon-ts`）
 
 ## [0.3.1] - 2026-10-01
 

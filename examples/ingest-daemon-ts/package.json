@@ -1,0 +1,16 @@
+{
+  "name": "brickmirror-ingest-daemon-example",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BrickMirror 收录协议 v1 的 TypeScript 参考 daemon（docs/ingest-protocol-v1.md 第二章 HTTP/sync 绑定）",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "npm run build && node dist/src/server.js",
+    "test": "npm run build && node --test dist/test/"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}
