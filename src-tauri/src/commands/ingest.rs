@@ -6,8 +6,7 @@ use crate::models::ingest::{
 
 #[tauri::command]
 pub fn ingest_list_sources() -> Result<Vec<IngestSource>, String> {
-    let pool = db::pool().map_err(|e| e.to_string())?;
-    let conn = pool.get().map_err(|e| e.to_string())?;
+    let conn = db::conn()?;
     db::ingest_source::list_all(&conn).map_err(|e| e.to_string())
 }
 
@@ -15,8 +14,7 @@ pub fn ingest_list_sources() -> Result<Vec<IngestSource>, String> {
 pub fn ingest_save_source(payload: SaveIngestSource) -> Result<IngestSource, String> {
     validate_source(&payload)?;
 
-    let pool = db::pool().map_err(|e| e.to_string())?;
-    let conn = pool.get().map_err(|e| e.to_string())?;
+    let conn = db::conn()?;
 
     match payload.id {
         Some(id) => db::ingest_source::update(&conn, id, &payload).map_err(|e| e.to_string()),
@@ -26,8 +24,7 @@ pub fn ingest_save_source(payload: SaveIngestSource) -> Result<IngestSource, Str
 
 #[tauri::command]
 pub fn ingest_remove_source(id: i64) -> Result<(), String> {
-    let pool = db::pool().map_err(|e| e.to_string())?;
-    let conn = pool.get().map_err(|e| e.to_string())?;
+    let conn = db::conn()?;
     db::ingest_source::delete(&conn, id).map_err(|e| e.to_string())
 }
 
@@ -41,8 +38,7 @@ pub async fn ingest_pull(
     lens_id: Option<i64>,
 ) -> Result<IngestPreview, String> {
     let source = {
-        let pool = db::pool().map_err(|e| e.to_string())?;
-        let conn = pool.get().map_err(|e| e.to_string())?;
+        let conn = db::conn()?;
         db::ingest_source::get_by_id(&conn, source_id).map_err(|e| e.to_string())?
     };
 
@@ -58,8 +54,7 @@ pub async fn ingest_pull(
 
             let (parsed, standalone_notes) = ingest::pull_zotero(&path, &ids, recursive)?;
 
-            let pool = db::pool().map_err(|e| e.to_string())?;
-            let conn = pool.get().map_err(|e| e.to_string())?;
+            let conn = db::conn()?;
             ingest::stage_batch(
                 &conn,
                 source.id,
@@ -70,39 +65,7 @@ pub async fn ingest_pull(
                 standalone_notes,
             )
         }
-        "sync" => {
-            let base_url = ingest::config_str(&source.config, "base_url")
-                .ok_or_else(|| "该 HTTP 源未配置 base_url".to_string())?;
-            let token = ingest::config_str(&source.config, "token");
-
-            let fetched =
-                ingest::http::fetch_all(&base_url, token.as_deref(), source.cursor.as_deref())
-                    .await;
-
-            let pool = db::pool().map_err(|e| e.to_string())?;
-            let conn = pool.get().map_err(|e| e.to_string())?;
-            match fetched {
-                Ok(parsed) => {
-                    let provider = parsed
-                        .provider
-                        .clone()
-                        .unwrap_or_else(|| source.name.clone());
-                    ingest::stage_batch(
-                        &conn,
-                        source.id,
-                        &source.name,
-                        &provider,
-                        parsed,
-                        lens_id,
-                        vec![],
-                    )
-                }
-                Err(error) => {
-                    let _ = db::ingest_source::mark_error(&conn, source.id, &error);
-                    Err(error)
-                }
-            }
-        }
+        "sync" => pull_sync_source(&source, lens_id).await,
         other => Err(format!("未知的来源类型：{}", other)),
     }
 }
@@ -110,8 +73,7 @@ pub async fn ingest_pull(
 /// 提交选中的条目（`selection` 为空 = 提交全部非重复候选）并推进游标。
 #[tauri::command]
 pub fn ingest_commit(source_id: i64, selection: Vec<String>) -> Result<IngestCommitResult, String> {
-    let pool = db::pool().map_err(|e| e.to_string())?;
-    let conn = pool.get().map_err(|e| e.to_string())?;
+    let conn = db::conn()?;
     ingest::commit(&conn, source_id, &selection)
 }
 
@@ -120,8 +82,7 @@ pub fn ingest_commit(source_id: i64, selection: Vec<String>) -> Result<IngestCom
 #[tauri::command]
 pub async fn ingest_auto_pull(lens_id: Option<i64>) -> Result<Vec<IngestPreview>, String> {
     let sources = {
-        let pool = db::pool().map_err(|e| e.to_string())?;
-        let conn = pool.get().map_err(|e| e.to_string())?;
+        let conn = db::conn()?;
         db::ingest_source::list_all(&conn)
             .map_err(|e| e.to_string())?
             .into_iter()
@@ -137,47 +98,39 @@ pub async fn ingest_auto_pull(lens_id: Option<i64>) -> Result<Vec<IngestPreview>
         ) {
             continue;
         }
-        let Some(base_url) = ingest::config_str(&source.config, "base_url") else {
-            continue;
-        };
-        let token = ingest::config_str(&source.config, "token");
-
-        let fetched =
-            ingest::http::fetch_all(&base_url, token.as_deref(), source.cursor.as_deref()).await;
-
-        let pool = db::pool().map_err(|e| e.to_string())?;
-        let conn = pool.get().map_err(|e| e.to_string())?;
-        match fetched {
-            Ok(parsed) => {
-                let provider = parsed
-                    .provider
-                    .clone()
-                    .unwrap_or_else(|| source.name.clone());
-                if let Ok(preview) = ingest::stage_batch(
-                    &conn,
-                    source.id,
-                    &source.name,
-                    &provider,
-                    parsed,
-                    lens_id,
-                    vec![],
-                ) {
-                    if preview
-                        .candidates
-                        .iter()
-                        .any(|c| c.status != IngestStatus::Duplicate)
-                    {
-                        previews.push(preview);
-                    }
-                }
-            }
-            Err(error) => {
-                let _ = db::ingest_source::mark_error(&conn, source.id, &error);
+        if let Ok(preview) = pull_sync_source(&source, lens_id).await {
+            if preview
+                .candidates
+                .iter()
+                .any(|c| c.status != IngestStatus::Duplicate)
+            {
+                previews.push(preview);
             }
         }
     }
 
     Ok(previews)
+}
+
+/// 拉取 HTTP 源并 dry-run 分类（不写 papers 表）；拉取失败时记录源错误状态。
+async fn pull_sync_source(
+    source: &IngestSource,
+    lens_id: Option<i64>,
+) -> Result<IngestPreview, String> {
+    let base_url = ingest::config_str(&source.config, "base_url")
+        .ok_or_else(|| "该 HTTP 源未配置 base_url".to_string())?;
+    let token = ingest::config_str(&source.config, "token");
+
+    let fetched =
+        ingest::http::fetch_all(&base_url, token.as_deref(), source.cursor.as_deref()).await;
+
+    let conn = db::conn()?;
+    let parsed = fetched.inspect_err(|error| {
+        let _ = db::ingest_source::mark_error(&conn, source.id, error);
+    })?;
+
+    let provider = parsed.provider.clone().unwrap_or_else(|| source.name.clone());
+    ingest::stage_batch(&conn, source.id, &source.name, &provider, parsed, lens_id, vec![])
 }
 
 fn validate_source(payload: &SaveIngestSource) -> Result<(), String> {

@@ -13,6 +13,7 @@ import {
 import MarkdownIt from "markdown-it";
 import { api, Paper } from "../api";
 import { asAlpine, listStore, toast } from "../stores/list-store";
+import { emit, UNSAVED_NOTE_CONFIRM } from "../utils";
 
 interface NotePanelState {
   paper: Paper | null;
@@ -139,11 +140,7 @@ Alpine.data("notePanel", function (): AlpineData<NotePanelState> {
       if (!this.paper || this.mode === "edit") return;
       this.mode = "edit";
       this.dirty = false;
-      window.dispatchEvent(
-        new CustomEvent("brickmirror:note-edit-state", {
-          detail: { editing: true, dirty: false },
-        })
-      );
+      emit("note-edit-state", { editing: true, dirty: false });
       this.$nextTick(() => {
         const parent = this.$refs.editor as HTMLElement | undefined;
         if (!parent || !this.paper) return;
@@ -162,11 +159,7 @@ Alpine.data("notePanel", function (): AlpineData<NotePanelState> {
               EditorView.updateListener.of((update) => {
                 if (update.docChanged && !this.dirty) {
                   this.dirty = true;
-                  window.dispatchEvent(
-                    new CustomEvent("brickmirror:note-edit-state", {
-                      detail: { editing: true, dirty: true },
-                    })
-                  );
+                  emit("note-edit-state", { editing: true, dirty: true });
                 }
               }),
             ],
@@ -186,11 +179,7 @@ Alpine.data("notePanel", function (): AlpineData<NotePanelState> {
         destroyEditor();
         this.mode = "preview";
         this.dirty = false;
-        window.dispatchEvent(
-          new CustomEvent("brickmirror:note-edit-state", {
-            detail: { editing: false, dirty: false },
-          })
-        );
+        emit("note-edit-state", { editing: false, dirty: false });
         this.renderPreview();
         toast("已保存");
         // update 会写 updated_at，按「最近更新」排序时该文献跳到顶部
@@ -204,7 +193,7 @@ Alpine.data("notePanel", function (): AlpineData<NotePanelState> {
 
     cancelEdit() {
       if (this.mode !== "edit") return;
-      if (this.dirty && !confirm("放弃未保存的笔记？")) return;
+      if (this.dirty && !confirm(UNSAVED_NOTE_CONFIRM)) return;
       this.exitEdit();
     },
 
@@ -214,11 +203,7 @@ Alpine.data("notePanel", function (): AlpineData<NotePanelState> {
       destroyEditor();
       this.mode = "preview";
       this.dirty = false;
-      window.dispatchEvent(
-        new CustomEvent("brickmirror:note-edit-state", {
-          detail: { editing: false, dirty: false },
-        })
-      );
+      emit("note-edit-state", { editing: false, dirty: false });
       this.renderPreview();
     },
   });

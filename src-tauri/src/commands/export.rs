@@ -6,7 +6,8 @@ use crate::models::paper::Paper;
 #[derive(Debug, Clone, Deserialize)]
 pub enum ExportFormat {
     BibTeX,
-    RIS,
+    #[serde(rename = "RIS")]
+    Ris,
 }
 
 #[tauri::command]
@@ -15,26 +16,24 @@ pub fn export_papers(
     format: ExportFormat,
     lens_id: Option<i64>,
 ) -> Result<String, String> {
-    let pool = db::pool().map_err(|e| e.to_string())?;
-    let conn = pool.get().map_err(|e| e.to_string())?;
+    let conn = db::conn()?;
 
     let papers = select_papers(&conn, &ids, lens_id);
 
     match format {
         ExportFormat::BibTeX => Ok(crate::export::bibtex::render(&papers)),
-        ExportFormat::RIS => Ok(crate::export::ris::render(&papers)),
+        ExportFormat::Ris => Ok(crate::export::ris::render(&papers)),
     }
 }
 
 /// 按 id 取文献；`lens_id` 为 Some 时只保留属于该 lens 的文献。
 fn select_papers(conn: &rusqlite::Connection, ids: &[i64], lens_id: Option<i64>) -> Vec<Paper> {
-    let mut papers: Vec<Paper> = Vec::new();
-    for id in ids {
-        match db::paper::get_by_id(conn, *id) {
-            Ok(paper) => papers.push(paper),
-            Err(_) => continue,
-        }
-    }
+    let fetched = db::paper::get_many(conn, ids).unwrap_or_default();
+    // get_many 不保证返回顺序，按请求 id 顺序映射；缺失的 id 静默跳过
+    let mut papers: Vec<Paper> = ids
+        .iter()
+        .filter_map(|id| fetched.iter().find(|p| p.id == *id).cloned())
+        .collect();
 
     if let Some(lens_id) = lens_id {
         papers.retain(|p| p.lens_ids.contains(&lens_id));

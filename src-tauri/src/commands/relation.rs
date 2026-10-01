@@ -15,28 +15,24 @@ pub fn create_relation(mut payload: CreateRelation) -> Result<crate::models::rel
         payload.is_directed = Some(true);
     }
 
-    let pool = db::pool().map_err(|e| e.to_string())?;
-    let conn = pool.get().map_err(|e| e.to_string())?;
+    let conn = db::conn()?;
     db::relation::create(&conn, &payload).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 pub fn delete_relation(id: i64) -> Result<(), String> {
-    let pool = db::pool().map_err(|e| e.to_string())?;
-    let conn = pool.get().map_err(|e| e.to_string())?;
+    let conn = db::conn()?;
     db::relation::delete(&conn, id).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 pub fn list_relations(paper_id: i64) -> Result<RelationView, String> {
-    let pool = db::pool().map_err(|e| e.to_string())?;
-    let conn = pool.get().map_err(|e| e.to_string())?;
+    let conn = db::conn()?;
     db::relation::list_for_paper(&conn, paper_id).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 pub fn list_all_relations() -> Result<Vec<crate::models::relation::PaperRelation>, String> {
-    let pool = db::pool().map_err(|e| e.to_string())?;
-    let conn = pool.get().map_err(|e| e.to_string())?;
+    let conn = db::conn()?;
     db::relation::list_all_relations(&conn).map_err(|e| e.to_string())
 }

@@ -58,7 +58,9 @@ fn paper_to_entry(paper: &Paper) -> Entry {
     }
 
     if let Some(pages) = &paper.pages {
-        // Normalize single dash / en dash to BibTeX double dash
+        // 三步替换不可折叠：后两步会再次展开前一步引入的 "-"，
+        // 与 replace(['–', '-'], "--") 的语义不同
+        #[allow(clippy::collapsible_str_replace)]
         let normalized = pages
             .replace('–', "--")
             .replace('-', "--")
@@ -66,40 +68,31 @@ fn paper_to_entry(paper: &Paper) -> Entry {
         set_normal_field(&mut fields, "pages", &normalized);
     }
 
-    if let Some(doi) = &paper.doi {
-        set_verbatim_field(&mut fields, "doi", doi);
+    let normal_fields = [
+        ("volume", paper.volume.as_deref()),
+        ("number", paper.issue.as_deref()),
+        ("publisher", paper.publisher.as_deref()),
+        ("address", paper.place.as_deref()),
+        ("edition", paper.edition.as_deref()),
+        ("institution", paper.institution.as_deref()),
+    ];
+    for (name, value) in normal_fields {
+        if let Some(value) = value {
+            set_normal_field(&mut fields, name, value);
+        }
     }
 
-    if let Some(isbn) = &paper.isbn {
-        set_verbatim_field(&mut fields, "isbn", isbn);
-    }
-
-    if let Some(url) = &paper.url {
-        set_verbatim_field(&mut fields, "url", url);
-    }
-
-    if let Some(publisher) = &paper.publisher {
-        set_normal_field(&mut fields, "publisher", publisher);
-    }
-
-    if let Some(place) = &paper.place {
-        set_normal_field(&mut fields, "address", place);
-    }
-
-    if let Some(edition) = &paper.edition {
-        set_normal_field(&mut fields, "edition", edition);
-    }
-
-    if let Some(institution) = &paper.institution {
-        set_normal_field(&mut fields, "institution", institution);
-    }
-
-    if let Some(abstract_text) = &paper.abstract_text {
-        set_verbatim_field(&mut fields, "abstract", abstract_text);
-    }
-
-    if let Some(notes) = &paper.notes {
-        set_verbatim_field(&mut fields, "note", notes);
+    let verbatim_fields = [
+        ("doi", paper.doi.as_deref()),
+        ("isbn", paper.isbn.as_deref()),
+        ("url", paper.url.as_deref()),
+        ("abstract", paper.abstract_text.as_deref()),
+        ("note", paper.notes.as_deref()),
+    ];
+    for (name, value) in verbatim_fields {
+        if let Some(value) = value {
+            set_verbatim_field(&mut fields, name, value);
+        }
     }
 
     Entry {
@@ -145,8 +138,7 @@ fn cite_key(paper: &Paper) -> String {
         .as_deref()
         .and_then(|s| s.split(';').next())
         .map(|s| {
-            s.trim()
-                .split_whitespace()
+            s.split_whitespace()
                 .last()
                 .unwrap_or("")
                 .to_lowercase()

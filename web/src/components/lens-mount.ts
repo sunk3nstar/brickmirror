@@ -1,5 +1,6 @@
 import Alpine from "alpinejs";
 import { asAlpine } from "../stores/list-store";
+import { lensInitial } from "../utils";
 
 // 标题栏“透镜挂载”：pill + 透镜托盘（dropdown）。
 // 透镜数据与切换逻辑在 app 父作用域（lenses / activeLensId / setActiveLens /
@@ -23,10 +24,9 @@ Alpine.data("lensMount", function (): AlpineData<LensMountState> {
       this.open = false;
     },
 
-    // 圆形镜片上的首字符（CJK 取首字，拉丁取首字母大写）
+    // 模板入口（index.html x-text 直接调用）：委托给共享的 lensInitial
     lensInitial(name: string): string {
-      const first = Array.from(name.trim())[0] ?? "?";
-      return first.toUpperCase();
+      return lensInitial(name);
     },
   });
 });

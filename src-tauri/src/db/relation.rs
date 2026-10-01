@@ -4,6 +4,36 @@ use crate::models::relation::{CreateRelation, PaperRelation, RelationView};
 
 use super::now_rfc3339;
 
+const RELATION_SELECT: &str = r#"
+SELECT
+    pr.id,
+    pr.source_paper_id,
+    pr.target_paper_id,
+    pr.relation_type,
+    pr.display_name,
+    pr.is_directed,
+    pr.created_at,
+    sp.title AS source_title,
+    tp.title AS target_title
+FROM paper_relations pr
+JOIN papers sp ON sp.id = pr.source_paper_id
+JOIN papers tp ON tp.id = pr.target_paper_id
+"#;
+
+fn relation_from_row(row: &rusqlite::Row) -> Result<PaperRelation> {
+    Ok(PaperRelation {
+        id: row.get(0)?,
+        source_paper_id: row.get(1)?,
+        target_paper_id: row.get(2)?,
+        relation_type: row.get(3)?,
+        display_name: row.get(4)?,
+        is_directed: row.get::<_, i32>(5)? != 0,
+        created_at: row.get(6)?,
+        source_title: row.get(7)?,
+        target_title: row.get(8)?,
+    })
+}
+
 pub fn create(conn: &Connection, payload: &CreateRelation) -> Result<PaperRelation> {
     let now = now_rfc3339();
     let display = payload.display_name.as_ref().map(|s| s.trim().to_string());
@@ -34,76 +64,22 @@ pub fn delete(conn: &Connection, id: i64) -> Result<()> {
 }
 
 pub fn list_for_paper(conn: &Connection, paper_id: i64) -> Result<RelationView> {
-    let mut stmt = conn.prepare(
-        r#"
-        SELECT
-            pr.id,
-            pr.source_paper_id,
-            pr.target_paper_id,
-            pr.relation_type,
-            pr.display_name,
-            pr.is_directed,
-            pr.created_at,
-            sp.title AS source_title,
-            tp.title AS target_title
-        FROM paper_relations pr
-        JOIN papers sp ON sp.id = pr.source_paper_id
-        JOIN papers tp ON tp.id = pr.target_paper_id
-        WHERE pr.source_paper_id = ?1
-        ORDER BY pr.created_at DESC
-        "#,
-    )?;
+    let mut stmt = conn.prepare(&format!(
+        "{} WHERE pr.source_paper_id = ?1 ORDER BY pr.created_at DESC",
+        RELATION_SELECT
+    ))?;
 
     let outgoing = stmt
-        .query_map([paper_id], |row| {
-            Ok(PaperRelation {
-                id: row.get(0)?,
-                source_paper_id: row.get(1)?,
-                target_paper_id: row.get(2)?,
-                relation_type: row.get(3)?,
-                display_name: row.get(4)?,
-                is_directed: row.get::<_, i32>(5)? != 0,
-                created_at: row.get(6)?,
-                source_title: row.get(7)?,
-                target_title: row.get(8)?,
-            })
-        })?
+        .query_map([paper_id], relation_from_row)?
         .collect::<Result<Vec<_>, _>>()?;
 
-    let mut stmt = conn.prepare(
-        r#"
-        SELECT
-            pr.id,
-            pr.source_paper_id,
-            pr.target_paper_id,
-            pr.relation_type,
-            pr.display_name,
-            pr.is_directed,
-            pr.created_at,
-            sp.title AS source_title,
-            tp.title AS target_title
-        FROM paper_relations pr
-        JOIN papers sp ON sp.id = pr.source_paper_id
-        JOIN papers tp ON tp.id = pr.target_paper_id
-        WHERE pr.target_paper_id = ?1
-        ORDER BY pr.created_at DESC
-        "#,
-    )?;
+    let mut stmt = conn.prepare(&format!(
+        "{} WHERE pr.target_paper_id = ?1 ORDER BY pr.created_at DESC",
+        RELATION_SELECT
+    ))?;
 
     let incoming = stmt
-        .query_map([paper_id], |row| {
-            Ok(PaperRelation {
-                id: row.get(0)?,
-                source_paper_id: row.get(1)?,
-                target_paper_id: row.get(2)?,
-                relation_type: row.get(3)?,
-                display_name: row.get(4)?,
-                is_directed: row.get::<_, i32>(5)? != 0,
-                created_at: row.get(6)?,
-                source_title: row.get(7)?,
-                target_title: row.get(8)?,
-            })
-        })?
+        .query_map([paper_id], relation_from_row)?
         .collect::<Result<Vec<_>, _>>()?;
 
     Ok(RelationView { outgoing, incoming })
@@ -111,88 +87,25 @@ pub fn list_for_paper(conn: &Connection, paper_id: i64) -> Result<RelationView> 
 
 fn get_by_id(conn: &Connection, id: i64) -> Result<PaperRelation> {
     conn.query_row(
-        r#"
-        SELECT
-            pr.id,
-            pr.source_paper_id,
-            pr.target_paper_id,
-            pr.relation_type,
-            pr.display_name,
-            pr.is_directed,
-            pr.created_at,
-            sp.title AS source_title,
-            tp.title AS target_title
-        FROM paper_relations pr
-        JOIN papers sp ON sp.id = pr.source_paper_id
-        JOIN papers tp ON tp.id = pr.target_paper_id
-        WHERE pr.id = ?1
-        "#,
+        &format!("{} WHERE pr.id = ?1", RELATION_SELECT),
         [id],
-        |row| {
-            Ok(PaperRelation {
-                id: row.get(0)?,
-                source_paper_id: row.get(1)?,
-                target_paper_id: row.get(2)?,
-                relation_type: row.get(3)?,
-                display_name: row.get(4)?,
-                is_directed: row.get::<_, i32>(5)? != 0,
-                created_at: row.get(6)?,
-                source_title: row.get(7)?,
-                target_title: row.get(8)?,
-            })
-        },
+        relation_from_row,
     )
 }
 
 pub fn list_all_relations(conn: &Connection) -> Result<Vec<PaperRelation>> {
-    let mut stmt = conn.prepare(
-        r#"
-        SELECT
-            pr.id,
-            pr.source_paper_id,
-            pr.target_paper_id,
-            pr.relation_type,
-            pr.display_name,
-            pr.is_directed,
-            pr.created_at,
-            sp.title AS source_title,
-            tp.title AS target_title
-        FROM paper_relations pr
-        JOIN papers sp ON sp.id = pr.source_paper_id
-        JOIN papers tp ON tp.id = pr.target_paper_id
-        ORDER BY pr.id ASC
-        "#,
-    )?;
+    let mut stmt = conn.prepare(&format!("{} ORDER BY pr.id ASC", RELATION_SELECT))?;
 
-    let rows = stmt.query_map([], |row| {
-        Ok(PaperRelation {
-            id: row.get(0)?,
-            source_paper_id: row.get(1)?,
-            target_paper_id: row.get(2)?,
-            relation_type: row.get(3)?,
-            display_name: row.get(4)?,
-            is_directed: row.get::<_, i32>(5)? != 0,
-            created_at: row.get(6)?,
-            source_title: row.get(7)?,
-            target_title: row.get(8)?,
-        })
-    })?;
-    rows.collect::<Result<Vec<_>, _>>()
+    let rows = stmt.query_map([], relation_from_row)?;
+    rows.collect()
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::db::migrations;
+    use crate::db::test_conn;
     use crate::models::paper::CreatePaper;
 
     use super::*;
-
-    fn test_conn() -> Connection {
-        let conn = Connection::open_in_memory().unwrap();
-        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
-        migrations::run(&conn).unwrap();
-        conn
-    }
 
     fn create_paper(conn: &Connection, title: &str) -> i64 {
         crate::db::paper::create(

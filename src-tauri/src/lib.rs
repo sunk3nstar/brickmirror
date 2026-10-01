@@ -12,7 +12,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let app_handle = app.handle();
-            db::init(&app_handle)?;
+            db::init(app_handle)?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -39,7 +39,6 @@ pub fn run() {
             commands::storage::check_data_dir,
             commands::storage::set_data_dir,
             commands::storage::open_data_dir,
-            commands::search::search_papers,
             commands::export::export_papers,
             commands::import::import_bibtex,
             commands::import::load_example_bibtex,

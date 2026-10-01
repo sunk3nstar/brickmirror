@@ -2,10 +2,10 @@ use std::time::Duration;
 
 use serde::Deserialize;
 
-use crate::models::ingest::{parse_envelope, ParsedEnvelope, RawIngestEnvelope};
+use crate::models::ingest::{parse_envelope, trimmed_non_empty, ParsedEnvelope, RawIngestEnvelope};
 
 /// 客户端实现的协议版本
-pub const PROTOCOL_VERSION: i32 = 1;
+const PROTOCOL_VERSION: i32 = 1;
 
 /// 单页请求条数上限（服务端可自行再降）
 const PAGE_LIMIT: usize = 200;
@@ -41,11 +41,7 @@ pub async fn fetch_all(
     let meta_provider = fetch_meta(&client, base, token).await?;
     let mut provider = meta_provider.filter(|p| !p.trim().is_empty());
 
-    let mut cursor = after
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .unwrap_or("0")
-        .to_string();
+    let mut cursor = trimmed_non_empty(after).unwrap_or_else(|| "0".to_string());
 
     let mut merged = ParsedEnvelope::default();
 
@@ -53,7 +49,7 @@ pub async fn fetch_all(
         let url = format!("{}/v1/items?after={}&limit={}", base, cursor, PAGE_LIMIT);
 
         let mut request = client.get(&url);
-        if let Some(token) = token.map(str::trim).filter(|t| !t.is_empty()) {
+        if let Some(token) = trimmed_non_empty(token) {
             request = request.bearer_auth(token);
         }
 
@@ -83,19 +79,15 @@ pub async fn fetch_all(
         let next = page.next_cursor.unwrap_or_default().trim().to_string();
         // 服务端未给出游标或游标未前进：本页即为最后一页
         if next.is_empty() || next == cursor {
-            merged.next_cursor = Some(cursor);
-            merged.provider = provider;
-            return Ok(merged);
+            break;
         }
         cursor = next;
         if page_empty {
-            merged.next_cursor = Some(cursor);
-            merged.provider = provider;
-            return Ok(merged);
+            break;
         }
     }
 
-    // 触发安全阀：以当前游标为准，避免重复消费
+    // 正常结束与安全阀（游标不前进的死循环防护）都以当前游标为准，避免重复消费
     merged.next_cursor = Some(cursor);
     merged.provider = provider;
     Ok(merged)
@@ -108,7 +100,7 @@ async fn fetch_meta(
 ) -> Result<Option<String>, String> {
     let url = format!("{}/v1/meta", base);
     let mut request = client.get(&url);
-    if let Some(token) = token.map(str::trim).filter(|t| !t.is_empty()) {
+    if let Some(token) = trimmed_non_empty(token) {
         request = request.bearer_auth(token);
     }
 

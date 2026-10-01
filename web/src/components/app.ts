@@ -1,11 +1,17 @@
 import Alpine from "alpinejs";
-import { open } from "@tauri-apps/plugin-dialog";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { api, IngestPreview, IngestSource, Lens, StorageInfo, Tag } from "../api";
+import { api, IngestPreview, Lens, Tag } from "../api";
 import { activeLensId, asAlpine, listStore } from "../stores/list-store";
 import { actionableCount } from "./ingest-center";
-import { defaultThemeId, themes } from "../themes";
-import type { ThemeDef } from "../themes";
+import { emit, emitDataChanged, UNSAVED_NOTE_CONFIRM } from "../utils";
+import { themeState } from "./theme";
+import type { ThemeState } from "./theme";
+import { storageSettingsState } from "./storage-settings";
+import type { StorageSettingsState } from "./storage-settings";
+import { ingestSourcesState } from "./ingest-sources";
+import type { IngestSourcesState } from "./ingest-sources";
+import { windowControlsState } from "./window-controls";
+import type { WindowControlsState } from "./window-controls";
 
 interface SettingsTab {
   id: string;
@@ -13,25 +19,12 @@ interface SettingsTab {
   icon: string;
 }
 
-// 「设置 → 数据源」新建/编辑表单的草稿（kind 决定哪些字段生效）
-interface SourceDraft {
-  id: number | null;
-  name: string;
-  kind: "sync" | "zotero";
-  baseUrl: string;
-  token: string;
-  path: string;
-  enabled: boolean;
-}
-
-interface AppState {
-  modalOpen: boolean;
-  tagManagerOpen: boolean;
-  lensManagerOpen: boolean;
-  exportOpen: boolean;
-  importOpen: boolean;
-  ingestOpen: boolean;
-  settingsOpen: boolean;
+interface AppState
+  extends ThemeState,
+    WindowControlsState,
+    StorageSettingsState,
+    IngestSourcesState {
+  modalOpen: Record<string, boolean>;
   settingsTab: string;
   settingsTabs: SettingsTab[];
   editingId: number | null;
@@ -49,56 +42,26 @@ interface AppState {
   noteEditing: boolean;
   noteDirty: boolean;
   mainView: "list" | "graph";
-  windowControlsHint: "tiling" | "stacking";
-  isMaximized: boolean;
   appVersion: string;
   allTags: Tag[];
-  isDark: boolean;
-  themeId: string;
-  themes: ThemeDef[];
-  storageInfo: StorageInfo | null;
-  migrateOnSwitch: boolean;
-  storageWarning: string | null;
-  storageWarningOpen: boolean;
-  // 收录：源列表 + 启动后台拉取产生的待确认预览 + 底栏角标
-  ingestSources: IngestSource[];
+  // 收录：启动后台拉取产生的待确认预览 + 底栏角标（源 CRUD 在 ingest-sources.ts）
   pendingPreviews: IngestPreview[];
   ingestPendingCount: number;
-  loadingSources: boolean;
-  sourceDraft: SourceDraft;
-  sourceDraftOpen: boolean;
-  savingSource: boolean;
   initApp(): void;
   loadTags(): Promise<void>;
   loadLenses(): Promise<void>;
   setActiveLens(id: number | null): void;
   triggerRefocus(): void;
-  openLensManager(): void;
-  closeLensManager(): void;
+  openModal(name: string): void;
+  closeModal(name: string): void;
+  closeAllModals(): void;
   openCreate(): void;
   editPaper(id: number): void;
-  closeModal(): void;
-  closeAllModals(): void;
-  openTagManager(): void;
-  closeTagManager(): void;
   openExport(): void;
-  closeExport(): void;
-  openImport(): void;
-  closeImport(): void;
   openIngest(): void;
-  closeIngest(): void;
-  loadIngestSources(): Promise<void>;
+  openSettings(): void;
   broadcastPendingPreviews(): void;
   ingestPendingChanged(count: number): void;
-  newSourceDraft(): void;
-  editSourceDraft(source: IngestSource): void;
-  saveSource(): Promise<void>;
-  removeSource(source: IngestSource): Promise<void>;
-  chooseSourceZoteroDb(): Promise<void>;
-  sourceSummary(source: IngestSource): string;
-  formatTime(iso: string | null): string;
-  openSettings(): void;
-  closeSettings(): void;
   focusSearch(): void;
   selectPaper(id: number): void;
   toggleMainView(): void;
@@ -107,31 +70,121 @@ interface AppState {
   startRightResize(e: PointerEvent): void;
   handleEscape(): void;
   handleSaveShortcut(): void;
-  minimizeWindow(): Promise<void>;
-  toggleMaximizeWindow(): Promise<void>;
-  closeWindow(): Promise<void>;
-  loadTheme(): void;
-  toggleTheme(): void;
-  setTheme(id: string): void;
-  applyTheme(): void;
-  loadStorageInfo(): Promise<void>;
-  pickDataDir(): Promise<void>;
-  resetDataDir(): Promise<void>;
-  openDataDir(): Promise<void>;
-  dismissStorageWarning(): void;
-  goStorageSettings(): void;
   toast(message: string, type?: "info" | "error"): void;
 }
 
-Alpine.data("app", function(): AlpineData<AppState> {
+// ---- brickmirror:* 事件目录（按域分组，见 initApp 注册处） ----
+
+function setupLensEvents(app: AppState): void {
+  window.addEventListener("brickmirror:load-lenses", () => app.loadLenses());
+  // 透镜切换：刷新文献列表与标签（loadTags 会顺带清理失效的已选标签）
+  window.addEventListener("brickmirror:lens-changed", () => {
+    void app.loadTags();
+    emitDataChanged({ lenses: false });
+  });
+  window.addEventListener("brickmirror:open-lens-manager", () =>
+    app.openModal("lensManager")
+  );
+}
+
+function setupPaperEvents(app: AppState): void {
+  window.addEventListener("brickmirror:edit-paper", (e: Event) => {
+    app.editPaper((e as CustomEvent).detail as number);
+  });
+  window.addEventListener("brickmirror:open-create", () => app.openCreate());
+  window.addEventListener("brickmirror:open-tag-manager", () =>
+    app.openModal("tagManager")
+  );
+  window.addEventListener("brickmirror:paper-saved", () => {
+    app.closeModal("paper");
+    // 刷新后同步右栏笔记面板头部（标题/作者/年份/摘要可能已变更）；
+    // 笔记编辑态下不打扰，避免销毁未保存的编辑器
+    void listStore()
+      .refresh()
+      .then(() => {
+        if (app.selectedPaperId && !app.noteEditing) {
+          emit("paper-selected", app.selectedPaperId);
+        }
+      });
+  });
+  window.addEventListener("brickmirror:refresh-list", () =>
+    listStore().refresh()
+  );
+  window.addEventListener("brickmirror:load-tags", () => app.loadTags());
+  window.addEventListener("brickmirror:select-paper", (e: Event) => {
+    app.selectPaper((e as CustomEvent).detail as number);
+  });
+  // 图谱节点双击：打开元数据编辑弹窗（与列表视图的双击行为统一，不切视图）
+  window.addEventListener("brickmirror:graph-open-paper", (e: Event) => {
+    app.editPaper((e as CustomEvent).detail as number);
+  });
+  window.addEventListener("brickmirror:note-edit-state", (e: Event) => {
+    const detail = (e as CustomEvent).detail as {
+      editing: boolean;
+      dirty: boolean;
+    };
+    app.noteEditing = detail.editing;
+    app.noteDirty = detail.dirty;
+  });
+  window.addEventListener("brickmirror:paper-deleted", (e: Event) => {
+    const id = (e as CustomEvent).detail as number;
+    app.closeModal("paper");
+    if (app.selectedPaperId === id) {
+      app.selectedPaperId = null;
+      emit("paper-selected", null);
+    }
+    listStore().refresh();
+  });
+}
+
+function setupIngestEvents(app: AppState): void {
+  window.addEventListener("brickmirror:open-ingest", () => app.openIngest());
+  window.addEventListener("brickmirror:close-ingest", () =>
+    app.closeModal("ingest")
+  );
+  window.addEventListener("brickmirror:load-sources", () => {
+    void app.loadIngestSources();
+  });
+  // 收录中心或 zotero 子面板拉取出新预览（dry-run）：并入待确认列表并重算角标
+  window.addEventListener("brickmirror:ingest-preview", (e: Event) => {
+    const preview = (e as CustomEvent).detail as IngestPreview;
+    const others = app.pendingPreviews.filter(
+      (p: IngestPreview) => p.source_id !== preview.source_id
+    );
+    app.pendingPreviews = [...others, preview];
+    app.ingestPendingCount = actionableCount(app.pendingPreviews);
+    app.broadcastPendingPreviews();
+  });
+  // 收录中心或 zotero 子面板提交后：移除该源的待确认预览，重算角标并广播
+  window.addEventListener("brickmirror:ingest-committed", (e: Event) => {
+    const sourceId = (e as CustomEvent).detail as number;
+    app.pendingPreviews = app.pendingPreviews.filter(
+      (p: IngestPreview) => p.source_id !== sourceId
+    );
+    app.ingestPendingCount = actionableCount(app.pendingPreviews);
+    emit("ingest-pending-changed", app.ingestPendingCount);
+    app.broadcastPendingPreviews();
+  });
+  window.addEventListener(
+    "brickmirror:ingest-pending-changed",
+    (e: Event) => {
+      app.ingestPendingChanged((e as CustomEvent).detail as number);
+    }
+  );
+  // 收录中心/zotero 子面板主动索取当前待确认预览（同步回广播，避免时序竞态）
+  window.addEventListener("brickmirror:request-ingest-pending", () =>
+    app.broadcastPendingPreviews()
+  );
+}
+
+Alpine.data("app", function (): AlpineData<AppState> {
   return asAlpine({
-    modalOpen: false,
-    tagManagerOpen: false,
-    lensManagerOpen: false,
-    exportOpen: false,
-    importOpen: false,
-    ingestOpen: false,
-    settingsOpen: false,
+    // 主题 / 窗口控制 / 存储设置 / 数据源四个内聚状态组（见各模块）
+    ...themeState(),
+    ...storageSettingsState(),
+    ...ingestSourcesState(),
+    ...windowControlsState(),
+    modalOpen: {} as Record<string, boolean>,
     settingsTab: "appearance",
     settingsTabs: [
       {
@@ -168,32 +221,10 @@ Alpine.data("app", function(): AlpineData<AppState> {
     noteEditing: false,
     noteDirty: false,
     mainView: "list" as "list" | "graph",
-    windowControlsHint: "stacking" as "tiling" | "stacking",
-    isMaximized: false,
     appVersion: "",
     allTags: [] as Tag[],
-    isDark: false,
-    themeId: defaultThemeId,
-    themes,
-    storageInfo: null,
-    migrateOnSwitch: true,
-    storageWarning: null as string | null,
-    storageWarningOpen: false,
-    ingestSources: [] as IngestSource[],
     pendingPreviews: [] as IngestPreview[],
     ingestPendingCount: 0,
-    loadingSources: false,
-    sourceDraft: {
-      id: null,
-      name: "",
-      kind: "sync" as "sync" | "zotero",
-      baseUrl: "",
-      token: "",
-      path: "",
-      enabled: true,
-    },
-    sourceDraftOpen: false,
-    savingSource: false,
 
     get activeLens(): Lens | null {
       return (
@@ -240,24 +271,21 @@ Alpine.data("app", function(): AlpineData<AppState> {
         this.sidebarRightWidth = savedRightWidth;
       }
 
-      this.$watch(() => listStore().keyword, () => listStore().load());
-      this.$watch(() => listStore().sortBy, () => listStore().load());
-      this.$watch(
-        () => listStore().sortOrder,
-        () => listStore().load()
-      );
-      this.$watch(
-        () => listStore().selectedTags,
-        () => listStore().load()
-      );
-      this.$watch(
-        () => listStore().tagMode,
-        () => listStore().load()
-      );
-      this.$watch(
-        () => listStore().readStatus,
-        () => listStore().load()
-      );
+      // 列表过滤 / 排序条件变化即重载（六个 watcher 语义一致，集中注册）
+      const filterKeys = [
+        "keyword",
+        "sortBy",
+        "sortOrder",
+        "selectedTags",
+        "tagMode",
+        "readStatus",
+      ] as const;
+      for (const key of filterKeys) {
+        this.$watch(
+          () => listStore()[key],
+          () => listStore().load()
+        );
+      }
 
       // 透镜列表需在首次列表加载前就绪：校验持久化的 activeLensId 是否仍存在
       await this.loadLenses();
@@ -277,117 +305,9 @@ Alpine.data("app", function(): AlpineData<AppState> {
           // 后台拉取失败不打扰用户
         });
 
-      window.addEventListener("brickmirror:load-lenses", () =>
-        this.loadLenses()
-      );
-      // 透镜切换：刷新文献列表与标签（loadTags 会顺带清理失效的已选标签）
-      window.addEventListener("brickmirror:lens-changed", () => {
-        void this.loadTags();
-        window.dispatchEvent(new CustomEvent("brickmirror:load-tags"));
-        void listStore().refresh();
-      });
-      window.addEventListener("brickmirror:open-lens-manager", () =>
-        this.openLensManager()
-      );
-
-      window.addEventListener("brickmirror:edit-paper", (e: Event) => {
-        this.editPaper((e as CustomEvent).detail as number);
-      });
-      window.addEventListener("brickmirror:open-create", () => this.openCreate());
-      window.addEventListener("brickmirror:open-tag-manager", () =>
-        this.openTagManager()
-      );
-      window.addEventListener("brickmirror:paper-saved", () => {
-        this.closeModal();
-        // 刷新后同步右栏笔记面板头部（标题/作者/年份/摘要可能已变更）；
-        // 笔记编辑态下不打扰，避免销毁未保存的编辑器
-        void listStore()
-          .refresh()
-          .then(() => {
-            if (this.selectedPaperId && !this.noteEditing) {
-              window.dispatchEvent(
-                new CustomEvent("brickmirror:paper-selected", {
-                  detail: this.selectedPaperId,
-                })
-              );
-            }
-          });
-      });
-      window.addEventListener("brickmirror:refresh-list", () =>
-        listStore().refresh()
-      );
-      window.addEventListener("brickmirror:load-tags", () => this.loadTags());
-      window.addEventListener("brickmirror:select-paper", (e: Event) => {
-        this.selectPaper((e as CustomEvent).detail as number);
-      });
-      // 图谱节点双击：打开元数据编辑弹窗（与列表视图的双击行为统一，不切视图）
-      window.addEventListener("brickmirror:graph-open-paper", (e: Event) => {
-        const id = (e as CustomEvent).detail as number;
-        this.editPaper(id);
-      });
-      window.addEventListener("brickmirror:note-edit-state", (e: Event) => {
-        const detail = (e as CustomEvent).detail as {
-          editing: boolean;
-          dirty: boolean;
-        };
-        this.noteEditing = detail.editing;
-        this.noteDirty = detail.dirty;
-      });
-      window.addEventListener("brickmirror:paper-deleted", (e: Event) => {
-        const id = (e as CustomEvent).detail as number;
-        this.closeModal();
-        if (this.selectedPaperId === id) {
-          this.selectedPaperId = null;
-          window.dispatchEvent(
-            new CustomEvent("brickmirror:paper-selected", { detail: null })
-          );
-        }
-        listStore().refresh();
-      });
-      // 收录：打开收录中心 / 关闭 / 刷新源列表 / 待确认角标同步
-      window.addEventListener("brickmirror:open-ingest", () =>
-        this.openIngest()
-      );
-      window.addEventListener("brickmirror:close-ingest", () =>
-        this.closeIngest()
-      );
-      window.addEventListener("brickmirror:load-sources", () => {
-        void this.loadIngestSources();
-      });
-      // 收录中心或 zotero 子面板拉取出新预览（dry-run）：并入待确认列表并重算角标
-      window.addEventListener("brickmirror:ingest-preview", (e: Event) => {
-        const preview = (e as CustomEvent).detail as IngestPreview;
-        const others = this.pendingPreviews.filter(
-          (p: IngestPreview) => p.source_id !== preview.source_id
-        );
-        this.pendingPreviews = [...others, preview];
-        this.ingestPendingCount = actionableCount(this.pendingPreviews);
-        this.broadcastPendingPreviews();
-      });
-      // 收录中心或 zotero 子面板提交后：移除该源的待确认预览，重算角标并广播
-      window.addEventListener("brickmirror:ingest-committed", (e: Event) => {
-        const sourceId = (e as CustomEvent).detail as number;
-        this.pendingPreviews = this.pendingPreviews.filter(
-          (p: IngestPreview) => p.source_id !== sourceId
-        );
-        this.ingestPendingCount = actionableCount(this.pendingPreviews);
-        window.dispatchEvent(
-          new CustomEvent("brickmirror:ingest-pending-changed", {
-            detail: this.ingestPendingCount,
-          })
-        );
-        this.broadcastPendingPreviews();
-      });
-      window.addEventListener(
-        "brickmirror:ingest-pending-changed",
-        (e: Event) => {
-          this.ingestPendingChanged((e as CustomEvent).detail as number);
-        }
-      );
-      // 收录中心/zotero 子面板主动索取当前待确认预览（同步回广播，避免时序竞态）
-      window.addEventListener("brickmirror:request-ingest-pending", () =>
-        this.broadcastPendingPreviews()
-      );
+      setupLensEvents(this);
+      setupPaperEvents(this);
+      setupIngestEvents(this);
     },
 
     async loadTags() {
@@ -427,9 +347,7 @@ Alpine.data("app", function(): AlpineData<AppState> {
       } else {
         localStorage.setItem("brickmirror-lens", String(id));
       }
-      window.dispatchEvent(
-        new CustomEvent("brickmirror:lens-changed", { detail: id })
-      );
+      emit("lens-changed", id);
       this.triggerRefocus();
     },
 
@@ -441,252 +359,74 @@ Alpine.data("app", function(): AlpineData<AppState> {
       }, 260);
     },
 
-    openLensManager() {
-      this.lensManagerOpen = true;
+    openModal(name: string) {
+      this.modalOpen[name] = true;
     },
 
-    closeLensManager() {
-      this.lensManagerOpen = false;
+    // 关闭指定模态；文献编辑弹窗关闭即复位编辑态
+    closeModal(name: string) {
+      this.modalOpen[name] = false;
+      if (name === "paper") this.editingId = null;
+    },
+
+    // 关闭全部模态（文献编辑 / 标签 / 透镜 / 导入 / 收录 / 导出 / 设置）并复位编辑态
+    closeAllModals() {
+      for (const name of Object.keys(this.modalOpen)) {
+        this.modalOpen[name] = false;
+      }
+      this.editingId = null;
     },
 
     openCreate() {
       this.editingId = null;
-      this.modalOpen = true;
+      this.openModal("paper");
       this.$nextTick(() => {
-        window.dispatchEvent(new CustomEvent("brickmirror:reset-form"));
+        emit("reset-form");
       });
     },
 
     editPaper(id: number) {
       this.editingId = id;
-      this.modalOpen = true;
+      this.openModal("paper");
       this.$nextTick(async () => {
         try {
           const paper = await api.getPaper(id);
-          window.dispatchEvent(
-            new CustomEvent("brickmirror:fill-form", {
-              detail: { paper, editingId: id },
-            })
-          );
-          window.dispatchEvent(
-            new CustomEvent("brickmirror:load-relations", { detail: id })
-          );
+          emit("fill-form", { paper, editingId: id });
+          emit("load-relations", id);
         } catch (e) {
           this.toast("加载文献失败：" + e, "error");
-          this.closeModal();
+          this.closeModal("paper");
         }
       });
-    },
-
-    closeModal() {
-      this.modalOpen = false;
-      this.editingId = null;
-    },
-
-    // 全局 Esc：关闭所有模态（编辑 / 标签 / 透镜管理 / 导入导出 / 设置）
-    closeAllModals() {
-      this.modalOpen = false;
-      this.tagManagerOpen = false;
-      this.lensManagerOpen = false;
-      this.exportOpen = false;
-      this.importOpen = false;
-      this.ingestOpen = false;
-      this.settingsOpen = false;
-      this.editingId = null;
-    },
-
-    openTagManager() {
-      this.tagManagerOpen = true;
-    },
-
-    closeTagManager() {
-      this.tagManagerOpen = false;
     },
 
     openExport() {
-      this.exportOpen = true;
+      this.openModal("export");
       this.$nextTick(() => {
-        window.dispatchEvent(new CustomEvent("brickmirror:refresh-export"));
+        emit("refresh-export");
       });
     },
 
-    closeExport() {
-      this.exportOpen = false;
-    },
-
-    openImport() {
-      this.importOpen = true;
-    },
-
-    closeImport() {
-      this.importOpen = false;
-    },
-
     openIngest() {
-      this.ingestOpen = true;
+      this.openModal("ingest");
       // 通知收录中心刷新源列表、默认选中有待确认预览的源
-      window.dispatchEvent(new CustomEvent("brickmirror:ingest-opened"));
-    },
-
-    closeIngest() {
-      this.ingestOpen = false;
-    },
-
-    async loadIngestSources() {
-      this.loadingSources = true;
-      try {
-        this.ingestSources = await api.ingestListSources();
-      } catch {
-        // 非 Tauri 运行时 / 数据库未就绪时静默，不阻断启动与设置页
-        this.ingestSources = [];
-      } finally {
-        this.loadingSources = false;
-      }
-    },
-
-    // 把 app 持有的待确认预览广播给收录中心与 zotero 子面板
-    broadcastPendingPreviews() {
-      window.dispatchEvent(
-        new CustomEvent("brickmirror:ingest-pending", {
-          detail: this.pendingPreviews,
-        })
-      );
-    },
-
-    ingestPendingChanged(count: number) {
-      this.ingestPendingCount = Number.isFinite(count) ? count : 0;
-    },
-
-    newSourceDraft() {
-      this.sourceDraft = {
-        id: null,
-        name: "",
-        kind: "sync",
-        baseUrl: "",
-        token: "",
-        path: "",
-        enabled: true,
-      };
-      this.sourceDraftOpen = true;
-    },
-
-    editSourceDraft(source: IngestSource) {
-      const cfg = source.config ?? {};
-      this.sourceDraft = {
-        id: source.id,
-        name: source.name,
-        kind: source.kind,
-        baseUrl: typeof cfg.base_url === "string" ? cfg.base_url : "",
-        token: typeof cfg.token === "string" ? cfg.token : "",
-        path: typeof cfg.path === "string" ? cfg.path : "",
-        enabled: source.enabled,
-      };
-      this.sourceDraftOpen = true;
-    },
-
-    async saveSource() {
-      const draft = this.sourceDraft;
-      if (!draft.name.trim()) {
-        this.toast("请填写数据源名称", "error");
-        return;
-      }
-      if (draft.kind === "sync" && !draft.baseUrl.trim()) {
-        this.toast("请填写服务地址", "error");
-        return;
-      }
-      if (draft.kind === "zotero" && !draft.path.trim()) {
-        this.toast("请选择 Zotero 数据库文件", "error");
-        return;
-      }
-      const config: Record<string, unknown> =
-        draft.kind === "sync"
-          ? {
-            base_url: draft.baseUrl.trim(),
-            ...(draft.token.trim() ? { token: draft.token.trim() } : {}),
-          }
-          : { path: draft.path.trim() };
-
-      this.savingSource = true;
-      try {
-        await api.ingestSaveSource({
-          id: draft.id,
-          name: draft.name.trim(),
-          kind: draft.kind,
-          config,
-          enabled: draft.enabled,
-        });
-        this.toast("已保存数据源");
-        this.sourceDraftOpen = false;
-        // 派发后由 app 自身与收录中心各自的监听器刷新源列表
-        window.dispatchEvent(new CustomEvent("brickmirror:load-sources"));
-      } catch (e) {
-        this.toast("保存数据源失败：" + e, "error");
-      } finally {
-        this.savingSource = false;
-      }
-    },
-
-    async removeSource(source: IngestSource) {
-      if (
-        !confirm(
-          `确定删除数据源「${source.name}」？已入库的文献不受影响。`
-        )
-      ) {
-        return;
-      }
-      try {
-        await api.ingestRemoveSource(source.id);
-        this.toast("已删除数据源");
-        if (this.sourceDraft.id === source.id) {
-          this.sourceDraftOpen = false;
-        }
-        window.dispatchEvent(new CustomEvent("brickmirror:load-sources"));
-      } catch (e) {
-        this.toast("删除数据源失败：" + e, "error");
-      }
-    },
-
-    async chooseSourceZoteroDb() {
-      try {
-        const selected = await open({
-          multiple: false,
-          directory: false,
-          filters: [{ name: "SQLite", extensions: ["sqlite"] }],
-        });
-        if (selected && typeof selected === "string") {
-          this.sourceDraft.path = selected;
-        }
-      } catch (e) {
-        this.toast("选择文件失败：" + e, "error");
-      }
-    },
-
-    // 源配置摘要（设置页只读展示）：HTTP 取 base_url，Zotero 取库文件路径
-    sourceSummary(source: IngestSource): string {
-      const cfg = source.config ?? {};
-      if (source.kind === "sync") {
-        return typeof cfg.base_url === "string"
-          ? cfg.base_url
-          : "（未配置服务地址）";
-      }
-      return typeof cfg.path === "string" ? cfg.path : "（未配置数据库路径）";
-    },
-
-    formatTime(iso: string | null): string {
-      if (!iso) return "未知";
-      const date = new Date(iso);
-      return Number.isNaN(date.getTime()) ? iso : date.toLocaleString();
+      emit("ingest-opened");
     },
 
     openSettings() {
-      this.settingsOpen = true;
+      this.openModal("settings");
       this.settingsTab = this.settingsTabs[0]?.id ?? "appearance";
       void this.loadStorageInfo();
       void this.loadIngestSources();
     },
 
-    closeSettings() {
-      this.settingsOpen = false;
+    // 把 app 持有的待确认预览广播给收录中心与 zotero 子面板
+    broadcastPendingPreviews() {
+      emit("ingest-pending", this.pendingPreviews);
+    },
+
+    ingestPendingChanged(count: number) {
+      this.ingestPendingCount = Number.isFinite(count) ? count : 0;
     },
 
     focusSearch() {
@@ -698,21 +438,19 @@ Alpine.data("app", function(): AlpineData<AppState> {
       if (
         this.noteEditing &&
         this.noteDirty &&
-        !confirm("放弃未保存的笔记？")
+        !confirm(UNSAVED_NOTE_CONFIRM)
       ) {
         return;
       }
       this.selectedPaperId = id;
-      window.dispatchEvent(
-        new CustomEvent("brickmirror:paper-selected", { detail: id })
-      );
+      emit("paper-selected", id);
     },
 
     toggleMainView() {
       if (this.noteEditing) {
         // 切换主栏视图 = 离开笔记编辑态；有 dirty 时统一确认
-        if (this.noteDirty && !confirm("放弃未保存的笔记？")) return;
-        window.dispatchEvent(new CustomEvent("brickmirror:note-exit-edit"));
+        if (this.noteDirty && !confirm(UNSAVED_NOTE_CONFIRM)) return;
+        emit("note-exit-edit");
       }
       this.mainView = this.mainView === "list" ? "graph" : "list";
     },
@@ -728,8 +466,8 @@ Alpine.data("app", function(): AlpineData<AppState> {
     toggleSidebarRight() {
       if (this.sidebarRightOpen && this.noteEditing) {
         // 折叠右栏 = 离开编辑态；有 dirty 时统一确认
-        if (this.noteDirty && !confirm("放弃未保存的笔记？")) return;
-        window.dispatchEvent(new CustomEvent("brickmirror:note-exit-edit"));
+        if (this.noteDirty && !confirm(UNSAVED_NOTE_CONFIRM)) return;
+        emit("note-exit-edit");
       }
       this.sidebarRightOpen = !this.sidebarRightOpen;
       localStorage.setItem(
@@ -778,7 +516,7 @@ Alpine.data("app", function(): AlpineData<AppState> {
     // 全局 Esc：笔记编辑态优先取消编辑，存储警告次之（强制显式确认），否则关闭所有模态
     handleEscape() {
       if (this.noteEditing) {
-        window.dispatchEvent(new CustomEvent("brickmirror:cancel-note"));
+        emit("cancel-note");
         return;
       }
       if (this.storageWarningOpen) return;
@@ -788,172 +526,7 @@ Alpine.data("app", function(): AlpineData<AppState> {
     // Ctrl+S：仅在笔记编辑态下保存笔记
     handleSaveShortcut() {
       if (this.noteEditing) {
-        window.dispatchEvent(new CustomEvent("brickmirror:save-note"));
-      }
-    },
-
-    loadTheme() {
-      const savedTheme = localStorage.getItem("brickmirror-theme");
-      const savedMode = localStorage.getItem("brickmirror-theme-mode");
-
-      if (savedTheme === "light" || savedTheme === "dark") {
-        // 迁移旧版语义：brickmirror-theme 曾存 "light" | "dark"
-        this.isDark = savedTheme === "dark";
-        this.themeId = defaultThemeId;
-        localStorage.setItem("brickmirror-theme-mode", savedTheme);
-        localStorage.setItem("brickmirror-theme", defaultThemeId);
-      } else {
-        this.themeId =
-          savedTheme && this.themes.some((t: ThemeDef) => t.id === savedTheme)
-            ? savedTheme
-            : defaultThemeId;
-        this.isDark =
-          savedMode === "dark" ||
-          (!savedMode &&
-            window.matchMedia("(prefers-color-scheme: dark)").matches);
-      }
-
-      this.applyTheme();
-    },
-
-    toggleTheme() {
-      this.isDark = !this.isDark;
-      localStorage.setItem("brickmirror-theme-mode", this.isDark ? "dark" : "light");
-      this.applyTheme();
-    },
-
-    setTheme(id: string) {
-      if (!this.themes.some((t: ThemeDef) => t.id === id)) return;
-      this.themeId = id;
-      localStorage.setItem("brickmirror-theme", id);
-      this.applyTheme();
-    },
-
-    applyTheme() {
-      const theme: ThemeDef =
-        this.themes.find((t: ThemeDef) => t.id === this.themeId) ??
-        this.themes[0];
-      const palette: Record<string, string> = this.isDark
-        ? theme.dark
-        : theme.light;
-      const root = document.documentElement;
-
-      for (const [key, value] of Object.entries(palette)) {
-        root.style.setProperty(`--brickmirror-${key}`, value);
-      }
-      root.classList.toggle("dark", this.isDark);
-      root.dataset.theme = theme.id;
-    },
-
-    async loadStorageInfo() {
-      try {
-        this.storageInfo = await api.getStorageInfo();
-      } catch {
-        // 非 Tauri 运行时静默回退
-      }
-    },
-
-    async pickDataDir() {
-      try {
-        const selected = await open({
-          directory: true,
-          title: "选择数据目录",
-          multiple: false,
-        });
-        if (!selected || typeof selected !== "string") return;
-
-        const check = await api.checkDataDir(selected);
-        if (check.same_as_current) {
-          this.toast("新目录与当前数据目录相同，无需更改", "error");
-          return;
-        }
-        if (!check.creatable) {
-          this.toast("目录不可创建或不可写", "error");
-          return;
-        }
-
-        let proceed = false;
-        if (check.has_db && check.db_valid) {
-          proceed = confirm(
-            "目标位置已存在数据库，切换后将直接使用它（不会覆盖任何文件）。\n\n" +
-            selected +
-            "\n\n重启应用后生效。确认更改？"
-          );
-        } else if (this.migrateOnSwitch) {
-          proceed = confirm(
-            "将把现有数据迁移到新目录（原目录文件保留）。\n\n" +
-            selected +
-            "\n\n重启应用后生效。确认更改？"
-          );
-        } else {
-          proceed = confirm(
-            "将在新目录创建空数据库（不迁移现有数据）。\n\n" +
-            selected +
-            "\n\n重启应用后生效。确认更改？"
-          );
-        }
-        if (!proceed) return;
-
-        await api.setDataDir(selected, this.migrateOnSwitch && !check.has_db);
-        this.toast("数据目录已更新，重启应用后生效", "info");
-        await this.loadStorageInfo();
-      } catch (e) {
-        this.toast("更改数据目录失败：" + e, "error");
-      }
-    },
-
-    async resetDataDir() {
-      try {
-        await api.setDataDir(null, false);
-        this.toast("已恢复默认数据目录，重启应用后生效", "info");
-        await this.loadStorageInfo();
-      } catch (e) {
-        this.toast("恢复默认失败：" + e, "error");
-      }
-    },
-
-    async openDataDir() {
-      try {
-        await api.openDataDir();
-      } catch (e) {
-        this.toast("打开数据目录失败：" + e, "error");
-      }
-    },
-
-    dismissStorageWarning() {
-      this.storageWarningOpen = false;
-    },
-
-    goStorageSettings() {
-      this.storageWarningOpen = false;
-      this.settingsOpen = true;
-      const storageTab = this.settingsTabs.find((t: { id: string }) => t.id === "storage");
-      this.settingsTab = storageTab?.id ?? this.settingsTabs[0]?.id ?? "appearance";
-      void this.loadStorageInfo();
-    },
-
-    async minimizeWindow() {
-      try {
-        await getCurrentWindow().minimize();
-      } catch {
-        // ignore
-      }
-    },
-
-    async toggleMaximizeWindow() {
-      try {
-        await getCurrentWindow().toggleMaximize();
-        this.isMaximized = await getCurrentWindow().isMaximized();
-      } catch {
-        // ignore
-      }
-    },
-
-    async closeWindow() {
-      try {
-        await getCurrentWindow().close();
-      } catch {
-        // ignore
+        emit("save-note");
       }
     },
 

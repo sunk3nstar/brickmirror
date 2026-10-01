@@ -5,16 +5,14 @@ const MAX_NAME_LEN: usize = 16;
 
 #[tauri::command]
 pub fn list_lenses() -> Result<Vec<Lens>, String> {
-    let pool = db::pool().map_err(|e| e.to_string())?;
-    let conn = pool.get().map_err(|e| e.to_string())?;
+    let conn = db::conn()?;
     db::lens::list_all(&conn).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 pub fn create_lens(name: String, color: String) -> Result<Lens, String> {
     let name = validate_lens_name(&name)?;
-    let pool = db::pool().map_err(|e| e.to_string())?;
-    let conn = pool.get().map_err(|e| e.to_string())?;
+    let conn = db::conn()?;
     let payload = CreateLens {
         name,
         color: color.trim().to_string(),
@@ -25,8 +23,7 @@ pub fn create_lens(name: String, color: String) -> Result<Lens, String> {
 #[tauri::command]
 pub fn update_lens(id: i64, name: String, color: String) -> Result<Lens, String> {
     let name = validate_lens_name(&name)?;
-    let pool = db::pool().map_err(|e| e.to_string())?;
-    let conn = pool.get().map_err(|e| e.to_string())?;
+    let conn = db::conn()?;
     let payload = UpdateLens {
         name,
         color: color.trim().to_string(),
@@ -36,8 +33,7 @@ pub fn update_lens(id: i64, name: String, color: String) -> Result<Lens, String>
 
 #[tauri::command]
 pub fn delete_lens(id: i64) -> Result<(), String> {
-    let pool = db::pool().map_err(|e| e.to_string())?;
-    let conn = pool.get().map_err(|e| e.to_string())?;
+    let conn = db::conn()?;
     db::lens::delete(&conn, id).map_err(|e| e.to_string())
 }
 

@@ -189,6 +189,8 @@ export interface IngestCommitResult {
   cursor: string | null;
 }
 
+export type WindowControlsHint = "tiling" | "stacking";
+
 export const api = {
   async getPapers(query: PaperQuery): Promise<Paper[]> {
     return invoke("get_papers", { query });
@@ -245,10 +247,6 @@ export const api = {
 
   async deleteLens(id: number): Promise<void> {
     return invoke("delete_lens", { id });
-  },
-
-  async searchPapers(keyword: string, lensId: number | null): Promise<Paper[]> {
-    return invoke("search_papers", { keyword, lensId });
   },
 
   async exportPapers(
@@ -346,9 +344,9 @@ export const api = {
     return invoke("delete_relation", { id });
   },
 
-  async getWindowControlsHint(): Promise<"tiling" | "stacking"> {
+  async getWindowControlsHint(): Promise<WindowControlsHint> {
     const result = (await invoke("get_window_controls_hint")) as {
-      hint: "tiling" | "stacking";
+      hint: WindowControlsHint;
     };
     return result.hint;
   },

@@ -15,6 +15,7 @@ import {
 } from "d3-force";
 import { api, Paper, PaperRelation } from "../api";
 import { asAlpine, listStore, toast } from "../stores/list-store";
+import { CLICK_DELAY_MS, createClickScheduler, emit } from "../utils";
 
 interface GraphViewState {
   // 来自 app 父作用域（组件嵌套于 body 的 app 数据内，经 Alpine 作用域链解析）
@@ -38,8 +39,6 @@ interface GraphEdge extends SimulationLinkDatum<GraphNode> {
 }
 
 const NODE_R = 10;
-// 单击/双击区分（同 paper-list）：浏览器双击会先触发两次 click
-const CLICK_DELAY = 250;
 
 // d3 simulation / zoom / 选择集实例不得进入 Alpine 响应式代理（同 CodeMirror 先例），
 // 图谱全局只有一个，放模块级变量管理生命周期。
@@ -55,8 +54,8 @@ let nodeSel: Selection<SVGGElement, GraphNode, SVGGElement, unknown> | null =
 let currentTransform: ZoomTransform = zoomIdentity;
 let selectedId: number | null = null;
 let hoverId: number | null = null;
-let clickTimer: ReturnType<typeof setTimeout> | null = null;
 let dragMoved = false;
+const clicks = createClickScheduler({ delayMs: CLICK_DELAY_MS });
 // 是否处于图谱视图：rebuild 含 await，期间视图可能已切走，用此标志丢弃过期结果
 let graphActive = false;
 
@@ -248,10 +247,7 @@ Alpine.data("graphView", function (): AlpineData<GraphViewState> {
       resizeObserver?.disconnect();
       resizeObserver = null;
       hoverId = null;
-      if (clickTimer !== null) {
-        clearTimeout(clickTimer);
-        clickTimer = null;
-      }
+      clicks.cancel();
     },
 
     async rebuild() {
@@ -363,28 +359,11 @@ Alpine.data("graphView", function (): AlpineData<GraphViewState> {
             return;
           }
           event.stopPropagation();
-          if (clickTimer !== null) {
-            // 双击的第二次 click：取消待执行的单击选中
-            clearTimeout(clickTimer);
-            clickTimer = null;
-            return;
-          }
-          clickTimer = setTimeout(() => {
-            clickTimer = null;
-            window.dispatchEvent(
-              new CustomEvent("brickmirror:select-paper", { detail: d.id })
-            );
-          }, CLICK_DELAY);
+          clicks.onClick(() => emit("select-paper", d.id));
         })
         .on("dblclick", (event: MouseEvent, d) => {
           event.stopPropagation();
-          if (clickTimer !== null) {
-            clearTimeout(clickTimer);
-            clickTimer = null;
-          }
-          window.dispatchEvent(
-            new CustomEvent("brickmirror:graph-open-paper", { detail: d.id })
-          );
+          clicks.onDoubleClick(() => emit("graph-open-paper", d.id));
         })
         .on("mouseenter", (_event: MouseEvent, d) => {
           hoverId = d.id;

@@ -2,6 +2,11 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 use super::paper::Paper;
 
+/// trim 后丢弃空串；None 原样透传。
+pub(crate) fn trimmed_non_empty(value: Option<&str>) -> Option<String> {
+    value.map(str::trim).filter(|s| !s.is_empty()).map(str::to_string)
+}
+
 /// 一个收录来源（数据源）：`kind` 决定用哪条通道取数，`config` 为通道私有配置。
 /// - `kind = "sync"`：远程 HTTP 源，`config = { "base_url": "...", "token": "...", "provider": "..." }`
 /// - `kind = "zotero"`：本地 Zotero 库，`config = { "path": "...", "collection_ids": [...], "recursive": true }`
@@ -205,18 +210,8 @@ pub fn parse_envelope(raw: RawIngestEnvelope) -> ParsedEnvelope {
     let mut rejected = Vec::new();
 
     for item in raw.items {
-        let external_id = item
-            .external_id
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(str::to_string);
-        let title = item
-            .title
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(str::to_string);
+        let external_id = trimmed_non_empty(item.external_id.as_deref());
+        let title = trimmed_non_empty(item.title.as_deref());
 
         match (external_id, title) {
             (Some(external_id), Some(title)) => items.push(IngestItem {

@@ -20,8 +20,6 @@ import "./src/components/status-bar";
 import "./src/components/custom-select";
 import "./src/components/toasts";
 
-export { api } from "./src/api";
-
 declare global {
   interface Window {
     Alpine: typeof Alpine;

@@ -1,4 +1,4 @@
-use rusqlite::{params, Connection, OptionalExtension, Result};
+use rusqlite::{params, Connection, Result};
 
 use crate::models::lens::{CreateLens, Lens, UpdateLens};
 
@@ -55,32 +55,7 @@ pub fn delete(conn: &Connection, id: i64) -> Result<()> {
 /// 按名称查找透镜 id，不存在则创建（收录时按名称自动创建）。
 /// 空名或超过 16 字符（与前端约定一致）的名称返回 None，不创建。
 pub fn find_or_create(conn: &Connection, name: &str, color: Option<&str>) -> Result<Option<i64>> {
-    let trimmed = name.trim();
-    if trimmed.is_empty() || trimmed.chars().count() > 16 {
-        return Ok(None);
-    }
-
-    let existing: Option<i64> = conn
-        .query_row("SELECT id FROM lenses WHERE name = ?1", [trimmed], |row| {
-            row.get(0)
-        })
-        .optional()?;
-    if let Some(id) = existing {
-        return Ok(Some(id));
-    }
-
-    let color = color
-        .map(str::trim)
-        .filter(|c| !c.is_empty())
-        .unwrap_or("#3b82f6");
-    let lens = create(
-        conn,
-        &CreateLens {
-            name: trimmed.to_string(),
-            color: color.to_string(),
-        },
-    )?;
-    Ok(Some(lens.id))
+    super::find_or_create_named(conn, "lenses", name, color, "#3b82f6", Some(16))
 }
 
 pub fn get_paper_lens_ids(conn: &Connection, paper_id: i64) -> Result<Vec<i64>> {
@@ -132,17 +107,10 @@ fn lens_from_row(row: &rusqlite::Row) -> Result<Lens> {
 
 #[cfg(test)]
 mod tests {
-    use crate::db::migrations;
+    use crate::db::test_conn;
     use crate::models::paper::CreatePaper;
 
     use super::*;
-
-    fn test_conn() -> Connection {
-        let conn = Connection::open_in_memory().unwrap();
-        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
-        migrations::run(&conn).unwrap();
-        conn
-    }
 
     fn lens_payload(name: &str, color: &str) -> CreateLens {
         CreateLens {

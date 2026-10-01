@@ -2,18 +2,17 @@ pub mod classify;
 pub mod http;
 
 use std::collections::{HashMap, HashSet};
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 
-use once_cell::sync::OnceCell;
 use rusqlite::Connection;
 use serde_json::Value;
 
 use crate::db;
 use crate::models::ingest::{
-    IngestCandidate, IngestCommitResult, IngestItem, IngestPreview, IngestStatus, IngestTag,
-    ParsedEnvelope,
+    trimmed_non_empty, IngestCandidate, IngestCommitResult, IngestItem, IngestPreview,
+    IngestSource, IngestStatus, IngestTag, ParsedEnvelope,
 };
-use crate::models::paper::{CreatePaper, PaperFill};
+use crate::models::paper::{CreatePaper, Paper, PaperFill};
 use crate::models::zotero::ZoteroItem;
 
 /// 本地 Zotero 库使用的固定来源命名空间
@@ -24,13 +23,13 @@ pub const AUTO_PULL_THROTTLE_SECS: i64 = 3600;
 /// 拉取结果的内存暂存（不入库、不建收件箱表）。
 /// 应用关闭后暂存丢失，游标未推进，下次重新拉取即可（at-least-once）。
 struct PendingBatch {
-    source: String,
+    provider: String,
     items: Vec<IngestItem>,
     next_cursor: Option<String>,
     lens_id: Option<i64>,
 }
 
-static PENDING: OnceCell<Mutex<HashMap<i64, PendingBatch>>> = OnceCell::new();
+static PENDING: OnceLock<Mutex<HashMap<i64, PendingBatch>>> = OnceLock::new();
 
 fn pending() -> &'static Mutex<HashMap<i64, PendingBatch>> {
     PENDING.get_or_init(|| Mutex::new(HashMap::new()))
@@ -51,12 +50,7 @@ pub fn is_fresh(last_synced_at: Option<&str>, throttle_secs: i64) -> bool {
 }
 
 pub fn config_str(config: &Value, key: &str) -> Option<String> {
-    config
-        .get(key)
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(str::to_string)
+    trimmed_non_empty(config.get(key).and_then(Value::as_str))
 }
 
 pub fn config_bool(config: &Value, key: &str) -> Option<bool> {
@@ -84,43 +78,7 @@ pub fn stage_batch(
     let mut candidates = Vec::with_capacity(parsed.items.len());
     for item in &parsed.items {
         let classification = classify::classify(conn, provider, item).map_err(|e| e.to_string())?;
-        let candidate = match classification {
-            classify::Classification::New => IngestCandidate {
-                external_id: item.external_id.clone(),
-                title: item.title.clone(),
-                authors: item.authors.clone(),
-                year: item.year,
-                status: IngestStatus::New,
-                reason: None,
-                target_paper_id: None,
-                target_title: None,
-            },
-            classify::Classification::Fill {
-                paper_id,
-                reason,
-                title,
-            } => IngestCandidate {
-                external_id: item.external_id.clone(),
-                title: item.title.clone(),
-                authors: item.authors.clone(),
-                year: item.year,
-                status: IngestStatus::Fill,
-                reason: Some(reason.to_string()),
-                target_paper_id: Some(paper_id),
-                target_title: Some(title),
-            },
-            classify::Classification::Duplicate { paper_id, title } => IngestCandidate {
-                external_id: item.external_id.clone(),
-                title: item.title.clone(),
-                authors: item.authors.clone(),
-                year: item.year,
-                status: IngestStatus::Duplicate,
-                reason: Some("fingerprint".to_string()),
-                target_paper_id: Some(paper_id),
-                target_title: Some(title),
-            },
-        };
-        candidates.push(candidate);
+        candidates.push(to_candidate(item, classification));
     }
 
     let preview = IngestPreview {
@@ -139,7 +97,7 @@ pub fn stage_batch(
         .insert(
             source_id,
             PendingBatch {
-                source: provider.to_string(),
+                provider: provider.to_string(),
                 items: parsed.items,
                 next_cursor: parsed.next_cursor,
                 lens_id,
@@ -149,6 +107,37 @@ pub fn stage_batch(
     Ok(preview)
 }
 
+fn to_candidate(item: &IngestItem, classification: classify::Classification) -> IngestCandidate {
+    let (status, reason, target) = match classification {
+        classify::Classification::New => (IngestStatus::New, None, None),
+        classify::Classification::Fill {
+            paper_id,
+            reason,
+            title,
+        } => (
+            IngestStatus::Fill,
+            Some(reason.to_string()),
+            Some((paper_id, title)),
+        ),
+        classify::Classification::Duplicate { paper_id, title } => (
+            IngestStatus::Duplicate,
+            Some("fingerprint".to_string()),
+            Some((paper_id, title)),
+        ),
+    };
+
+    IngestCandidate {
+        external_id: item.external_id.clone(),
+        title: item.title.clone(),
+        authors: item.authors.clone(),
+        year: item.year,
+        status,
+        reason,
+        target_paper_id: target.as_ref().map(|(paper_id, _)| *paper_id),
+        target_title: target.map(|(_, title)| title),
+    }
+}
+
 /// 提交选中的条目：入库 / 填充式 upsert，并按需推进游标。
 /// `selection` 为空表示提交全部非重复候选；否则只提交列出的 `external_id`。
 pub fn commit(
@@ -156,81 +145,116 @@ pub fn commit(
     source_id: i64,
     selection: &[String],
 ) -> Result<IngestCommitResult, String> {
-    let batch = pending()
-        .lock()
-        .map_err(|_| "收录暂存不可用".to_string())?
-        .remove(&source_id)
-        .ok_or_else(|| "没有待提交的预览，请先拉取".to_string())?;
-
+    let batch = take_pending(source_id)?;
     let source = db::ingest_source::get_by_id(conn, source_id).map_err(|e| e.to_string())?;
     let use_selection = !selection.is_empty();
     let selected: HashSet<&str> = selection.iter().map(String::as_str).collect();
 
-    let mut inserted = 0usize;
-    let mut filled = 0usize;
-    let mut skipped = 0usize;
-    let mut failed = 0usize;
+    let mut counters = CommitCounters::default();
     let mut papers = Vec::new();
 
     for item in &batch.items {
         if use_selection && !selected.contains(item.external_id.as_str()) {
             continue;
         }
-
-        match classify::classify(conn, &batch.source, item).map_err(|e| e.to_string())? {
-            classify::Classification::Duplicate { .. } => skipped += 1,
-            classify::Classification::Fill { paper_id, .. } => {
-                match build_fill(conn, &batch.source, item, batch.lens_id) {
-                    Ok(fill) => match db::paper::fill_missing(conn, paper_id, &fill) {
-                        Ok(_) => {
-                            filled += 1;
-                            if let Ok(paper) = db::paper::get_by_id(conn, paper_id) {
-                                papers.push(paper);
-                            }
-                        }
-                        Err(_) => failed += 1,
-                    },
-                    Err(_) => failed += 1,
-                }
-            }
-            classify::Classification::New => {
-                match build_create(conn, &batch.source, item, batch.lens_id) {
-                    Ok(payload) => match db::paper::create(conn, &payload) {
-                        Ok(paper) => {
-                            inserted += 1;
-                            papers.push(paper);
-                        }
-                        Err(_) => failed += 1,
-                    },
-                    Err(_) => failed += 1,
-                }
-            }
-        }
+        commit_item(
+            conn,
+            &batch.provider,
+            item,
+            batch.lens_id,
+            &mut counters,
+            &mut papers,
+        )?;
     }
 
-    // 仅当全部成功时才推进游标；有失败则保留旧游标，失败条目下次重新拉取。
-    if source.kind == "sync" {
-        if failed == 0 {
-            db::ingest_source::mark_synced(conn, source_id, batch.next_cursor.as_deref())
-                .map_err(|e| e.to_string())?;
-        } else {
-            db::ingest_source::touch_synced(conn, source_id).map_err(|e| e.to_string())?;
-        }
-    } else {
-        db::ingest_source::touch_synced(conn, source_id).map_err(|e| e.to_string())?;
-    }
+    persist_sync_state(
+        conn,
+        &source,
+        source_id,
+        counters.failed,
+        batch.next_cursor.as_deref(),
+    )?;
 
     let refreshed = db::ingest_source::get_by_id(conn, source_id).map_err(|e| e.to_string())?;
 
     Ok(IngestCommitResult {
         source_id,
-        inserted,
-        filled,
-        skipped,
-        failed,
+        inserted: counters.inserted,
+        filled: counters.filled,
+        skipped: counters.skipped,
+        failed: counters.failed,
         papers,
         cursor: refreshed.cursor,
     })
+}
+
+fn take_pending(source_id: i64) -> Result<PendingBatch, String> {
+    pending()
+        .lock()
+        .map_err(|_| "收录暂存不可用".to_string())?
+        .remove(&source_id)
+        .ok_or_else(|| "没有待提交的预览，请先拉取".to_string())
+}
+
+#[derive(Default)]
+struct CommitCounters {
+    inserted: usize,
+    filled: usize,
+    skipped: usize,
+    failed: usize,
+}
+
+fn commit_item(
+    conn: &Connection,
+    provider: &str,
+    item: &IngestItem,
+    lens_id: Option<i64>,
+    counters: &mut CommitCounters,
+    papers: &mut Vec<Paper>,
+) -> Result<(), String> {
+    match classify::classify(conn, provider, item).map_err(|e| e.to_string())? {
+        classify::Classification::Duplicate { .. } => counters.skipped += 1,
+        classify::Classification::Fill { paper_id, .. } => {
+            match build_fill(conn, provider, item, lens_id) {
+                Ok(fill) => match db::paper::fill_missing(conn, paper_id, &fill) {
+                    Ok(_) => {
+                        counters.filled += 1;
+                        if let Ok(paper) = db::paper::get_by_id(conn, paper_id) {
+                            papers.push(paper);
+                        }
+                    }
+                    Err(_) => counters.failed += 1,
+                },
+                Err(_) => counters.failed += 1,
+            }
+        }
+        classify::Classification::New => match build_create(conn, provider, item, lens_id) {
+            Ok(payload) => match db::paper::create(conn, &payload) {
+                Ok(paper) => {
+                    counters.inserted += 1;
+                    papers.push(paper);
+                }
+                Err(_) => counters.failed += 1,
+            },
+            Err(_) => counters.failed += 1,
+        },
+    }
+    Ok(())
+}
+
+/// 仅当全部成功时才推进游标；有失败则保留旧游标，失败条目下次重新拉取。
+fn persist_sync_state(
+    conn: &Connection,
+    source: &IngestSource,
+    source_id: i64,
+    failed: usize,
+    next_cursor: Option<&str>,
+) -> Result<(), String> {
+    if source.kind == "sync" && failed == 0 {
+        db::ingest_source::mark_synced(conn, source_id, next_cursor).map_err(|e| e.to_string())
+    } else {
+        db::ingest_source::touch_synced(conn, source_id).map_err(|e| e.to_string())
+    }
 }
 
 /// 把本地 Zotero 条目映射为协议条目（provider = "zotero"）。
@@ -292,39 +316,89 @@ pub fn pull_zotero(
     Ok((parsed, standalone_notes))
 }
 
+/// build_create / build_fill 共用的字段映射（title、item_type、read_status 仅 create 有）。
+struct ItemFields {
+    authors: Option<String>,
+    editors: Option<String>,
+    year: Option<i32>,
+    container_title: Option<String>,
+    volume: Option<String>,
+    issue: Option<String>,
+    pages: Option<String>,
+    doi: Option<String>,
+    isbn: Option<String>,
+    url: Option<String>,
+    abstract_text: Option<String>,
+    publisher: Option<String>,
+    place: Option<String>,
+    edition: Option<String>,
+    institution: Option<String>,
+    notes: Option<String>,
+    tag_ids: Vec<i64>,
+    lens_ids: Vec<i64>,
+}
+
+impl ItemFields {
+    fn resolve(
+        conn: &Connection,
+        item: &IngestItem,
+        lens_id: Option<i64>,
+    ) -> Result<ItemFields, String> {
+        Ok(ItemFields {
+            authors: item.authors.clone(),
+            editors: item.editors.clone(),
+            year: item.year,
+            container_title: item.container_title.clone(),
+            volume: item.volume.clone(),
+            issue: item.issue.clone(),
+            pages: item.pages.clone(),
+            doi: item.doi.clone(),
+            isbn: item.isbn.clone(),
+            url: item.url.clone(),
+            abstract_text: item.abstract_text.clone(),
+            publisher: item.publisher.clone(),
+            place: item.place.clone(),
+            edition: item.edition.clone(),
+            institution: item.institution.clone(),
+            notes: item.notes.clone(),
+            tag_ids: resolve_tags(conn, item)?,
+            lens_ids: resolve_lenses(conn, item, lens_id)?,
+        })
+    }
+}
+
 fn build_create(
     conn: &Connection,
     source: &str,
     item: &IngestItem,
     lens_id: Option<i64>,
 ) -> Result<CreatePaper, String> {
-    let tag_ids = resolve_tags(conn, item)?;
-    let lens_ids = resolve_lenses(conn, item, lens_id)?;
+    let fields = ItemFields::resolve(conn, item, lens_id)?;
 
     Ok(CreatePaper {
         title: item.title.clone(),
-        authors: item.authors.clone(),
-        editors: item.editors.clone(),
-        year: item.year,
+        authors: fields.authors,
+        editors: fields.editors,
+        year: fields.year,
         item_type: item.item_type.clone(),
-        container_title: item.container_title.clone(),
-        volume: item.volume.clone(),
-        issue: item.issue.clone(),
-        pages: item.pages.clone(),
-        doi: item.doi.clone(),
-        isbn: item.isbn.clone(),
-        url: item.url.clone(),
-        abstract_text: item.abstract_text.clone(),
-        publisher: item.publisher.clone(),
-        place: item.place.clone(),
-        edition: item.edition.clone(),
-        institution: item.institution.clone(),
+        container_title: fields.container_title,
+        volume: fields.volume,
+        issue: fields.issue,
+        pages: fields.pages,
+        doi: fields.doi,
+        isbn: fields.isbn,
+        url: fields.url,
+        abstract_text: fields.abstract_text,
+        publisher: fields.publisher,
+        place: fields.place,
+        edition: fields.edition,
+        institution: fields.institution,
         read_status: Some(0),
-        notes: item.notes.clone(),
+        notes: fields.notes,
         source: Some(source.to_string()),
         external_id: Some(item.external_id.clone()),
-        tag_ids,
-        lens_ids,
+        tag_ids: fields.tag_ids,
+        lens_ids: fields.lens_ids,
     })
 }
 
@@ -334,30 +408,29 @@ fn build_fill(
     item: &IngestItem,
     lens_id: Option<i64>,
 ) -> Result<PaperFill, String> {
-    let tag_ids = resolve_tags(conn, item)?;
-    let lens_ids = resolve_lenses(conn, item, lens_id)?;
+    let fields = ItemFields::resolve(conn, item, lens_id)?;
 
     Ok(PaperFill {
         source: Some(source.to_string()),
         external_id: Some(item.external_id.clone()),
-        authors: item.authors.clone(),
-        editors: item.editors.clone(),
-        year: item.year,
-        container_title: item.container_title.clone(),
-        volume: item.volume.clone(),
-        issue: item.issue.clone(),
-        pages: item.pages.clone(),
-        doi: item.doi.clone(),
-        isbn: item.isbn.clone(),
-        url: item.url.clone(),
-        abstract_text: item.abstract_text.clone(),
-        publisher: item.publisher.clone(),
-        place: item.place.clone(),
-        edition: item.edition.clone(),
-        institution: item.institution.clone(),
-        notes: item.notes.clone(),
-        tag_ids,
-        lens_ids,
+        authors: fields.authors,
+        editors: fields.editors,
+        year: fields.year,
+        container_title: fields.container_title,
+        volume: fields.volume,
+        issue: fields.issue,
+        pages: fields.pages,
+        doi: fields.doi,
+        isbn: fields.isbn,
+        url: fields.url,
+        abstract_text: fields.abstract_text,
+        publisher: fields.publisher,
+        place: fields.place,
+        edition: fields.edition,
+        institution: fields.institution,
+        notes: fields.notes,
+        tag_ids: fields.tag_ids,
+        lens_ids: fields.lens_ids,
     })
 }
 
@@ -397,16 +470,10 @@ fn resolve_lenses(
 
 #[cfg(test)]
 mod tests {
-    use crate::models::ingest::{IngestSource, SaveIngestSource};
+    use crate::db::test_conn;
+    use crate::models::ingest::SaveIngestSource;
 
     use super::*;
-
-    fn test_conn() -> Connection {
-        let conn = Connection::open_in_memory().unwrap();
-        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
-        db::migrations::run(&conn).unwrap();
-        conn
-    }
 
     fn make_source(conn: &Connection, kind: &str) -> IngestSource {
         db::ingest_source::create(

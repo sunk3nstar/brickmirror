@@ -17,7 +17,7 @@ interface CustomSelectState {
 }
 
 /**
- * 自绘下拉（M5）：替代原生 <select>，展开浮层可完全主题化。
+ * 自绘下拉：替代原生 <select>，展开浮层可完全主题化。
  * 用法：
  *   <div x-data="customSelect({ options: [...] })"
  *        x-model="目标模型" x-modelable="value">…模板…</div>

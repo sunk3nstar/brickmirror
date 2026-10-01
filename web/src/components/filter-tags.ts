@@ -1,6 +1,7 @@
 import Alpine from "alpinejs";
 import { api, Tag } from "../api";
 import { activeLensId, asAlpine, listStore } from "../stores/list-store";
+import { emit } from "../utils";
 
 interface FilterTagsState {
   tags: Tag[];
@@ -35,7 +36,7 @@ Alpine.data("filterTags", function (): AlpineData<FilterTagsState> {
     },
 
     openTagManager() {
-      window.dispatchEvent(new CustomEvent("brickmirror:open-tag-manager"));
+      emit("open-tag-manager");
     },
   });
 });

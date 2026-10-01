@@ -103,7 +103,7 @@ pub fn parse_item(conn: &Connection, item_id: i64) -> Result<Option<ZoteroItem>,
         return Ok(None);
     }
 
-    let fields = read_fields(conn, item_id)?;
+    let mut fields = read_fields(conn, item_id)?;
     let (authors, editors) = read_creators(conn, item_id)?;
     let tags = read_tags(conn, item_id)?;
     let child_notes = read_child_notes(conn, item_id)?;
@@ -114,35 +114,33 @@ pub fn parse_item(conn: &Connection, item_id: i64) -> Result<Option<ZoteroItem>,
     }
 
     let year = fields.get("date").and_then(|d| extract_year(d));
-    let doi = fields.get("DOI").cloned();
-    let isbn = fields.get("ISBN").cloned();
-    let url = fields.get("url").cloned();
-    let volume = fields.get("volume").cloned();
-    let issue = fields.get("issue").cloned();
-    let pages = fields.get("pages").cloned();
-    let abstract_text = fields.get("abstractNote").cloned();
-    let publisher = fields.get("publisher").cloned();
-    let place = fields.get("place").cloned();
-    let edition = fields.get("edition").cloned();
+    let doi = take_field(&mut fields, "DOI");
+    let isbn = take_field(&mut fields, "ISBN");
+    let url = take_field(&mut fields, "url");
+    let volume = take_field(&mut fields, "volume");
+    let issue = take_field(&mut fields, "issue");
+    let pages = take_field(&mut fields, "pages");
+    let abstract_text = take_field(&mut fields, "abstractNote");
+    let publisher = take_field(&mut fields, "publisher");
+    let place = take_field(&mut fields, "place");
+    let edition = take_field(&mut fields, "edition");
 
     // 容器题名：按条目类型取对应字段
     let container_title = match item_type.as_str() {
-        "journalArticle" => fields.get("publicationTitle"),
-        "conferencePaper" => fields.get("proceedingsTitle"),
-        "bookSection" => fields.get("bookTitle"),
-        "webpage" => fields.get("websiteTitle"),
+        "journalArticle" => take_field(&mut fields, "publicationTitle"),
+        "conferencePaper" => take_field(&mut fields, "proceedingsTitle"),
+        "bookSection" => take_field(&mut fields, "bookTitle"),
+        "webpage" => take_field(&mut fields, "websiteTitle"),
         _ => None,
-    }
-    .cloned();
+    };
 
     // 机构：按条目类型取对应字段
     let institution = match item_type.as_str() {
-        "thesis" => fields.get("university"),
-        "preprint" => fields.get("repository"),
-        "report" => fields.get("institution"),
+        "thesis" => take_field(&mut fields, "university"),
+        "preprint" => take_field(&mut fields, "repository"),
+        "report" => take_field(&mut fields, "institution"),
         _ => None,
-    }
-    .cloned();
+    };
 
     Ok(Some(ZoteroItem {
         item_id,
@@ -166,6 +164,14 @@ pub fn parse_item(conn: &Connection, item_id: i64) -> Result<Option<ZoteroItem>,
         tags,
         child_notes,
     }))
+}
+
+/// 取出字段并 trim；空串视为缺失。
+fn take_field(fields: &mut HashMap<String, String>, key: &str) -> Option<String> {
+    fields
+        .remove(key)
+        .map(|value| value.trim().to_string())
+        .filter(|s| !s.is_empty())
 }
 
 fn read_fields(conn: &Connection, item_id: i64) -> Result<HashMap<String, String>, String> {

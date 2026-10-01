@@ -4,7 +4,6 @@ pub mod ingest;
 pub mod lens;
 pub mod paper;
 pub mod relation;
-pub mod search;
 pub mod storage;
 pub mod tag;
 pub mod window;

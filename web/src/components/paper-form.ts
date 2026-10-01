@@ -1,6 +1,7 @@
 import Alpine from "alpinejs";
 import { api, Lens, Paper, Tag, PaperFormData } from "../api";
 import { activeLensId, asAlpine, toast } from "../stores/list-store";
+import { emit, formatDateTime } from "../utils";
 
 interface PaperFormState {
   form: PaperFormData;
@@ -26,6 +27,10 @@ interface PaperFormState {
   // 只读的来源信息（外部收录入库的文献才有）；不参与提交给后端的载荷
   sourceMeta: { source: string; ingestedAt: string } | null;
   formatIngestedAt(iso: string): string;
+}
+
+function toggleIdIn(ids: number[], id: number): number[] {
+  return ids.includes(id) ? ids.filter((v) => v !== id) : [...ids, id];
 }
 
 Alpine.data("paperForm", function(): AlpineData<PaperFormState> {
@@ -155,7 +160,7 @@ Alpine.data("paperForm", function(): AlpineData<PaperFormState> {
         place: paper.place || "",
         edition: paper.edition || "",
         institution: paper.institution || "",
-        read_status: paper.read_status?.toString() || "0",
+        read_status: paper.read_status.toString() || "0",
         notes: paper.notes || "",
         tag_ids: paper.tags?.map((t) => t.id) || [],
         lens_ids: paper.lens_ids || [],
@@ -167,25 +172,11 @@ Alpine.data("paperForm", function(): AlpineData<PaperFormState> {
     },
 
     toggleTag(id: number) {
-      const ids = this.form.tag_ids;
-      const idx = ids.indexOf(id);
-      if (idx >= 0) {
-        ids.splice(idx, 1);
-      } else {
-        ids.push(id);
-      }
-      this.form.tag_ids = [...ids];
+      this.form.tag_ids = toggleIdIn(this.form.tag_ids, id);
     },
 
     toggleLens(id: number) {
-      const ids = this.form.lens_ids;
-      const idx = ids.indexOf(id);
-      if (idx >= 0) {
-        ids.splice(idx, 1);
-      } else {
-        ids.push(id);
-      }
-      this.form.lens_ids = [...ids];
+      this.form.lens_ids = toggleIdIn(this.form.lens_ids, id);
     },
 
     selectAllTags() {
@@ -221,10 +212,9 @@ Alpine.data("paperForm", function(): AlpineData<PaperFormState> {
       }).length;
     },
 
-    // 仅用于只读展示的日期格式化（后端存 RFC 3339）
+    // 模板入口（index.html x-text 直接调用）：委托给共享的 formatDateTime
     formatIngestedAt(iso: string): string {
-      const date = new Date(iso);
-      return Number.isNaN(date.getTime()) ? iso : date.toLocaleString();
+      return formatDateTime(iso);
     },
 
     async save() {
@@ -242,8 +232,8 @@ Alpine.data("paperForm", function(): AlpineData<PaperFormState> {
         }
         toast("已保存");
         // 透镜成员关系可能变化：刷新托盘中的 paper_count
-        window.dispatchEvent(new CustomEvent("brickmirror:load-lenses"));
-        window.dispatchEvent(new CustomEvent("brickmirror:paper-saved"));
+        emit("load-lenses");
+        emit("paper-saved");
       } catch (e) {
         toast("保存失败：" + e, "error");
       } finally {
@@ -251,17 +241,14 @@ Alpine.data("paperForm", function(): AlpineData<PaperFormState> {
       }
     },
 
-    // 编辑弹窗内的删除入口（原卡片 hover 删除按钮已移除）
     async remove() {
       if (!this.editingId) return;
       if (!confirm("确定要删除这篇文献吗？此操作不可恢复。")) return;
       try {
         await api.deletePaper(this.editingId);
         toast("已删除");
-        window.dispatchEvent(new CustomEvent("brickmirror:load-lenses"));
-        window.dispatchEvent(
-          new CustomEvent("brickmirror:paper-deleted", { detail: this.editingId })
-        );
+        emit("load-lenses");
+        emit("paper-deleted", this.editingId);
       } catch (e) {
         toast("删除失败：" + e, "error");
       }

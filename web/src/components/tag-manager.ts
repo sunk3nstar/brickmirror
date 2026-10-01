@@ -1,6 +1,7 @@
 import Alpine from "alpinejs";
 import { api, Tag } from "../api";
 import { asAlpine, toast } from "../stores/list-store";
+import { DEFAULT_TAG_COLOR, emitDataChanged } from "../utils";
 
 interface TagManagerState {
   tags: Tag[];
@@ -9,7 +10,6 @@ interface TagManagerState {
   editingId: number | null;
   editName: string;
   editColor: string;
-  load(): Promise<void>;
   refresh(): Promise<void>;
   createTag(): Promise<void>;
   startEdit(tag: Tag): void;
@@ -22,14 +22,10 @@ Alpine.data("tagManager", function (): AlpineData<TagManagerState> {
   return asAlpine({
     tags: [] as Tag[],
     newTagName: "",
-    newTagColor: "#3b82f6",
+    newTagColor: DEFAULT_TAG_COLOR,
     editingId: null as number | null,
     editName: "",
-    editColor: "#3b82f6",
-
-    async load() {
-      await this.refresh();
-    },
+    editColor: DEFAULT_TAG_COLOR,
 
     async refresh() {
       // 标签管理面向全局标签实体，不随透镜过滤
@@ -58,7 +54,7 @@ Alpine.data("tagManager", function (): AlpineData<TagManagerState> {
     cancelEdit() {
       this.editingId = null;
       this.editName = "";
-      this.editColor = "#3b82f6";
+      this.editColor = DEFAULT_TAG_COLOR;
     },
 
     async updateTag() {
@@ -67,7 +63,7 @@ Alpine.data("tagManager", function (): AlpineData<TagManagerState> {
         await api.updateTag(this.editingId, this.editName.trim(), this.editColor);
         this.editingId = null;
         this.editName = "";
-        this.editColor = "#3b82f6";
+        this.editColor = DEFAULT_TAG_COLOR;
         await this.refresh();
         this.notifyTagChange();
         toast("标签已更新");
@@ -92,8 +88,7 @@ Alpine.data("tagManager", function (): AlpineData<TagManagerState> {
     },
 
     notifyTagChange() {
-      window.dispatchEvent(new CustomEvent("brickmirror:load-tags"));
-      window.dispatchEvent(new CustomEvent("brickmirror:refresh-list"));
+      emitDataChanged({ lenses: false });
     },
   });
 });

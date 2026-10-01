@@ -30,7 +30,7 @@ pub fn normalize_doi(raw: &str) -> Option<String> {
 
 /// 判重命中的已有文献
 #[derive(Debug, Clone)]
-pub struct Match {
+pub struct DedupHit {
     pub paper_id: i64,
     pub paper_title: String,
 }
@@ -85,7 +85,7 @@ fn find_by_external_id(
     conn: &Connection,
     source: &str,
     external_id: &str,
-) -> Result<Option<Match>> {
+) -> Result<Option<DedupHit>> {
     conn.query_row(
         "SELECT id, title FROM papers WHERE source = ?1 AND external_id = ?2 LIMIT 1",
         [source, external_id],
@@ -94,7 +94,7 @@ fn find_by_external_id(
     .optional()
 }
 
-fn find_by_normalized_doi(conn: &Connection, normalized: &str) -> Result<Option<Match>> {
+fn find_by_normalized_doi(conn: &Connection, normalized: &str) -> Result<Option<DedupHit>> {
     // 存储侧同样做「小写 + 去前缀 + trim」，保证两侧口径一致
     conn.query_row(
         r#"
@@ -113,7 +113,7 @@ fn find_by_normalized_doi(conn: &Connection, normalized: &str) -> Result<Option<
     .optional()
 }
 
-fn find_by_fingerprint(conn: &Connection, item: &IngestItem) -> Result<Option<Match>> {
+fn find_by_fingerprint(conn: &Connection, item: &IngestItem) -> Result<Option<DedupHit>> {
     conn.query_row(
         "SELECT id, title FROM papers WHERE title = ?1 AND year IS ?2 AND authors IS ?3 LIMIT 1",
         rusqlite::params![item.title, item.year, item.authors],
@@ -122,8 +122,8 @@ fn find_by_fingerprint(conn: &Connection, item: &IngestItem) -> Result<Option<Ma
     .optional()
 }
 
-fn match_from_row(row: &rusqlite::Row) -> Result<Match> {
-    Ok(Match {
+fn match_from_row(row: &rusqlite::Row) -> Result<DedupHit> {
+    Ok(DedupHit {
         paper_id: row.get(0)?,
         paper_title: row.get(1)?,
     })
@@ -132,16 +132,10 @@ fn match_from_row(row: &rusqlite::Row) -> Result<Match> {
 #[cfg(test)]
 mod tests {
     use crate::db;
+    use crate::db::test_conn;
     use crate::models::paper::CreatePaper;
 
     use super::*;
-
-    fn test_conn() -> Connection {
-        let conn = Connection::open_in_memory().unwrap();
-        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
-        db::migrations::run(&conn).unwrap();
-        conn
-    }
 
     fn insert_paper(
         conn: &Connection,

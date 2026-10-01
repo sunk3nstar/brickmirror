@@ -1,6 +1,7 @@
 import Alpine from "alpinejs";
 import { api, Paper, PaperRelation, RelationView } from "../api";
 import { asAlpine, toast } from "../stores/list-store";
+import { emit } from "../utils";
 
 interface PaperRelationsState {
   paperId: number | null;
@@ -88,7 +89,7 @@ Alpine.data("paperRelations", function (): AlpineData<PaperRelationsState> {
         if (this.paperId) {
           await this.load(this.paperId);
         }
-        window.dispatchEvent(new CustomEvent("brickmirror:refresh-list"));
+        emit("refresh-list");
       } catch (e) {
         toast("添加关系失败：" + e, "error");
       }
@@ -102,7 +103,7 @@ Alpine.data("paperRelations", function (): AlpineData<PaperRelationsState> {
         if (this.paperId) {
           await this.load(this.paperId);
         }
-        window.dispatchEvent(new CustomEvent("brickmirror:refresh-list"));
+        emit("refresh-list");
       } catch (e) {
         toast("删除关系失败：" + e, "error");
       }

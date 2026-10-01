@@ -5,6 +5,40 @@ use crate::models::query::PaperQuery;
 
 use super::{now_rfc3339, tag};
 
+const PAPER_SELECT: &str = "SELECT id, title, authors, editors, year, item_type, container_title, volume, issue, pages, doi, isbn, url, abstract, publisher, place, edition, institution, read_status, notes, source, external_id, ingested_at, created_at, updated_at FROM papers";
+
+fn paper_from_row(row: &rusqlite::Row) -> Result<Paper> {
+    Ok(Paper {
+        id: row.get(0)?,
+        title: row.get(1)?,
+        authors: row.get(2)?,
+        editors: row.get(3)?,
+        year: row.get(4)?,
+        item_type: row.get(5)?,
+        container_title: row.get(6)?,
+        volume: row.get(7)?,
+        issue: row.get(8)?,
+        pages: row.get(9)?,
+        doi: row.get(10)?,
+        isbn: row.get(11)?,
+        url: row.get(12)?,
+        abstract_text: row.get(13)?,
+        publisher: row.get(14)?,
+        place: row.get(15)?,
+        edition: row.get(16)?,
+        institution: row.get(17)?,
+        read_status: row.get(18)?,
+        notes: row.get(19)?,
+        source: row.get(20)?,
+        external_id: row.get(21)?,
+        ingested_at: row.get(22)?,
+        created_at: row.get(23)?,
+        updated_at: row.get(24)?,
+        tags: vec![],
+        lens_ids: vec![],
+    })
+}
+
 pub fn create(conn: &Connection, payload: &CreatePaper) -> Result<Paper> {
     let now = now_rfc3339();
     let read_status = payload.read_status.unwrap_or(0);
@@ -66,47 +100,41 @@ pub fn create(conn: &Connection, payload: &CreatePaper) -> Result<Paper> {
 
 pub fn get_by_id(conn: &Connection, id: i64) -> Result<Paper> {
     let paper = conn.query_row(
-        "SELECT id, title, authors, editors, year, item_type, container_title, volume, issue, pages, doi, isbn, url, abstract, publisher, place, edition, institution, read_status, notes, source, external_id, ingested_at, created_at, updated_at FROM papers WHERE id = ?1",
+        &format!("{} WHERE id = ?1", PAPER_SELECT),
         [id],
-        |row| {
-            Ok(Paper {
-                id: row.get(0)?,
-                title: row.get(1)?,
-                authors: row.get(2)?,
-                editors: row.get(3)?,
-                year: row.get(4)?,
-                item_type: row.get(5)?,
-                container_title: row.get(6)?,
-                volume: row.get(7)?,
-                issue: row.get(8)?,
-                pages: row.get(9)?,
-                doi: row.get(10)?,
-                isbn: row.get(11)?,
-                url: row.get(12)?,
-                abstract_text: row.get(13)?,
-                publisher: row.get(14)?,
-                place: row.get(15)?,
-                edition: row.get(16)?,
-                institution: row.get(17)?,
-                read_status: row.get(18)?,
-                notes: row.get(19)?,
-                source: row.get(20)?,
-                external_id: row.get(21)?,
-                ingested_at: row.get(22)?,
-                created_at: row.get(23)?,
-                updated_at: row.get(24)?,
-                tags: vec![],
-                lens_ids: vec![],
-            })
-        },
+        paper_from_row,
     )?;
 
-    Ok(attach_details(conn, paper)?)
+    attach_details(conn, paper)
 }
 
-pub fn list(conn: &Connection, query: &PaperQuery) -> Result<Vec<Paper>> {
+/// 批量按 id 取文献（导出等场景）；缺失的 id 直接缺席，由调用方按 id 映射。
+pub fn get_many(conn: &Connection, ids: &[i64]) -> std::result::Result<Vec<Paper>, String> {
+    if ids.is_empty() {
+        return Ok(vec![]);
+    }
+
+    let placeholders: Vec<String> = ids.iter().map(|_| "?".to_string()).collect();
+    let sql = format!("{} WHERE id IN ({})", PAPER_SELECT, placeholders.join(","));
+    let id_refs: Vec<&dyn rusqlite::ToSql> =
+        ids.iter().map(|id| id as &dyn rusqlite::ToSql).collect();
+
+    let mut stmt = conn.prepare(&sql).map_err(|e| e.to_string())?;
+    let papers = stmt
+        .query_map(id_refs.as_slice(), paper_from_row)
+        .map_err(|e| e.to_string())?
+        .collect::<std::result::Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
+
+    let mut result = Vec::with_capacity(papers.len());
+    for paper in papers {
+        result.push(attach_details(conn, paper).map_err(|e| e.to_string())?);
+    }
+    Ok(result)
+}
+
+fn build_where_clause(query: &PaperQuery, params: &mut Vec<Box<dyn rusqlite::ToSql>>) -> String {
     let mut where_clauses: Vec<String> = Vec::new();
-    let mut params: Vec<Box<dyn rusqlite::ToSql>> = Vec::new();
 
     if let Some(keyword) = &query.keyword {
         if !keyword.trim().is_empty() {
@@ -151,11 +179,16 @@ pub fn list(conn: &Connection, query: &PaperQuery) -> Result<Vec<Paper>> {
         params.push(Box::new(status));
     }
 
-    let where_sql = if where_clauses.is_empty() {
+    if where_clauses.is_empty() {
         String::new()
     } else {
         format!("WHERE {}", where_clauses.join(" AND "))
-    };
+    }
+}
+
+pub fn list(conn: &Connection, query: &PaperQuery) -> Result<Vec<Paper>> {
+    let mut params: Vec<Box<dyn rusqlite::ToSql>> = Vec::new();
+    let where_sql = build_where_clause(query, &mut params);
 
     // limit <= 0 时传 -1：SQLite 的 LIMIT -1 表示无上限（返回全部行）
     let limit = if query.limit > 0 { query.limit } else { -1 };
@@ -174,8 +207,8 @@ pub fn list(conn: &Connection, query: &PaperQuery) -> Result<Vec<Paper>> {
     };
 
     let sql = format!(
-        "SELECT id, title, authors, editors, year, item_type, container_title, volume, issue, pages, doi, isbn, url, abstract, publisher, place, edition, institution, read_status, notes, source, external_id, ingested_at, created_at, updated_at FROM papers {} ORDER BY {} {} LIMIT ? OFFSET ?",
-        where_sql, order_col, order_dir
+        "{} {} ORDER BY {} {} LIMIT ? OFFSET ?",
+        PAPER_SELECT, where_sql, order_col, order_dir
     );
 
     params.push(Box::new(limit));
@@ -188,37 +221,7 @@ pub fn list(conn: &Connection, query: &PaperQuery) -> Result<Vec<Paper>> {
 
     let mut stmt = conn.prepare(&sql)?;
     let papers = stmt
-        .query_map(param_refs.as_slice(), |row| {
-            Ok(Paper {
-                id: row.get(0)?,
-                title: row.get(1)?,
-                authors: row.get(2)?,
-                editors: row.get(3)?,
-                year: row.get(4)?,
-                item_type: row.get(5)?,
-                container_title: row.get(6)?,
-                volume: row.get(7)?,
-                issue: row.get(8)?,
-                pages: row.get(9)?,
-                doi: row.get(10)?,
-                isbn: row.get(11)?,
-                url: row.get(12)?,
-                abstract_text: row.get(13)?,
-                publisher: row.get(14)?,
-                place: row.get(15)?,
-                edition: row.get(16)?,
-                institution: row.get(17)?,
-                read_status: row.get(18)?,
-                notes: row.get(19)?,
-                source: row.get(20)?,
-                external_id: row.get(21)?,
-                ingested_at: row.get(22)?,
-                created_at: row.get(23)?,
-                updated_at: row.get(24)?,
-                tags: vec![],
-                lens_ids: vec![],
-            })
-        })?
+        .query_map(param_refs.as_slice(), paper_from_row)?
         .collect::<Result<Vec<_>, _>>()?;
 
     let mut result = Vec::with_capacity(papers.len());
@@ -306,67 +309,96 @@ pub fn update(conn: &Connection, id: i64, payload: &UpdatePaper) -> Result<Paper
     get_by_id(conn, id)
 }
 
+fn is_blank(value: &Option<String>) -> bool {
+    value.as_deref().map(str::trim).is_none_or(|v| v.is_empty())
+}
+
+/// 现有为空时采用来值（来值也为空则不动），已有内容绝不覆盖。
+fn pick_fill(current: &Option<String>, incoming: &Option<String>) -> Option<String> {
+    if is_blank(current) {
+        incoming.clone().filter(|v| !v.trim().is_empty())
+    } else {
+        None
+    }
+}
+
+/// fill_missing 选出的待写字段：每个字段为 Some 才表示需要补写。
+struct FillPicks {
+    authors: Option<String>,
+    editors: Option<String>,
+    year: Option<i32>,
+    container_title: Option<String>,
+    volume: Option<String>,
+    issue: Option<String>,
+    pages: Option<String>,
+    doi: Option<String>,
+    isbn: Option<String>,
+    url: Option<String>,
+    abstract_text: Option<String>,
+    publisher: Option<String>,
+    place: Option<String>,
+    edition: Option<String>,
+    institution: Option<String>,
+    notes: Option<String>,
+    source: Option<String>,
+    external_id: Option<String>,
+}
+
+impl FillPicks {
+    fn is_empty(&self) -> bool {
+        self.authors.is_none()
+            && self.editors.is_none()
+            && self.year.is_none()
+            && self.container_title.is_none()
+            && self.volume.is_none()
+            && self.issue.is_none()
+            && self.pages.is_none()
+            && self.doi.is_none()
+            && self.isbn.is_none()
+            && self.url.is_none()
+            && self.abstract_text.is_none()
+            && self.publisher.is_none()
+            && self.place.is_none()
+            && self.edition.is_none()
+            && self.institution.is_none()
+            && self.notes.is_none()
+            && self.source.is_none()
+            && self.external_id.is_none()
+    }
+}
+
+fn compute_picks(existing: &Paper, fill: &PaperFill) -> FillPicks {
+    FillPicks {
+        authors: pick_fill(&existing.authors, &fill.authors),
+        editors: pick_fill(&existing.editors, &fill.editors),
+        year: if existing.year.is_none() {
+            fill.year
+        } else {
+            None
+        },
+        container_title: pick_fill(&existing.container_title, &fill.container_title),
+        volume: pick_fill(&existing.volume, &fill.volume),
+        issue: pick_fill(&existing.issue, &fill.issue),
+        pages: pick_fill(&existing.pages, &fill.pages),
+        doi: pick_fill(&existing.doi, &fill.doi),
+        isbn: pick_fill(&existing.isbn, &fill.isbn),
+        url: pick_fill(&existing.url, &fill.url),
+        abstract_text: pick_fill(&existing.abstract_text, &fill.abstract_text),
+        publisher: pick_fill(&existing.publisher, &fill.publisher),
+        place: pick_fill(&existing.place, &fill.place),
+        edition: pick_fill(&existing.edition, &fill.edition),
+        institution: pick_fill(&existing.institution, &fill.institution),
+        notes: pick_fill(&existing.notes, &fill.notes),
+        source: pick_fill(&existing.source, &fill.source),
+        external_id: pick_fill(&existing.external_id, &fill.external_id),
+    }
+}
+
 /// 填充式 upsert：仅补齐目标文献中为空的字段（含来源标记），并入标签与透镜，
 /// 绝不覆盖已有内容，也不清空任何字段。返回是否发生了实际改动。
 pub fn fill_missing(conn: &Connection, id: i64, fill: &PaperFill) -> Result<bool> {
     let existing = get_by_id(conn, id)?;
-
-    let blank = |value: &Option<String>| {
-        value
-            .as_deref()
-            .map(str::trim)
-            .map_or(true, |v| v.is_empty())
-    };
-    // 现有为空时采用来值（来值也为空则不动）
-    let pick = |current: &Option<String>, incoming: &Option<String>| {
-        if blank(current) {
-            incoming.clone().filter(|v| !v.trim().is_empty())
-        } else {
-            None
-        }
-    };
-
-    let authors = pick(&existing.authors, &fill.authors);
-    let editors = pick(&existing.editors, &fill.editors);
-    let year = if existing.year.is_none() {
-        fill.year
-    } else {
-        None
-    };
-    let container_title = pick(&existing.container_title, &fill.container_title);
-    let volume = pick(&existing.volume, &fill.volume);
-    let issue = pick(&existing.issue, &fill.issue);
-    let pages = pick(&existing.pages, &fill.pages);
-    let doi = pick(&existing.doi, &fill.doi);
-    let isbn = pick(&existing.isbn, &fill.isbn);
-    let url = pick(&existing.url, &fill.url);
-    let abstract_text = pick(&existing.abstract_text, &fill.abstract_text);
-    let publisher = pick(&existing.publisher, &fill.publisher);
-    let place = pick(&existing.place, &fill.place);
-    let edition = pick(&existing.edition, &fill.edition);
-    let institution = pick(&existing.institution, &fill.institution);
-    let notes = pick(&existing.notes, &fill.notes);
-    let source = pick(&existing.source, &fill.source);
-    let external_id = pick(&existing.external_id, &fill.external_id);
-
-    let field_changed = authors.is_some()
-        || editors.is_some()
-        || year.is_some()
-        || container_title.is_some()
-        || volume.is_some()
-        || issue.is_some()
-        || pages.is_some()
-        || doi.is_some()
-        || isbn.is_some()
-        || url.is_some()
-        || abstract_text.is_some()
-        || publisher.is_some()
-        || place.is_some()
-        || edition.is_some()
-        || institution.is_some()
-        || notes.is_some()
-        || source.is_some()
-        || external_id.is_some();
+    let picks = compute_picks(&existing, fill);
 
     let existing_tag_ids: std::collections::HashSet<i64> =
         existing.tags.iter().map(|t| t.id).collect();
@@ -379,14 +411,14 @@ pub fn fill_missing(conn: &Connection, id: i64, fill: &PaperFill) -> Result<bool
         .iter()
         .any(|lens_id| !existing.lens_ids.contains(lens_id));
 
-    if !field_changed && !new_tags && !new_lenses {
+    if picks.is_empty() && !new_tags && !new_lenses {
         return Ok(false);
     }
 
     let now = now_rfc3339();
-    let has_source = !blank(&existing.source) || !blank(&fill.source);
-    let has_external = !blank(&existing.external_id) || !blank(&fill.external_id);
-    let ingested_at = if blank(&existing.ingested_at) && has_source && has_external {
+    let has_source = !is_blank(&existing.source) || !is_blank(&fill.source);
+    let has_external = !is_blank(&existing.external_id) || !is_blank(&fill.external_id);
+    let ingested_at = if is_blank(&existing.ingested_at) && has_source && has_external {
         Some(now.clone())
     } else {
         None
@@ -418,24 +450,24 @@ pub fn fill_missing(conn: &Connection, id: i64, fill: &PaperFill) -> Result<bool
         WHERE id = ?21
         "#,
         params![
-            authors,
-            editors,
-            year,
-            container_title,
-            volume,
-            issue,
-            pages,
-            doi,
-            isbn,
-            url,
-            abstract_text,
-            publisher,
-            place,
-            edition,
-            institution,
-            notes,
-            source,
-            external_id,
+            picks.authors,
+            picks.editors,
+            picks.year,
+            picks.container_title,
+            picks.volume,
+            picks.issue,
+            picks.pages,
+            picks.doi,
+            picks.isbn,
+            picks.url,
+            picks.abstract_text,
+            picks.publisher,
+            picks.place,
+            picks.edition,
+            picks.institution,
+            picks.notes,
+            picks.source,
+            picks.external_id,
             ingested_at,
             now,
             id,
@@ -465,18 +497,11 @@ fn attach_details(conn: &Connection, mut paper: Paper) -> Result<Paper> {
 
 #[cfg(test)]
 mod tests {
-    use crate::db::migrations;
+    use crate::db::test_conn;
     use crate::models::query::PaperQuery;
     use crate::models::tag::{CreateTag, Tag};
 
     use super::*;
-
-    fn test_conn() -> Connection {
-        let conn = Connection::open_in_memory().unwrap();
-        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
-        migrations::run(&conn).unwrap();
-        conn
-    }
 
     fn create_paper(title: &str, year: Option<i32>) -> CreatePaper {
         CreatePaper {

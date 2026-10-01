@@ -1,4 +1,4 @@
-use biblatex::{Bibliography, ChunksExt, PermissiveType, Person};
+use biblatex::{Bibliography, Chunks, ChunksExt, ChunksRef, PermissiveType, Person};
 
 use crate::models::paper::CreatePaper;
 
@@ -15,12 +15,30 @@ pub fn parse_bibtex(input: &str) -> Result<Vec<CreatePaper>, String> {
     Ok(papers)
 }
 
-fn convert_entry(entry: &biblatex::Entry) -> Result<CreatePaper, String> {
-    let title = entry
-        .title()
-        .ok()
+/// `format_verbatim` + trim + 空串过滤（typed 访问器与 `Entry::get` 共用）。
+fn verbatim(chunks: Option<ChunksRef<'_>>) -> Option<String> {
+    chunks
         .map(|c| c.format_verbatim().trim().to_string())
         .filter(|s| !s.is_empty())
+}
+
+/// publisher / organization 等多值字段：逐组 verbatim 后用 "; " 连接。
+fn verbatim_joined(groups: Option<Vec<Chunks>>) -> Option<String> {
+    groups
+        .map(|groups| {
+            groups
+                .iter()
+                .map(|c| c.format_verbatim())
+                .collect::<Vec<_>>()
+                .join("; ")
+                .trim()
+                .to_string()
+        })
+        .filter(|s| !s.is_empty())
+}
+
+fn convert_entry(entry: &biblatex::Entry) -> Result<CreatePaper, String> {
+    let title = verbatim(entry.title().ok())
         .ok_or_else(|| format!("Entry '{}' missing title", entry.key))?;
 
     let authors = entry.author().ok().map(|people| format_authors(&people));
@@ -39,91 +57,20 @@ fn convert_entry(entry: &biblatex::Entry) -> Result<CreatePaper, String> {
     let year = extract_year(entry);
     let item_type = entry_type_to_item_type(&entry.entry_type);
 
-    let container_title = entry
-        .journal()
-        .or_else(|_| entry.book_title())
-        .ok()
-        .map(|c| c.format_verbatim().trim().to_string())
-        .filter(|s| !s.is_empty());
-
+    let container_title = verbatim(entry.journal().or_else(|_| entry.book_title()).ok());
     let volume = entry.get_as::<i64>("volume").ok().map(|v| v.to_string());
-
-    let issue = entry
-        .number()
-        .or_else(|_| entry.issue())
-        .ok()
-        .map(|c| c.format_verbatim().trim().to_string())
-        .filter(|s| !s.is_empty());
-
-    let pages = entry
-        .get("pages")
-        .map(|c| c.format_verbatim().trim().to_string())
-        .filter(|s| !s.is_empty());
-
+    let issue = verbatim(entry.number().or_else(|_| entry.issue()).ok());
+    let pages = verbatim(entry.get("pages"));
     let doi = entry.doi().ok().map(|s| s.trim().to_string());
-    let isbn = entry
-        .isbn()
-        .ok()
-        .map(|c| c.format_verbatim().trim().to_string())
-        .filter(|s| !s.is_empty());
+    let isbn = verbatim(entry.isbn().ok());
     let url = entry.url().ok().map(|s| s.trim().to_string());
-
-    let publisher = entry
-        .publisher()
-        .ok()
-        .map(|chunks| {
-            chunks
-                .iter()
-                .map(|c| c.format_verbatim())
-                .collect::<Vec<_>>()
-                .join("; ")
-                .trim()
-                .to_string()
-        })
-        .filter(|s| !s.is_empty())
-        .or_else(|| {
-            entry
-                .organization()
-                .ok()
-                .map(|chunks| {
-                    chunks
-                        .iter()
-                        .map(|c| c.format_verbatim())
-                        .collect::<Vec<_>>()
-                        .join("; ")
-                        .trim()
-                        .to_string()
-                })
-                .filter(|s| !s.is_empty())
-        });
-
-    let abstract_text = entry
-        .abstract_()
-        .ok()
-        .map(|c| c.format_verbatim().trim().to_string())
-        .filter(|s| !s.is_empty());
-
-    let notes = entry
-        .note()
-        .ok()
-        .map(|c| c.format_verbatim().trim().to_string())
-        .filter(|s| !s.is_empty());
-
-    let place = entry
-        .get("address")
-        .map(|c| c.format_verbatim().trim().to_string())
-        .filter(|s| !s.is_empty());
-
-    let edition = entry
-        .get("edition")
-        .map(|c| c.format_verbatim().trim().to_string())
-        .filter(|s| !s.is_empty());
-
-    let institution = entry
-        .get("school")
-        .or_else(|| entry.get("institution"))
-        .map(|c| c.format_verbatim().trim().to_string())
-        .filter(|s| !s.is_empty());
+    let publisher = verbatim_joined(entry.publisher().ok())
+        .or_else(|| verbatim_joined(entry.organization().ok()));
+    let abstract_text = verbatim(entry.abstract_().ok());
+    let notes = verbatim(entry.note().ok());
+    let place = verbatim(entry.get("address"));
+    let edition = verbatim(entry.get("edition"));
+    let institution = verbatim(entry.get("school").or_else(|| entry.get("institution")));
 
     Ok(CreatePaper {
         title,

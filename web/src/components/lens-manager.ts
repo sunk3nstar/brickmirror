@@ -1,6 +1,7 @@
 import Alpine from "alpinejs";
 import { api, Lens } from "../api";
 import { asAlpine, toast } from "../stores/list-store";
+import { emitDataChanged, lensInitial } from "../utils";
 
 // 新建透镜且用户未选色时，按名称 hash 从色板取默认色
 const LENS_PALETTE = [
@@ -32,7 +33,6 @@ interface LensManagerState {
   editingId: number | null;
   editName: string;
   editColor: string;
-  load(): Promise<void>;
   refresh(): Promise<void>;
   previewColor(): string;
   lensInitial(name: string): string;
@@ -54,10 +54,6 @@ Alpine.data("lensManager", function (): AlpineData<LensManagerState> {
     editName: "",
     editColor: LENS_PALETTE[0],
 
-    async load() {
-      await this.refresh();
-    },
-
     async refresh() {
       this.lenses = await api.listLenses();
     },
@@ -67,10 +63,9 @@ Alpine.data("lensManager", function (): AlpineData<LensManagerState> {
       return this.newLensColor || defaultColorFor(this.newLensName || "透镜");
     },
 
-    // 列表行镜片上的首字符（CJK 取首字，拉丁取首字母大写）
+    // 模板入口（index.html x-text 直接调用）：委托给共享的 lensInitial
     lensInitial(name: string): string {
-      const first = Array.from(name.trim())[0] ?? "?";
-      return first.toUpperCase();
+      return lensInitial(name);
     },
 
     validateName(name: string): string | null {
@@ -148,11 +143,9 @@ Alpine.data("lensManager", function (): AlpineData<LensManagerState> {
       }
     },
 
-    // 成员关系可能变化：除刷新透镜列表外，同步刷新文献列表与标签计数
+    // 文献列表必刷；标签计数仅在 active lens 失效时变化，已由 app 的 lens-changed 级联覆盖
     notifyLensChange() {
-      window.dispatchEvent(new CustomEvent("brickmirror:load-lenses"));
-      window.dispatchEvent(new CustomEvent("brickmirror:load-tags"));
-      window.dispatchEvent(new CustomEvent("brickmirror:refresh-list"));
+      emitDataChanged({ tags: false });
     },
   });
 });

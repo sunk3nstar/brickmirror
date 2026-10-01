@@ -165,8 +165,7 @@ pub fn set_data_dir(
 
 /// 将当前生效的数据库安全复制到目标路径（VACUUM INTO 生成紧凑一致的新库）。
 fn vacuum_into_current(target_db: &Path) -> Result<(), String> {
-    let pool = db::pool().map_err(|e| format!("数据库未初始化：{}", e))?;
-    let conn = pool.get().map_err(|e| format!("获取连接失败：{}", e))?;
+    let conn = db::conn()?;
     vacuum_into(&conn, target_db)
 }
 

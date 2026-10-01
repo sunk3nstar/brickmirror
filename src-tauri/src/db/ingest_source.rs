@@ -123,16 +123,9 @@ fn source_from_row(row: &rusqlite::Row) -> Result<IngestSource> {
 
 #[cfg(test)]
 mod tests {
-    use crate::db::migrations;
+    use crate::db::test_conn;
 
     use super::*;
-
-    fn test_conn() -> Connection {
-        let conn = Connection::open_in_memory().unwrap();
-        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
-        migrations::run(&conn).unwrap();
-        conn
-    }
 
     fn payload(name: &str) -> SaveIngestSource {
         SaveIngestSource {

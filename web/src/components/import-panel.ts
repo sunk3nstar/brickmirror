@@ -1,12 +1,12 @@
 import Alpine from "alpinejs";
-import { api } from "../api";
+import { api, ImportResult } from "../api";
 import { activeLensId, asAlpine, toast } from "../stores/list-store";
+import { emitDataChanged } from "../utils";
 
 interface ImportPanelState {
   content: string;
   importing: boolean;
-  result: { total: number; imported: number; failed: number } | null;
-  init(): void;
+  result: Pick<ImportResult, "total" | "imported" | "failed"> | null;
   doImport(): Promise<void>;
   importFromExample(): Promise<void>;
 }
@@ -16,10 +16,6 @@ Alpine.data("importPanel", function (): AlpineData<ImportPanelState> {
     content: "",
     importing: false,
     result: null,
-
-    init() {
-      // nothing to init
-    },
 
     async doImport() {
       if (!this.content.trim()) return;
@@ -34,9 +30,7 @@ Alpine.data("importPanel", function (): AlpineData<ImportPanelState> {
           failed: res.failed,
         };
         toast(`成功导入 ${res.imported} 篇文献`);
-        window.dispatchEvent(new CustomEvent("brickmirror:load-tags"));
-        window.dispatchEvent(new CustomEvent("brickmirror:load-lenses"));
-        window.dispatchEvent(new CustomEvent("brickmirror:refresh-list"));
+        emitDataChanged({ lenses: false });
         this.content = "";
       } catch (e) {
         toast("导入失败，请检查 BibTeX 内容：" + e, "error");

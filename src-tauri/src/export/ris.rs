@@ -29,35 +29,23 @@ fn render_one(paper: &Paper) -> String {
         add_field(&mut lines, "JO", container_title);
         add_field(&mut lines, "T2", container_title);
     }
-    if let Some(volume) = &paper.volume {
-        add_field(&mut lines, "VL", volume);
-    }
-    if let Some(issue) = &paper.issue {
-        add_field(&mut lines, "IS", issue);
-    }
-    if let Some(pages) = &paper.pages {
-        add_field(&mut lines, "SP", pages);
-    }
-    if let Some(doi) = &paper.doi {
-        add_field(&mut lines, "DO", doi);
-    }
-    if let Some(isbn) = &paper.isbn {
-        add_field(&mut lines, "SN", isbn);
-    }
-    if let Some(url) = &paper.url {
-        add_field(&mut lines, "UR", url);
-    }
-    if let Some(publisher) = &paper.publisher {
-        add_field(&mut lines, "PB", publisher);
-    }
-    if let Some(place) = &paper.place {
-        add_field(&mut lines, "CY", place);
-    }
-    if let Some(edition) = &paper.edition {
-        add_field(&mut lines, "ET", edition);
-    }
-    if let Some(abstract_text) = &paper.abstract_text {
-        add_field(&mut lines, "AB", abstract_text);
+
+    let scalar_fields = [
+        ("VL", paper.volume.as_deref()),
+        ("IS", paper.issue.as_deref()),
+        ("SP", paper.pages.as_deref()),
+        ("DO", paper.doi.as_deref()),
+        ("SN", paper.isbn.as_deref()),
+        ("UR", paper.url.as_deref()),
+        ("PB", paper.publisher.as_deref()),
+        ("CY", paper.place.as_deref()),
+        ("ET", paper.edition.as_deref()),
+        ("AB", paper.abstract_text.as_deref()),
+    ];
+    for (tag, value) in scalar_fields {
+        if let Some(value) = value {
+            add_field(&mut lines, tag, value);
+        }
     }
 
     lines.push("ER  - ".to_string());

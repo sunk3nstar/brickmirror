@@ -9,8 +9,7 @@ pub fn import_bibtex(content: String, lens_id: Option<i64>) -> Result<ImportResu
     let papers = bibtex::parse_bibtex(&content)?;
     let total = papers.len();
 
-    let pool = db::pool().map_err(|e| e.to_string())?;
-    let conn = pool.get().map_err(|e| e.to_string())?;
+    let conn = db::conn()?;
 
     let mut imported = Vec::new();
     let mut failed = 0;
