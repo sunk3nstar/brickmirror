@@ -4,6 +4,7 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>BrickMirror</title>
+        <link rel="icon" type="image/svg+xml" href="/logo.svg" />
         <link rel="stylesheet" href="./style.css" />
     </head>
     <!-- Section: App Shell -->
@@ -32,10 +33,12 @@
                 class="flex items-center gap-2 px-3 h-full shrink-0"
                 data-tauri-drag-region
             >
-                <span
-                    class="inline-flex h-5 w-5 items-center justify-center rounded-md bg-accent text-accent-contrast text-xs font-bold"
-                    >L</span
-                >
+                <img
+                    src="/logo.svg"
+                    alt=""
+                    class="h-5 w-5 rounded-md"
+                    draggable="false"
+                />
                 <span class="text-sm font-semibold text-foreground">砖镜</span>
             </div>
 
@@ -3583,13 +3586,21 @@
                             x-transition:enter-end="opacity-100 translate-y-0"
                             class="space-y-5"
                         >
-                            <div>
-                                <p class="text-sm font-medium mb-2">
-                                    砖镜 BrickMirror
-                                </p>
-                                <p class="text-sm text-muted">
-                                    一款文献管理与笔记工具，以 MIT 许可证开源。
-                                </p>
+                            <div class="flex items-center gap-2">
+                                <img
+                                    src="/logo.svg"
+                                    alt="BrickMirror 图标"
+                                    class="h-20 w-20"
+                                    draggable="false"
+                                />
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm font-medium mb-2">
+                                        砖镜 BrickMirror
+                                    </p>
+                                    <p class="text-sm text-muted">
+                                        一款文献管理与笔记工具，以 MIT 许可证开源。
+                                    </p>
+                                </div>
                             </div>
                             <div class="space-y-1 text-sm">
                                 <div class="flex items-center justify-between">
