@@ -11,6 +11,7 @@ BrickMirror 是一个桌面端文献管理工具，基于 Tauri 2 构建，核�
 - **知识图谱**：基于文献关系的可视化图谱，支持缩放、平移、拖拽
 - **导入导出**：BibTeX/Zotero 导入，BibTeX/RIS 导出
 - **远程收录同步**：从远程 HTTP 源（协议见 `docs/ingest-protocol-v1.md`）或本地 Zotero 库拉取条目，dry-run 预览确认后入库，`(source, external_id)` 幂等
+- **术语库**：全局术语与别名、Markdown 定义、文献关联、摘要/笔记选区查询及 JSON 导出；不受 Lens 过滤
 - **多主题支持**：三套内置主题（One/Everforest/Modus），明暗模式切换
 
 技术架构：
@@ -94,6 +95,7 @@ project_dog/
 │   │   │   ├── search.rs      # 搜索命令
 │   │   │   ├── storage.rs     # 数据目录查询/校验/切换/打开
 │   │   │   ├── tag.rs         # 标签 CRUD
+│   │   │   ├── term.rs         # 术语 CRUD / 文献关联 / JSON 导出
 │   │   │   ├── window.rs      # 窗口控制提示（平铺/堆叠 WM 检测）
 │   │   │   └── zotero.rs      # Zotero 导入命令
 │   │   ├── db/                # 数据库连接、迁移、表操作
@@ -105,7 +107,8 @@ project_dog/
 │   │   │   ├── paper.rs       # papers 表查询
 │   │   │   ├── paper_tag.rs   # 关联表
 │   │   │   ├── relation.rs    # paper_relations 表查询
-│       │   └── tag.rs         # tags 表查询
+│       │   ├── tag.rs         # tags 表查询
+│       │   └── term.rs        # terms / term_names / paper_terms 查询
 │       ├── ingest/            # 收录核心（协议信封 + 判重 + 拉取）
 │       │   ├── mod.rs         # 内存暂存、dry-run 分类、提交入库
 │       │   ├── classify.rs    # 两级判重（external_id 幂等 + DOI/指纹内容级）
@@ -161,6 +164,9 @@ project_dog/
             ├── ingest-center.ts    # ingestCenter() — 收录中心模态（源列表 + dry-run 预览 + 提交）
             ├── zotero-import.ts    # zoteroSourcePanel() — 收录中心内的 Zotero 子面板（集合浏览）
             ├── note-panel.ts       # notePanel() — 右栏笔记（预览/编辑，CodeMirror 6 + markdown-it）
+            ├── term-library.ts     # 术语主视图 / 右栏详情 / JSON 导出
+            ├── term-editor.ts      # 术语编辑弹窗
+            ├── term-picker.ts      # 摘要与笔记预览的选区术语浮层
             ├── graph-view.ts       # graphView() — 知识图谱可视化（d3 + SVG）
             ├── status-bar.ts       # statusBar() — 底栏状态栏（边栏切换/导入导出/设置/明暗）
             └── toasts.ts           # toasts() — 通知提示
@@ -246,6 +252,7 @@ cd web && npm run build
   - 存储配置：settings.json 解析 roundtrip、损坏/类型错误回退默认
   - 数据目录切换：SQLite 合法性校验、目录可写性探测、`VACUUM INTO` 迁移往返（行数一致）、拒绝已存在目标且不破坏原文件
   - 收录：信封解析（缺字段容忍 / 缺 title 或 external_id 拒收）、DOI 规范化、两级判重、dry-run 分类、填充式 upsert（不覆盖用户内容）、提交与游标推进（sync 源 / Zotero 源不产生游标）、`ingest_sources` CRUD 与游标/错误生命周期、1h 节流窗口
+  - 术语：CRUD、名称/别名忽略大小写交叉判重、精确匹配、搜索筛选、文献关联幂等与双向级联、JSON 导出不含内部 ID
   - 笔记功能：预览/编辑模式切换、快捷键保存、状态同步（通过 GUI 交互测试验证）
 - GUI 交互测试由于LLM能力限制较难执行，应当交给用户；若LLM具备图像读取功能，可运行程序并调用截图检验前端界面是否实现正确而不告知用户；核心逻辑应通过 Rust 单元测试验证。
 

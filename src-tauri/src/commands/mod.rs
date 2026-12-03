@@ -6,5 +6,6 @@ pub mod paper;
 pub mod relation;
 pub mod storage;
 pub mod tag;
+pub mod term;
 pub mod window;
 pub mod zotero;

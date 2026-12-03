@@ -12,6 +12,7 @@ This tool is mostly vibecoded and the repository owner offers no warranty.
 - 文献元数据管理：标题、作者、编者、年份、文献类型、出处（期刊/会议/书名/网站名）、卷期、页码、DOI、ISBN、URL、摘要、出版社、出版地、版本、机构等
 - 阅读状态（未读/在读/已读）
 - 标签分类
+- 全局术语库：Markdown 定义、别名、分类、文献关联、阅读选区查询与 JSON 导出
 - 文献间关系管理（引用/被引等双向关系）
 - 笔记系统：为每篇文献创建 Markdown 笔记，支持 CodeMirror 6 实时编辑和 markdown-it 渲染预览
 - 多字段搜索与筛选

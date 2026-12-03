@@ -15,6 +15,7 @@ pub mod paper;
 pub mod paper_tag;
 pub mod relation;
 pub mod tag;
+pub mod term;
 
 pub type DbPool = Pool<SqliteConnectionManager>;
 

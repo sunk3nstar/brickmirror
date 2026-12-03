@@ -131,6 +131,40 @@ CREATE TABLE IF NOT EXISTS ingest_sources (
 );
 "#,
     ),
+    (
+        "0007_terms",
+        r#"
+CREATE TABLE terms (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    definition TEXT NOT NULL,
+    category TEXT,
+    source TEXT,
+    note TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE term_names (
+    term_id INTEGER NOT NULL,
+    value TEXT NOT NULL,
+    normalized TEXT NOT NULL UNIQUE,
+    is_alias INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (term_id) REFERENCES terms(id) ON DELETE CASCADE
+);
+
+CREATE TABLE paper_terms (
+    paper_id INTEGER NOT NULL,
+    term_id INTEGER NOT NULL,
+    PRIMARY KEY (paper_id, term_id),
+    FOREIGN KEY (paper_id) REFERENCES papers(id) ON DELETE CASCADE,
+    FOREIGN KEY (term_id) REFERENCES terms(id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_term_names_term ON term_names(term_id);
+CREATE INDEX idx_paper_terms_paper ON paper_terms(paper_id);
+"#,
+    ),
 ];
 
 pub fn run(conn: &Connection) -> Result<()> {

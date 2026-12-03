@@ -28,6 +28,7 @@ interface NotePanelState {
   cancelEdit(): void;
   exitEdit(): void;
   renderPreview(): void;
+  selectTerm(event: MouseEvent): void;
 }
 
 // CodeMirror 实例不能进入 Alpine 响应式代理（会破坏内部状态），
@@ -134,6 +135,16 @@ Alpine.data("notePanel", function (): AlpineData<NotePanelState> {
           el.innerHTML = this.paper?.notes ? md.render(this.paper.notes) : "";
         }
       });
+    },
+
+    selectTerm(event: MouseEvent) {
+      if (!this.paper || this.mode !== "preview") return;
+      const selection = window.getSelection();
+      const text = selection?.toString().trim() ?? "";
+      if (!text || !selection?.rangeCount) return;
+      const container = event.currentTarget as HTMLElement;
+      if (!container.contains(selection.anchorNode) || !container.contains(selection.focusNode)) return;
+      emit("term-selection", { text, paperId: this.paper.id, x: event.clientX, y: event.clientY });
     },
 
     enterEdit() {

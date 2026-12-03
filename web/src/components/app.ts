@@ -41,7 +41,7 @@ interface AppState
   rightResizing: boolean;
   noteEditing: boolean;
   noteDirty: boolean;
-  mainView: "list" | "graph";
+  mainView: "list" | "graph" | "terms";
   appVersion: string;
   allTags: Tag[];
   // 收录：启动后台拉取产生的待确认预览 + 底栏角标（源 CRUD 在 ingest-sources.ts）
@@ -65,6 +65,7 @@ interface AppState
   focusSearch(): void;
   selectPaper(id: number): void;
   toggleMainView(): void;
+  setMainView(view: "list" | "graph" | "terms"): void;
   toggleSidebarLeft(): void;
   toggleSidebarRight(): void;
   startRightResize(e: PointerEvent): void;
@@ -88,6 +89,7 @@ function setupLensEvents(app: AppState): void {
 }
 
 function setupPaperEvents(app: AppState): void {
+  window.addEventListener("brickmirror:open-term", () => app.setMainView("terms"));
   window.addEventListener("brickmirror:edit-paper", (e: Event) => {
     app.editPaper((e as CustomEvent).detail as number);
   });
@@ -220,7 +222,7 @@ Alpine.data("app", function (): AlpineData<AppState> {
     rightResizing: false,
     noteEditing: false,
     noteDirty: false,
-    mainView: "list" as "list" | "graph",
+    mainView: "list" as "list" | "graph" | "terms",
     appVersion: "",
     allTags: [] as Tag[],
     pendingPreviews: [] as IngestPreview[],
@@ -447,12 +449,20 @@ Alpine.data("app", function (): AlpineData<AppState> {
     },
 
     toggleMainView() {
+      this.setMainView(this.mainView === "list" ? "graph" : "list");
+    },
+
+    setMainView(view) {
       if (this.noteEditing) {
-        // 切换主栏视图 = 离开笔记编辑态；有 dirty 时统一确认
         if (this.noteDirty && !confirm(UNSAVED_NOTE_CONFIRM)) return;
         emit("note-exit-edit");
       }
-      this.mainView = this.mainView === "list" ? "graph" : "list";
+      this.mainView = view;
+      emit("close-term-picker");
+      if (view === "terms") {
+        emit("terms-changed");
+        this.$nextTick(() => document.querySelector<HTMLInputElement>('[x-ref="termSearch"]')?.focus());
+      }
     },
 
     toggleSidebarLeft() {

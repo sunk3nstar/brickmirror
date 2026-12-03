@@ -17,6 +17,27 @@ export interface Lens {
   paper_count: number;
 }
 
+export interface Term {
+  id: number;
+  name: string;
+  definition: string;
+  aliases: string[];
+  category: string | null;
+  source: string | null;
+  note: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TermPayload {
+  name: string;
+  definition: string;
+  aliases: string[];
+  category: string | null;
+  source: string | null;
+  note: string | null;
+}
+
 export interface Paper {
   id: number;
   title: string;
@@ -231,6 +252,54 @@ export const api = {
 
   async deleteTag(id: number): Promise<void> {
     return invoke("delete_tag", { id });
+  },
+
+  async listTerms(keyword = "", category = ""): Promise<Term[]> {
+    return invoke("list_terms", { query: { keyword, category } });
+  },
+
+  async listTermCategories(): Promise<string[]> {
+    return invoke("list_term_categories");
+  },
+
+  async createTerm(payload: TermPayload): Promise<Term> {
+    return invoke("create_term", { payload });
+  },
+
+  async updateTerm(id: number, payload: TermPayload): Promise<Term> {
+    return invoke("update_term", { id, payload });
+  },
+
+  async deleteTerm(id: number): Promise<void> {
+    return invoke("delete_term", { id });
+  },
+
+  async matchTerms(text: string): Promise<Term[]> {
+    return invoke("match_terms", { text });
+  },
+
+  async linkTerm(termId: number, paperId: number): Promise<void> {
+    return invoke("link_term", { termId, paperId });
+  },
+
+  async unlinkTerm(termId: number, paperId: number): Promise<void> {
+    return invoke("unlink_term", { termId, paperId });
+  },
+
+  async termIsLinked(termId: number, paperId: number): Promise<boolean> {
+    return invoke("term_is_linked", { termId, paperId });
+  },
+
+  async listTermPapers(termId: number): Promise<Paper[]> {
+    return invoke("list_term_papers", { termId });
+  },
+
+  async exportTerms(): Promise<string> {
+    return invoke("export_terms");
+  },
+
+  async saveTermExport(path: string, content: string): Promise<void> {
+    return invoke("save_term_export", { path, content });
   },
 
   async listLenses(): Promise<Lens[]> {
