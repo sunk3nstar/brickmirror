@@ -68,6 +68,7 @@ BrickMirror 的笔记系统是核心功能之一，为每篇文献提供独立�
 ```
 project_dog/
 ├── Cargo.toml                 # Cargo workspace 根，包含 release profile 配置
+├── package.json               # 仅作 Tauri CLI 的前端目录锚点，dev/build 转发到 web/
 ├── README.md
 ├── AGENTS.md                  # 本文件
 ├── docs/                      # 协议与规范文档
@@ -80,7 +81,7 @@ project_dog/
 │   ├── build.rs
 │   ├── capabilities/
 │   │   └── default.json       # 前端插件权限（dialog 等）
-│   ├── tauri.conf.json        # Tauri 配置，注意 beforeBuildCommand 使用 ../web
+│   ├── tauri.conf.json        # Tauri 配置；before*Command 在前端目录 web/ 下执行，故直接写 npm run xxx
 │   ├── icons/
 │   └── src/
 │       ├── main.rs

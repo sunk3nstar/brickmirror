@@ -1,0 +1,9 @@
+{
+  "name": "brickmirror",
+  "private": true,
+  "description": "Tauri CLI 的前端目录锚点：hook 在仓库根执行，实际前端脚本转发到 web/",
+  "scripts": {
+    "dev": "npm --prefix web run dev",
+    "build": "npm --prefix web run build"
+  }
+}

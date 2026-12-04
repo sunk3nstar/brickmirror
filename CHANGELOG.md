@@ -13,6 +13,7 @@
 - 新增「术语」主视图：支持搜索、分类筛选、术语编辑与删除，并查看、解除或跳转到关联文献
 - 摘要与笔记预览支持选中术语后查询定义、创建术语及关联当前文献
 - 支持将全部术语导出为 `brickmirror-terms` v1 JSON，不包含内部 ID 与文献关联
+- 新增 GitHub Actions 自动发布流水线：推送 `release` 分支或手动触发即可构建 Linux AppImage 与 Windows 安装包（NSIS，单个 exe）并作为草稿 Release 上传；同时修正前端构建脚本的执行目录
 
 ### Changed
 

@@ -4,8 +4,8 @@
   "version": "0.3.1",
   "identifier": "top.turdus.brickmirror",
   "build": {
-    "beforeDevCommand": "cd ../web && npm run dev",
-    "beforeBuildCommand": "cd ../web && npm run build",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build",
     "devUrl": "http://localhost:5173",
     "frontendDist": "../web/dist"
   },
